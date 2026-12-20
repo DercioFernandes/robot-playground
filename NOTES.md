@@ -112,6 +112,21 @@ The pieces it would have saved take about 150 lines here (`observations.ts`), ch
 - **Vite warns "module externalized for browser compatibility"** from mujoco.js's Node branch. This is harmless.
 - **On a slow device the sim runs in slow motion** (real-time factor < 1) rather than skipping policy steps, which keeps the policy stable. The UI warns when this happens.
 - **`scene-shot` renders with SwiftShader**, so with the textured scenes it runs at about 1 fps and the sim crawls. Walking looks broken there but isn't: on the RTX 4050 in Chrome the house runs at 75–120 fps and the park at 144 fps, and W walks normally. `tp:` takes the **base** height (about 0.8 for G1), not the floor height.
+- **Map QA (web-qa, 2026-12-20): fixed.**
+  - Open doors now collide; the lav door swings into the lav.
+  - Kitchen and lav floors no longer z-fight (room finishes sit 3 mm above the base floor).
+  - Yard bushes are kept 1 m+ off walls and are smaller.
+  - Bush cores are flat green, not black.
+  - Picture-frame and clock glass is clear: Poly Haven's jpg-only glTF made it an opaque slab; `fetch_polyhaven.py` now patches BLEND materials.
+  - Park slide no longer runs through the swing set; the spring rider is out of the swing arc.
+  - Ramp deck now reaches its walls (no grassy trench).
+  - A ring bench no longer sits on a playground bench.
+- **Map QA: still open (minor).**
+  - G1 isn't offered in the park (`catalog.ts` scenes), and `?scene=park&robot=g1` silently switches to the house.
+  - Small gaps in the park ring path's regions show "—".
+  - G1's rightward drift scrapes the 1.7 m stair-hall walkway.
+  - The sun-room pot collider is about 15 cm wider than the pot.
+  - At a 0.6 m/s command, the Go2 flat policy stalls about halfway up the 10° ramp. This was the same before the QA fixes.
 - **Small visual nits:** the fireplace mantel also shows on the chimney's back face; interior walls in shade read slightly cool; leaves and hedges use a grass texture as a stand-in; conifers look flat up close.
 - **Git Bash rewrites `/robot-playground/`** in `BASE_PATH`. Use `MSYS_NO_PATHCONV=1` locally. CI is unaffected.
 

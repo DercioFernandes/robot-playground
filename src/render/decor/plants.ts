@@ -170,10 +170,9 @@ export function buildBushesAndHedges(bushes: DecorItem[], hedges: DecorItem[], c
   const disposables: { dispose: () => void }[] = [];
   // Cores carry the leaf texture opaque and tiled: transparent texels are black, so the gaps
   // between leaves read as depth instead of a smooth blob surface.
-  const coreTex = leafTexture('hedge', 256, false);
-  coreTex.wrapS = coreTex.wrapT = THREE.RepeatWrapping;
-  const coreMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: coreTex });
-  disposables.push(coreMat, coreTex);
+  // Flat dark green (linear colour): the textured core read as pure black behind the leaf cards.
+  const coreMat = new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0.2, 0.34, 0.11) });
+  disposables.push(coreMat);
   let tris = 0;
 
   if (bushes.length) {

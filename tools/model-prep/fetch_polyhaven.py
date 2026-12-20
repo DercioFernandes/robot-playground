@@ -63,6 +63,16 @@ def shrink(asset: str, src: Path, dst: Path, tex: int) -> int:
     im.save(t, "JPEG", quality=82, optimize=True)
     img["uri"] = Path(uri).with_suffix(".jpg").as_posix()
     img.pop("mimeType", None)
+  # Poly Haven's 1k glTF ships jpg only, so BLEND "glass" materials point at an opaque texture
+  # and render as a dark slab over the artwork. Make them plain clear glass instead.
+  for m in gltf.get("materials", []):
+    if m.get("alphaMode") == "BLEND":
+      pbr = m.setdefault("pbrMetallicRoughness", {})
+      pbr.pop("baseColorTexture", None)
+      pbr.pop("metallicRoughnessTexture", None)
+      pbr["baseColorFactor"] = [1.0, 1.0, 1.0, 0.12]
+      pbr["metallicFactor"] = 0.0
+      pbr["roughnessFactor"] = 0.05
   for buf in gltf.get("buffers", []):
     shutil.copy2(src / buf["uri"], out / buf["uri"])
   tmp = out / f"{asset}.gltf.tmp"

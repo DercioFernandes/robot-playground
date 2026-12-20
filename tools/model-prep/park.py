@@ -337,8 +337,8 @@ def playground(p: Park):
     for dx in (-0.2, 0.2):
       p.cyl("swing_chain", (cx + dx, sy, top), (cx + dx, sy, z + 0.48), 0.007, "metal_chain", group=2, collide=False)
     p.box("swing_seat", (cx, sy, z + 0.46), (0.24, 0.1, 0.02), "metal_play_red", group=2, collide=False)
-  # climbing tower with a slide
-  tx, ty = x1 - 1.4, y0 + 2.3
+  # climbing tower in the north-east corner; its slide runs south, clear of the swing set
+  tx, ty = x1 - 1.4, y1 - 1.15
   ph = z + 1.1
   for dx in (-0.6, 0.6):
     for dy in (-0.6, 0.6):
@@ -358,19 +358,21 @@ def playground(p: Park):
     f = k / 5
     yy = ty + 1.05 - 0.39 * f
     p.cyl("tower_ladder", (tx - 0.22, yy, z + f * 1.1), (tx + 0.22, yy, z + f * 1.1), 0.018, "metal_play_green", group=2, collide=False)
-  # slide down to the south-west
+  # slide down to the south (the ladder is on the north side)
   L = 2.3
   ang = math.atan2(1.05, L)
   dx, dz = math.cos(ang), -math.sin(ang)
-  sxs = tx - 0.65
-  cx, cz = sxs - L / 2, ph - 0.55
-  p.box("slide", (cx, ty, cz), (math.hypot(L, 1.05) / 2, 0.24, 0.02), "metal_slide", group=2, collide=False, xyaxes=(-dx, 0, dz, 0, 1, 0))
+  sys_ = ty - 0.65
+  cy, cz = sys_ - L / 2, ph - 0.55
+  axes = (0, -dx, dz, 1, 0, 0)
+  p.box("slide", (tx, cy, cz), (math.hypot(L, 1.05) / 2, 0.24, 0.02), "metal_slide", group=2, collide=False, xyaxes=axes)
   for s in (-1, 1):
-    p.box("slide_side", (cx, ty + 0.25 * s, cz + 0.06), (math.hypot(L, 1.05) / 2, 0.015, 0.07), "metal_slide", group=2, collide=False, xyaxes=(-dx, 0, dz, 0, 1, 0))
-  p.box("slide_col", (cx, ty, z + 0.35), (L / 2, 0.3, 0.35), "collider", group=1)
-  # springy rider
-  p.cyl("spring", (x0 + 1.2, y1 - 0.9, z), (x0 + 1.2, y1 - 0.9, z + 0.35), 0.06, "metal_chain", group=2, collide=False)
-  p.box("rider", (x0 + 1.2, y1 - 0.9, z + 0.48), (0.28, 0.1, 0.12), "metal_play_yellow")
+    p.box("slide_side", (tx + 0.25 * s, cy, cz + 0.06), (math.hypot(L, 1.05) / 2, 0.015, 0.07), "metal_slide", group=2, collide=False, xyaxes=axes)
+  p.box("slide_col", (tx, cy, z + 0.35), (0.3, L / 2, 0.35), "collider", group=1)
+  # springy rider: south-west corner, outside the swing seats' arc
+  rx, ry = x0 + 1.0, y0 + 0.9
+  p.cyl("spring", (rx, ry, z), (rx, ry, z + 0.35), 0.06, "metal_chain", group=2, collide=False)
+  p.box("rider", (rx, ry, z + 0.48), (0.28, 0.1, 0.12), "metal_play_yellow")
 
 
 def fence(p: Park):
@@ -509,10 +511,10 @@ def build_park() -> None:
   midx, midz = (RAMP_X0 + RAMP_X1) / 2, RAMP_TOP / 2
   nzv = (-math.sin(ang), 0, math.cos(ang))
   t = 0.02
-  p.box("ramp_deck", (midx + nzv[0] * (0.007 - t / 2), RAMP_Y, midz + nzv[2] * (0.007 - t / 2)), (L / 2, 1.6, t / 2), "concrete_ramp",
+  p.box("ramp_deck", (midx + nzv[0] * (0.007 - t / 2), RAMP_Y, midz + nzv[2] * (0.007 - t / 2)), (L / 2, RAMP_HALF, t / 2), "concrete_ramp",
         group=2, collide=False, xyaxes=(*ax_, 0, 1, 0))
   b.box_minmax("plateau_paving", (RAMP_X1, ry_lo + 0.05, RAMP_TOP - 0.02), (PLATEAU_X1, ry_hi - 0.05, RAMP_TOP + 0.007), "paving_plateau", group=2, collide=False)
-  grass_holes.append(rect(RAMP_X0 - 0.2, RAMP_Y - 1.75, RAMP_X1 + 0.1, RAMP_Y + 1.75))
+  grass_holes.append(rect(RAMP_X0 - 0.2, ry_lo - 0.45, RAMP_X1 + 0.1, ry_hi + 0.45))
   grass_holes.append(rect(RAMP_X1 - 0.1, ry_lo - 0.45, PLATEAU_X1 + 0.5, ry_hi + 0.45))
   # retaining walls: tilted along the ramp (top = surface + parapet), flat along the plateau
   para, wt = 0.32, 0.18
@@ -599,7 +601,7 @@ def build_park() -> None:
       grass_holes.append(offset_polygon(line, w / 2 + 0.1))
 
   # --- Benches and lamps along the lawn ring (outside the ring, facing the lawn) ------------------
-  for ang_ in (1.16, 3.4, 5.45, 6.09):
+  for ang_ in (0.92, 3.4, 5.45, 6.09):  # 0.92, not 1.16: that one sat on the playground bench
     rr = ring_r + 1.25
     bench(p, rr * math.cos(ang_), rr * math.sin(ang_), ang_ - math.pi / 2)
   for ang_ in (0.465, 1.86, 4.35):

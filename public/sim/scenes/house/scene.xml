@@ -56,13 +56,13 @@
     <light name="sun" pos="0 0 12" dir="0.3 0.4 -1" directional="true"/>
     <geom name="ground" type="plane" size="60 60 0.1" material="grass" group="0"/>
     <geom name="f1_floor_1" type="box" pos="-1.100 0.700 0.002" size="6.100 5.500 0.002" material="wood_floor" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_floor_2" type="box" pos="-4.975 2.700 0.002" size="2.125 3.400 0.002" material="tile_floor" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_floor_3" type="box" pos="-0.800 5.500 0.002" size="0.800 0.700 0.002" material="tile_floor_bath" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_floor_4" type="box" pos="-1.425 2.050 0.002" size="1.425 2.750 0.002" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_floor_5" type="box" pos="-1.125 -2.750 0.002" size="1.125 2.050 0.002" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_floor_6" type="box" pos="6.525 -2.000 0.002" size="1.525 2.200 0.002" material="tile_floor_sun" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_2" type="box" pos="-4.975 2.700 0.004" size="2.125 3.400 0.004" material="tile_floor" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_3" type="box" pos="-0.800 5.500 0.004" size="0.800 0.700 0.004" material="tile_floor_bath" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_4" type="box" pos="-1.425 2.050 0.004" size="1.425 2.750 0.004" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_5" type="box" pos="-1.125 -2.750 0.004" size="1.125 2.050 0.004" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_6" type="box" pos="6.525 -2.000 0.004" size="1.525 2.200 0.004" material="tile_floor_sun" group="0" contype="0" conaffinity="0"/>
     <geom name="porch_7" type="box" pos="-1.100 -6.350 0.010" size="6.200 1.450 0.010" material="concrete" group="0"/>
-    <geom name="f1_floor_8" type="box" pos="-1.100 -4.845 0.002" size="6.100 0.055 0.002" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_8" type="box" pos="-1.100 -4.851 0.002" size="6.100 0.049 0.002" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
     <geom name="porch_floor_9" type="box" pos="-1.425 -6.325 0.022" size="1.125 1.425 0.002" material="paving" group="0" contype="0" conaffinity="0"/>
     <geom name="porch_10" type="box" pos="-2.225 5.800 0.010" size="0.625 1.000 0.010" material="concrete" group="0"/>
     <geom name="f1_wall_11" type="box" pos="-6.800 -4.850 1.300" size="0.500 0.050 1.300" material="facade" group="0"/>
@@ -291,11 +291,11 @@
     <geom name="f1_column_234" type="cylinder" pos="4.400 1.600 1.125" size="0.100 1.125" material="facade_trim" group="0"/>
     <geom name="f1_column_235" type="box" pos="4.400 1.600 0.060" size="0.160 0.160 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
     <geom name="f1_column_236" type="box" pos="4.400 1.600 2.180" size="0.170 0.170 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_door_237" type="box" pos="-3.345 4.560 1.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_door_238" type="box" pos="-1.360 4.305 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_door_239" type="box" pos="0.495 4.660 1.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_door_240" type="box" pos="-4.560 -0.205 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_door_241" type="box" pos="-0.640 -4.265 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_door_237" type="box" pos="-3.345 4.560 1.025" size="0.425 0.020 1.025" material="wood_dark" group="0"/>
+    <geom name="f1_door_238" type="box" pos="-1.360 5.295 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0"/>
+    <geom name="f1_door_239" type="box" pos="0.495 4.660 1.025" size="0.425 0.020 1.025" material="wood_dark" group="0"/>
+    <geom name="f1_door_240" type="box" pos="-4.560 -0.205 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0"/>
+    <geom name="f1_door_241" type="box" pos="-0.640 -4.265 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0"/>
     <geom name="stairs_242" type="box" pos="-2.245 -0.462 0.094" size="0.545 0.138 0.094" material="wood_dark" group="0"/>
     <geom name="stairs_nose_243" type="box" pos="-2.237 -0.334 0.180" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
     <geom name="stairs_244" type="box" pos="-2.245 -0.206 0.188" size="0.545 0.138 0.188" material="wood_dark" group="0"/>
@@ -680,12 +680,12 @@
     <geom name="f2_wall_623" type="box" pos="-5.005 1.800 4.300" size="2.095 0.060 1.300" material="wall_paint" group="0"/>
     <geom name="f2_wall_624" type="box" pos="2.480 -0.500 4.300" size="2.420 0.060 1.300" material="wall_paint_blue" group="0"/>
     <geom name="f2_wall_625" type="box" pos="2.480 3.600 4.300" size="2.420 0.060 1.300" material="wall_paint" group="0"/>
-    <geom name="f2_door_626" type="box" pos="-3.345 -2.560 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_door_627" type="box" pos="-3.345 -0.340 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_door_628" type="box" pos="-3.345 4.560 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_door_629" type="box" pos="0.495 -0.640 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_door_630" type="box" pos="0.495 1.040 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_door_631" type="box" pos="0.495 4.660 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_door_626" type="box" pos="-3.345 -2.560 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0"/>
+    <geom name="f2_door_627" type="box" pos="-3.345 -0.340 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0"/>
+    <geom name="f2_door_628" type="box" pos="-3.345 4.560 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0"/>
+    <geom name="f2_door_629" type="box" pos="0.495 -0.640 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0"/>
+    <geom name="f2_door_630" type="box" pos="0.495 1.040 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0"/>
+    <geom name="f2_door_631" type="box" pos="0.495 4.660 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0"/>
     <geom name="f2_tile_632" type="box" pos="-7.094 0.200 3.600" size="0.006 1.540 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
     <geom name="f2_tile_633" type="box" pos="-5.005 1.734 3.600" size="2.095 0.006 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
     <geom name="f2_tile_634" type="box" pos="-5.005 -1.334 3.600" size="2.095 0.006 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>

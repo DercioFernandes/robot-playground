@@ -116,14 +116,14 @@ def wall(b, floor, axis, c, a0, a1, ops=(), ext=0, mat="wall_paint", h=H1, t=Non
 
 
 def door_leaf(b, floor, axis, c, s0, s1, side, hinge="lo", width=None):
-  """An open door leaf (visual) standing perpendicular to the wall at one jamb, swung into `side`
-  (+1/-1 across the wall)."""
+  """An open door leaf standing perpendicular to the wall at one jamb, swung into `side`
+  (+1/-1 across the wall). It collides, so robots walk around it, not through it."""
   z0 = F2 if floor == "f2" else 0.0
   w = width or min(0.85, s1 - s0)
   a = s0 + 0.02 if hinge == "lo" else s1 - 0.06
   t0 = c + side * (TI + 0.01)
   t1 = c + side * (TI + 0.01 + w)
-  _seg_box(b, f"{floor}_door", axis, c, a, a + 0.04, t0, t1, z0, z0 + 2.05, "wood_dark", floor, collide=False, lint=False)
+  _seg_box(b, f"{floor}_door", axis, c, a, a + 0.04, t0, t1, z0, z0 + 2.05, "wood_dark", floor, collide=True, lint=False)
 
 
 # =============================================================================================
@@ -330,10 +330,11 @@ def build_house(kaykit: Path | None = None, models: Path | None = None) -> None:
   # ---------------------------------------------------------------------------------------
   # Ground floor: finishes (visual layers over the ground plane, which does the colliding)
   # ---------------------------------------------------------------------------------------
-  def floor1(x0, y0, x1, y1, mat):
-    b.box_minmax("f1_floor", (x0, y0, 0.0), (x1, y1, 0.004), mat, collide=False)
+  def floor1(x0, y0, x1, y1, mat, top=0.007):
+    # Room finishes sit 3 mm above the base wood floor so overlapping slabs never z-fight.
+    b.box_minmax("f1_floor", (x0, y0, 0.0), (x1, y1, top), mat, collide=False)
 
-  floor1(XL, YF, XR, YB, "wood_floor")  # living, dining, den, halls
+  floor1(XL, YF, XR, YB, "wood_floor", top=0.004)  # base: living, dining, den, halls
   floor1(XL + TE, YDN, XK, YB - TE, "tile_floor")  # pantry + kitchen
   floor1(XRP, YRH, XH, YB, "tile_floor_bath")  # lav
   floor1(XK, YDN, XH, YRH, "wood_floor_hall")  # stair hall + rear hall
@@ -341,7 +342,7 @@ def build_house(kaykit: Path | None = None, models: Path | None = None) -> None:
   floor1(SUN[0], SUN[1], SUN[2], SUN[3], "tile_floor_sun")
   # front porch: concrete slab 2 cm proud of the lawn (robots step over it)
   b.box_minmax("porch", (XL - 0.1, PORCH_Y, 0.0), (XR + 0.1, YF - TE, 0.02), "concrete")
-  b.box_minmax("f1_floor", (XL, YF - TE, 0.0), (XR, YF + 0.01, 0.004), "wood_floor_hall", collide=False)  # under the front wall / door sill
+  b.box_minmax("f1_floor", (XL, YF - TE, 0.0), (XR, YF - 0.001, 0.004), "wood_floor_hall", collide=False)  # under the front wall / door sill
   b.box_minmax("porch_floor", (XK + 0.3, PORCH_Y + 0.05, 0.02), (XH - 0.3, YF - TE, 0.024), "paving", collide=False)
   # rear porch (under the upstairs deck)
   b.box_minmax("porch", (XK, YRH, 0.0), (XRP, YB + 0.6, 0.02), "concrete")
@@ -382,7 +383,7 @@ def build_house(kaykit: Path | None = None, models: Path | None = None) -> None:
     column(b, cx, YNK, 0.1, 0.0, 2.25, "f1")
   # door leaves (open, visual)
   door_leaf(b, f, "y", XK, 3.6, 4.6, side=-1, hinge="hi")  # kitchen door swings into kitchen
-  door_leaf(b, f, "x", YRH, -1.4, -0.45, side=-1, hinge="lo")  # lav door swings into the rear hall
+  door_leaf(b, f, "x", YRH, -1.4, -0.45, side=1, hinge="lo")  # lav door swings into the lav (keeps the rear hall clear)
   door_leaf(b, f, "y", XH, 3.65, 4.7, side=1, hinge="hi")  # den
   door_leaf(b, f, "x", YDN, -4.6, -3.6, side=1, hinge="lo")  # pantry door swings into pantry
   # front door: leaf open against the reception hall's right wall
@@ -730,8 +731,9 @@ def build_house(kaykit: Path | None = None, models: Path | None = None) -> None:
   for x, y in trees_broad + trees_birch + trees_conifer:
     b.cyl("tree_trunk", (x, y, 1.5), 0.16, 1.5, "collider", group=1)
   # bushes (visual) and their colliders where they could block
-  bushes = [[XL - 0.6, -4.4], [XR + 0.5, -4.7], [XL - 0.6, 5.6], [XR + 0.6, 5.7], [-5.9, YB + 0.5], [2.2, YB + 0.5],
-            [SUN[2] + 0.6, 0.7], [-3.4, PORCH_Y - 1.3], [0.9, PORCH_Y - 1.3]]
+  # Leaf cards reach about 1.4 x the bush scale, so with scale <= 0.65 keep centres >= 1.0 m off walls.
+  bushes = [[XL - 1.1, 6.0], [XR + 1.3, -5.4], [XR + 1.1, 5.6], [-5.9, YB + 1.05], [2.2, YB + 1.05],
+            [SUN[2] + 1.1, 0.9], [-3.4, PORCH_Y - 1.3], [0.9, PORCH_Y - 1.3]]
 
   # patio furniture
   place(b, "outdoor_table_chair_set_01", -2.2, 8.4, 0, E, "f1", label="patio set")
@@ -861,7 +863,7 @@ def build_house(kaykit: Path | None = None, models: Path | None = None) -> None:
     {"kind": "flowers", "polygon": poly(*beds[3]), "density": 7, "seed": 24, "colors": ["#ff8c42", "#f9d56e", "#d7263d"]},
     {"kind": "flowers", "polygon": poly(*beds[4]), "density": 6, "seed": 25, "colors": ["#f6a5c0", "#ffffff", "#b36ae2"]},
     {"kind": "flowers", "polygon": poly(*beds[5]), "density": 6, "seed": 26, "colors": ["#f6a5c0", "#ffffff", "#e84a5f"]},
-    {"kind": "bushes", "points": bushes, "scale": [0.6, 1.0], "seed": 31},
+    {"kind": "bushes", "points": bushes, "scale": [0.45, 0.65], "seed": 31},
     {"kind": "rocks", "points": [[SUN[2] + 0.4, -3.6], [SUN[2] + 0.9, -0.4], [4.0, 10.4], [9.8, 10.6], [-7.4, PORCH_Y - 0.6]], "scale": [0.15, 0.35], "seed": 41},
     {"kind": "trees", "points": trees_broad, "scale": [0.95, 1.25], "species": "broadleaf", "seed": 51},
     {"kind": "trees", "points": trees_birch, "scale": [0.85, 1.1], "species": "birch", "seed": 52},
