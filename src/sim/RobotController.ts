@@ -60,6 +60,14 @@ export class MujocoRobotController implements RobotController {
   lastInferenceMs = 0;
   /** The robot's sensors: everything the policy observes comes from here. */
   sensors: SensorSuite | null = null;
+  /**
+   * Physics steps (5 ms each) between reading the sensors and the motors getting
+   * the new targets: DDS transport + inference + motor command on hardware.
+   * 2 steps (10 ms) is an assumed typical value; 0 disables.
+   */
+  actionDelaySteps = 2;
+  /** In-flight motor targets, oldest first (latency can exceed one control period). */
+  private pending: { targets: Float64Array; due: number }[] = [];
 
   constructor(
     readonly robotId: RobotId,
@@ -206,6 +214,7 @@ export class MujocoRobotController implements RobotController {
     }
     (data.qvel as Float64Array).fill(0);
     (data.xfrc_applied as Float64Array).fill(0);
+    this.pending = [];
     this.obs?.reset();
     this.fallen = false;
     mj.mj_forward(model, data);
@@ -219,13 +228,29 @@ export class MujocoRobotController implements RobotController {
     const t0 = performance.now();
     const action = await this.policy.run(obs);
     this.lastInferenceMs = performance.now() - t0;
-    const ctrl = this.data.ctrl as Float64Array;
     const cfg = this.policy.cfg;
+    const targets = new Float64Array(cfg.action_dim);
     for (let i = 0; i < cfg.action_dim; i++) {
       this.ctx.lastAction[i] = action[i];
-      ctrl[this.actIds[i]] = cfg.default_joint_pos[i] + cfg.action_scale[i] * action[i];
+      targets[i] = cfg.default_joint_pos[i] + cfg.action_scale[i] * action[i];
     }
+    this.pending.push({ targets, due: this.actionDelaySteps });
+    this.applyDueTargets();
     this.updateFallen();
+  }
+
+  /** Called by the runtime before every physics step: deliver targets whose latency has passed. */
+  physicsTick(): void {
+    // Apply first, then count down: with delay N, N physics steps still run on the old targets.
+    this.applyDueTargets();
+    for (const p of this.pending) p.due--;
+  }
+
+  private applyDueTargets(): void {
+    const ctrl = this.data.ctrl as Float64Array;
+    while (this.pending.length && this.pending[0].due <= 0) {
+      this.pending.shift()!.targets.forEach((t, i) => (ctrl[this.actIds[i]] = t));
+    }
   }
 
   private updateFallen(): void {

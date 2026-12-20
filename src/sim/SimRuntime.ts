@@ -213,6 +213,7 @@ export class SimRuntime {
           this.stats.inference += controller.lastInferenceMs;
         }
         this.applyPerturbation();
+        controller.physicsTick();
         mj.mj_step(model, data);
         controller.sensorStep(dt);
         this.substep++;
