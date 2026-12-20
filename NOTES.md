@@ -52,6 +52,38 @@ The pieces it would have saved take about 150 lines here (`observations.ts`), ch
   - the Controls sheet replaces the joystick while it's open.
 - **`?touch` URL flag** forces the joystick, for testing on desktop.
 
+## Realism rule (owner, 2026-12-20)
+
+The sim must behave like the real robot: **no ground truth in the control or navigation loop.** Truth is allowed only for scoring and debug overlays.
+
+Audit of what still reads truth:
+- ~~G1 `base_lin_vel` from the `<velocimeter>`~~ — **fixed**: `BaseVelocityEstimator` (`src/sim/estimation.ts`) gives a leg-odometry + IMU estimate, and the policy now reads that.
+  - Leg kinematics come from encoder angles only. Stance comes from the lowest foot along gravity, because G1 has no foot force sensors.
+  - The gyro and accelerometer have white noise plus a per-reset bias.
+  - The velocity is fused in a complementary filter at 200 Hz: τ 0.06 s, stance σ 0.002 m.
+- `projected_gravity` still comes from the true base orientation. On hardware it comes from an IMU attitude filter (roll/pitch error about 0.5°). Next: a gyro + accelerometer attitude filter.
+- The policy's `base_ang_vel` and joint pos/vel have no noise yet; mjlab trains with noise, so adding it is safe.
+- The robot camera mount (G1 tilted 17°, Go2 5°) was chosen for viewing. Use Unitree's real mount pose and FOV once checked against their URDF.
+- `tools/model-prep/verify_policy.py` (the offline Python check) still feeds the truth velocity. It is a reference only and is not ported to the estimator.
+
+### Estimator evaluation (2026-12-20, real GPU, flat scene)
+
+Run with `tools/estimator-eval.js`: the same scripted drive twice, once with the policy fed truth and once with the estimate. Values are means over each segment after 1.5 s. RMS is estimate vs truth.
+
+| Segment (cmd) | G1 tracking, policy fed truth | G1 tracking, policy fed estimate | Estimate RMS vx / vy (m/s) |
+|---|---|---|---|
+| fwd 0.5 | 0.473 | 0.479 | 0.032 / 0.012 |
+| fwd 1.0 | 0.920 | 0.950 | 0.073 / 0.020 |
+| back 0.5 | −0.383 | −0.393 | 0.018 / 0.009 |
+| side 0.3 | 0.081 | 0.108 | 0.003 / 0.024 |
+| turn 0.8 rad/s | wz 0.757 | wz 0.757 | 0.014 / 0.007 |
+| arc 0.5 + 0.5 | 0.477 | 0.486 | 0.033 / 0.016 |
+
+- Zero falls in both runs. A 5 s hallway walk in the house also had zero falls.
+- Weak side-stepping (0.08–0.11 m/s for a 0.3 command) is a property of the policy: it happens with truth too.
+- Tuning: stance σ 0.008 gave a −0.125 m/s side-step bias; σ 0.002 brings it to −0.02.
+- **Open:** the Go2 estimate reads 0.13 m/s low at 0.8 m/s, because σ was tuned for the biped. Go2's policy doesn't read `base_lin_vel`, so its walking is unaffected; it matters for odometry. Tune per robot before building odometry.
+
 ## Verified after the maps rebuild (2026-12-20)
 
 - `npx tsc -b` and `npm run build` pass.
@@ -132,7 +164,11 @@ The pieces it would have saved take about 150 lines here (`observations.ts`), ch
 
 ## Next steps
 
-1. **NavigationService:** A* over `regions.json` connections, then pure pursuit to `setVelocityCommand`. Wire up the `go_to` and `stop` tools.
+1. **Realistic nav stack** (owner approved the plan; no ground truth in the loop):
+   - **Milestone 1:** sensor noise on all policy inputs; an attitude filter for `projected_gravity`; the real camera mount; a simulated LiDAR via `mj_multiRay` (MID-360 on G1, L1 on Go2); leg + IMU odometry, with the Go2 estimator tuned.
+   - **Milestone 2:** a mapping drive with SLAM into an occupancy grid; rooms labelled on that map; particle-filter localization.
+   - **Milestone 3:** room-graph planner, a live obstacle layer, a path follower to `setVelocityCommand`, and the `go_to`/`stop` tools.
+   - Stairs stay blocked; no teleporting.
 2. **Stair-capable locomotion:** add a `height_scan` observation term using `mj_ray` on a grid, and train or borrow a rough-terrain G1/Go2 policy. Then set the stair connections to traversable.
 3. **AgentBridge:** an LLM tool-use loop over `AGENT_TOOLS` and a chat panel, calling Claude through `src/agent/transport.ts` → `proxy/` (the key stays in the Worker; $10/month workspace cap). Setup in `docs/AGENT_PROXY.md`.
 4. **Drop in SuperMimic:** run `policy_config.py`, register any new observation terms, and add a `set_style` switch.

@@ -3,6 +3,7 @@
  * Add a robot or scene here after building its files with tools/model-prep.
  */
 import type { RobotId } from '../sim/types';
+import type { EstimatorConfig } from '../sim/estimation';
 
 export interface RobotEntry {
   id: RobotId;
@@ -16,6 +17,8 @@ export interface RobotEntry {
   defaultScene: string;
   /** Onboard camera for the "Robot eye" view, mounted on a body (frame: x forward, z up). */
   eye: EyeMount;
+  /** Base velocity estimator inputs (IMU site + foot sites); replaces the sim-only velocimeter. */
+  estimator: EstimatorConfig;
 }
 
 export interface EyeMount {
@@ -55,6 +58,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
     // Head depth camera. Unitree's URDF puts the D435 at ~(0.058, 0.018, 0.430) on
     // torso_link, tilted ~48 deg down; tilted less here so the view shows the room.
     eye: { body: 'torso_link', pos: [0.1, 0.0, 0.43], pitch: 0.3, fov: 58 },
+    estimator: { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'] },
   },
   go2: {
     id: 'go2',
@@ -70,6 +74,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
     defaultScene: 'park',
     // Front camera in the head, ~(0.327, 0, 0.043) on base_link.
     eye: { body: 'base_link', pos: [0.34, 0.0, 0.045], pitch: 0.08, fov: 62 },
+    estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'] },
   },
 };
 

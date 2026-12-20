@@ -151,6 +151,7 @@ export default function App() {
         palette: { accent: 0x5eead4 },
         background: scene.background,
         eye: robot.eye,
+        estimator: robot.estimator,
         onProgress: (m) => !cancelled && setLoading(m),
       }),
       loadRegions(sceneId).catch(() => null),

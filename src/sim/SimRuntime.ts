@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { SceneRenderer, mjToThree, threeToMj, type CameraMode, type RenderQuality } from '../render/SceneRenderer';
 import type { ScenePalette } from '../render/materials';
 import type { EyeMount } from '../config/catalog';
+import type { EstimatorConfig } from './estimation';
 import { getMujoco, loadSceneModel, type MjData, type MjModel, type Mujoco, type SceneManifest } from './mujoco';
 import { MujocoRobotController } from './RobotController';
 import type { RobotId, SimTelemetry } from './types';
@@ -20,6 +21,7 @@ export interface LoadOptions {
   background: number;
   /** Onboard camera mount for the "eye" camera mode. */
   eye?: EyeMount;
+  estimator?: EstimatorConfig;
   onProgress?: (msg: string) => void;
 }
 
@@ -97,6 +99,7 @@ export class SimRuntime {
     this.scene = loaded.scene;
     const spawn = loaded.scene.spawn?.[opts.robotId];
     const ctl = new MujocoRobotController(opts.robotId, mj, this.model, this.data, spawn);
+    if (opts.estimator) ctl.enableEstimator(opts.estimator);
     opts.onProgress?.('Loading policy');
     await ctl.loadPolicy(opts.policy.onnx, opts.policy.config);
     if (token !== this.loadToken) {
@@ -211,6 +214,7 @@ export class SimRuntime {
         }
         this.applyPerturbation();
         mj.mj_step(model, data);
+        controller.sensorStep(dt);
         this.substep++;
         this.stats.steps++;
         this.stats.simTime += dt;

@@ -10,6 +10,7 @@
 import { ObservationBuilder, rotateInverse, type ObservationContext } from './observations';
 import type { MjData, MjModel, Mujoco } from './mujoco';
 import { OnnxPolicy } from './policy';
+import { BaseVelocityEstimator, type EstimatorConfig } from './estimation';
 import type { BasePose, PolicyConfig, RobotId, RobotState, VelocityCommand } from './types';
 
 export interface RobotController {
@@ -56,6 +57,9 @@ export class MujocoRobotController implements RobotController {
   private readonly homeKey: number;
   private fallen = false;
   lastInferenceMs = 0;
+  /** Leg-odometry + IMU velocity estimate (what hardware has instead of a velocimeter). */
+  estimator: BaseVelocityEstimator | null = null;
+  private linVelSource: 'estimate' | 'truth' = 'estimate';
 
   constructor(
     readonly robotId: RobotId,
@@ -82,6 +86,38 @@ export class MujocoRobotController implements RobotController {
       position: spawn ? [spawn.pos[0], spawn.pos[1], spawn.pos[2] || homeZ] : [0, 0, homeZ],
       yaw: spawn?.yaw ?? 0,
     };
+  }
+
+  /** Build the velocity estimator. Call before loadPolicy. */
+  enableEstimator(cfg: EstimatorConfig): void {
+    this.estimator = new BaseVelocityEstimator(this.mj, this.model, this.data, cfg);
+  }
+
+  /**
+   * Where the policy's base_lin_vel comes from: 'estimate' (default, realistic) or
+   * 'truth' (the sim-only velocimeter, for comparison).
+   */
+  setLinVelSource(src: 'estimate' | 'truth'): void {
+    this.linVelSource = src;
+    if (this.ctx) this.ctx.baseLinVel = this.linVelFn();
+  }
+
+  getLinVelSource(): 'estimate' | 'truth' {
+    return this.estimator ? this.linVelSource : 'truth';
+  }
+
+  private linVelFn(): (() => ArrayLike<number>) | undefined {
+    const est = this.estimator;
+    return est && this.linVelSource === 'estimate' ? () => est.v : undefined;
+  }
+
+  /** Called by the runtime after every physics step (IMU rate). */
+  sensorStep(dt: number): void {
+    if (!this.estimator) return;
+    const q = this.data.qpos as Float64Array;
+    const quat = q.subarray(this.freeQposAdr + 3, this.freeQposAdr + 7);
+    // Gravity in the IMU frame (IMU sites are not rotated relative to the base).
+    this.estimator.step(dt, rotateInverse(quat, [0, 0, -1]));
   }
 
   get rootBodyId(): number {
@@ -134,6 +170,7 @@ export class MujocoRobotController implements RobotController {
       freeDofAdr: this.freeDofAdr,
       sensorAdr: this.sensorAdr,
     };
+    this.ctx.baseLinVel = this.linVelFn();
     this.reset();
   }
 
@@ -184,6 +221,7 @@ export class MujocoRobotController implements RobotController {
     this.obs?.reset();
     this.fallen = false;
     mj.mj_forward(model, data);
+    this.estimator?.reset();
   }
 
   /** Called by the runtime once per control period (before the physics substeps). */

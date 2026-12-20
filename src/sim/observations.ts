@@ -28,6 +28,12 @@ export interface ObservationContext {
   freeQposAdr: number;
   freeDofAdr: number;
   sensorAdr: Record<string, number>;
+  /**
+   * Base linear velocity source for base_lin_vel. Set by the controller to the
+   * estimator (default, like a real robot); unset falls back to the sim-only
+   * velocimeter sensor (ground truth).
+   */
+  baseLinVel?: () => ArrayLike<number>;
 }
 
 export type ObservationTerm = (ctx: ObservationContext) => ArrayLike<number>;
@@ -70,7 +76,7 @@ function baseQuat(ctx: ObservationContext): Float64Array {
 
 // --- Built-in terms (mjlab velocity task + unitree_rl_mjlab names) ---------------
 
-registerObservationTerm('base_lin_vel', (ctx) => sensor3(ctx, 'imu_lin_vel'));
+registerObservationTerm('base_lin_vel', (ctx) => (ctx.baseLinVel ? ctx.baseLinVel() : sensor3(ctx, 'imu_lin_vel')));
 registerObservationTerm('base_ang_vel', (ctx) => sensor3(ctx, 'imu_ang_vel'));
 registerObservationTerm('projected_gravity', (ctx) => rotateInverse(baseQuat(ctx), [0, 0, -1]));
 registerObservationTerm(

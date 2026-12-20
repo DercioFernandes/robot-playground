@@ -125,7 +125,7 @@ These are in `src/sim/observations.ts`. Aliases are in parentheses.
 
 | Term | Value |
 |---|---|
-| `base_lin_vel` | `imu_lin_vel` sensor (base frame) |
+| `base_lin_vel` | Leg-odometry + IMU **estimate** (`src/sim/estimation.ts`), like real hardware. The sim-only `imu_lin_vel` velocimeter is used only when `controller.setLinVelSource('truth')` is set for comparison. |
 | `base_ang_vel` | `imu_ang_vel` sensor (base frame) |
 | `projected_gravity` | `R(q)^T · [0, 0, -1]` |
 | `joint_pos` (`joint_pos_rel`) | `q - default_joint_pos`, policy order |
