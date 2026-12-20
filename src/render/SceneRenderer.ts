@@ -527,7 +527,8 @@ export class SceneRenderer {
       this.root.add(this.lidarPoints);
     }
     const pts = this.lidarPoints;
-    pts.visible = this.lidarVisible && this.mode !== 'eye';
+    // In the eye view the cloud renders through the onboard camera: a LiDAR-on-camera overlay.
+    pts.visible = this.lidarVisible;
     if (!pts.visible) return;
     const pos = pts.geometry.attributes.position as THREE.BufferAttribute;
     const col = pts.geometry.attributes.color as THREE.BufferAttribute;

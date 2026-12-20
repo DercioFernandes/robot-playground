@@ -12,7 +12,7 @@ interface Props {
 const HISTORY = 240;
 
 /** Commanded (amber) vs measured (teal) forward speed over the last few seconds. */
-function Sparkline({ cmd, act }: { cmd: number[]; act: number[] }) {
+function Sparkline({ cmd, est, act }: { cmd: number[]; est: number[]; act: number[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;
@@ -24,7 +24,7 @@ function Sparkline({ cmd, act }: { cmd: number[]; act: number[] }) {
     const g = c.getContext('2d')!;
     g.scale(dpr, dpr);
     g.clearRect(0, 0, w, h);
-    const all = [...cmd, ...act, 0.2, -0.2];
+    const all = [...cmd, ...est, ...act, 0.2, -0.2];
     const lo = Math.min(...all), hi = Math.max(...all);
     const y = (v: number) => h - 4 - ((v - lo) / (hi - lo || 1)) * (h - 8);
     g.strokeStyle = 'rgba(148,163,184,0.25)';
@@ -47,6 +47,7 @@ function Sparkline({ cmd, act }: { cmd: number[]; act: number[] }) {
     };
     line(cmd, '#fbbf24');
     line(act, '#5eead4');
+    line(est, '#f9a8d4');
   });
   return <canvas ref={ref} className="h-16 w-full" aria-hidden="true" />;
 }
@@ -75,13 +76,18 @@ function Stat({ label, value, warn }: { label: string; value: string; warn?: boo
 
 /** `compact` (small screens) keeps the cmd/actual table and three key stats so the robot stays visible. */
 export function Telemetry({ state, telemetry, policyLabel, regionLabel, compact = false, paused = false }: Props & { compact?: boolean; paused?: boolean }) {
-  const hist = useRef<{ cmd: number[]; act: number[] }>({ cmd: Array(HISTORY).fill(0), act: Array(HISTORY).fill(0) });
+  const hist = useRef<{ cmd: number[]; est: number[]; act: number[] }>({
+    cmd: Array(HISTORY).fill(0),
+    est: Array(HISTORY).fill(0),
+    act: Array(HISTORY).fill(0),
+  });
   if (state) {
     const h = hist.current;
+    h.est ??= Array(HISTORY).fill(0); // history kept across a hot reload predates the est series
     h.cmd.push(state.command.vx);
+    h.est.push(state.estimate?.linearVelocity[0] ?? state.linearVelocityBase[0]);
     h.act.push(state.linearVelocityBase[0]);
-    if (h.cmd.length > HISTORY) h.cmd.shift();
-    if (h.act.length > HISTORY) h.act.shift();
+    for (const k of ['cmd', 'est', 'act'] as const) if (h[k].length > HISTORY) h[k].shift();
   }
   const v = state?.linearVelocityBase ?? [0, 0, 0];
   const w = state?.angularVelocityBase ?? [0, 0, 0];
@@ -94,10 +100,11 @@ export function Telemetry({ state, telemetry, policyLabel, regionLabel, compact 
         <SectionLabel>Telemetry</SectionLabel>
         <span className="flex items-center gap-2 text-[10px] text-slate-300">
           <span className="inline-block h-0.5 w-3 bg-amber-300" /> cmd
+          <span className="inline-block h-0.5 w-3 bg-pink-300" /> est.
           <span className="inline-block h-0.5 w-3 bg-teal-300" /> true
         </span>
       </div>
-      {!compact && <Sparkline cmd={hist.current.cmd} act={hist.current.act} />}
+      {!compact && <Sparkline cmd={hist.current.cmd} est={hist.current.est} act={hist.current.act} />}
       <div className="space-y-1">
         <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr] gap-2 text-[10px] uppercase tracking-wider text-slate-300">
           <span />
@@ -128,19 +135,20 @@ export function Telemetry({ state, telemetry, policyLabel, regionLabel, compact 
         <div>
           Position (true): <span className="font-mono text-slate-200">{p[0].toFixed(2)}, {p[1].toFixed(2)}</span>
         </div>
-        {est && (
-          <div>
-            Odometry drift:{' '}
-            <span className="font-mono text-pink-300">
-              {est.odomError.xy.toFixed(2)} m · {est.odomError.yawDeg.toFixed(1)}°
-            </span>{' '}
-            <span className="text-slate-400">over {est.odomDistance.toFixed(1)} m</span>
-          </div>
-        )}
+
         <div className="truncate">
           Policy: <span className="text-slate-200">{policyLabel}</span>
         </div>
       </div>}
+      {est && (
+        <div className={cx('text-[11px] text-slate-300', compact ? '' : '-mt-2')}>
+          Odometry drift:{' '}
+          <span className="font-mono text-pink-300">
+            {est.odomError.xy.toFixed(2)} m · {est.odomError.yawDeg.toFixed(1)}°
+          </span>{' '}
+          <span className="text-slate-400">over {est.odomDistance.toFixed(1)} m</span>
+        </div>
+      )}
     </Panel>
   );
 }

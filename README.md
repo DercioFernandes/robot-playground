@@ -127,7 +127,7 @@ The policy never reads simulator state. `src/sim/sensors.ts` (`SensorSuite`) giv
 - quantized encoders;
 - a leg-odometry + IMU velocity estimate (`src/sim/estimation.ts`).
 
-Motor targets arrive 10 ms after the sensor read. The robots also carry a simulated LiDAR (`src/sim/lidar.ts`) and the head camera, both at the mount poses from Unitree's URDFs. Odometry dead-reckons from a known start pose.
+Motor targets arrive 5 ms after the sensor read. The robots also carry a simulated LiDAR (`src/sim/lidar.ts`) and the head camera, both at the mount poses from Unitree's URDFs. Odometry dead-reckons from a known start pose.
 
 In the app:
 - the radar button shows the point cloud and the estimated pose (pink ring);

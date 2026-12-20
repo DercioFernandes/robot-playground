@@ -21,6 +21,12 @@ export interface RobotEntry {
   /** Base velocity estimator inputs (IMU site + foot sites); replaces the sim-only velocimeter. */
   estimator: EstimatorConfig;
   lidar: LidarSpec;
+  /**
+   * Sensor-read to motor-command latency (ms), rounded to 5 ms physics steps.
+   * 5 ms = a 500 Hz low-level loop plus ~1 ms inference (assumed). Measured
+   * tolerance: G1 walks at up to 30 ms; the Go2 policy starts wandering at 10 ms.
+   */
+  latencyMs: number;
 }
 
 export interface EyeMount {
@@ -65,6 +71,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
     // xyz (0.0576235, 0.01753, 0.41987), rpy (0, 0.8307767, 0). RGB 69 x 42 deg, 16:9.
     eye: { label: 'Head camera · RealSense D435 RGB', body: 'torso_link', pos: [0.0576235, 0.01753, 0.41987], pitch: 0.8307767, hfov: 69, aspect: 16 / 9 },
     estimator: { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'] },
+    latencyMs: 5,
     // Livox MID-360: unitree_ros g1_29dof.urdf mid360_joint on torso_link,
     // xyz (0.0002835, 0.00003, 0.40618), rpy (0, 0.0401426, 0).
     lidar: {
@@ -98,6 +105,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
     // horizontal, 16:9 is an assumption.
     eye: { label: 'Front camera', body: 'base_link', pos: [0.32715, -0.00003, 0.04297], pitch: 0, hfov: 90, aspect: 16 / 9 },
     estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'], footRadius: 0.022 },
+    latencyMs: 5,
     // Unitree 4D LiDAR L1 under the chin: go2_description.urdf radar_joint on base,
     // xyz (0.28945, 0, -0.046825), rpy (0, 2.8782, 0) (mounted flipped).
     lidar: {

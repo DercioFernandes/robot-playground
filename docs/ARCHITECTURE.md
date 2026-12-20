@@ -49,7 +49,7 @@ Each `requestAnimationFrame`:
 
      Inference is awaited, but ORT wasm runs synchronously, so it takes about 0.2 ms.
    - Apply the mouse spring force through `xfrc_applied`.
-   - `controller.physicsTick()` delivers queued targets whose latency has passed (default 2 steps = 10 ms).
+   - `controller.physicsTick()` delivers queued targets whose latency has passed (per robot, default 1 step = 5 ms).
    - `mj_step`.
    - `controller.sensorStep()` takes one IMU sample. It runs the noise models, the attitude filter, encoder forward kinematics, the velocity estimator and odometry.
 3. The LiDAR fires the rays due in this frame's sim time (`mj_multiRay`, 128-ray chunks).

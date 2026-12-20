@@ -63,9 +63,9 @@ export class MujocoRobotController implements RobotController {
   /**
    * Physics steps (5 ms each) between reading the sensors and the motors getting
    * the new targets: DDS transport + inference + motor command on hardware.
-   * 2 steps (10 ms) is an assumed typical value; 0 disables.
+   * Set per robot from the catalog (`latencyMs`); 0 disables.
    */
-  actionDelaySteps = 2;
+  actionDelaySteps = 1;
   /** In-flight motor targets, oldest first (latency can exceed one control period). */
   private pending: { targets: Float64Array; due: number }[] = [];
 

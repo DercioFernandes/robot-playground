@@ -154,6 +154,7 @@ export default function App() {
         eye: robot.eye,
         estimator: robot.estimator,
         lidar: robot.lidar,
+        latencyMs: robot.latencyMs,
         onProgress: (m) => !cancelled && setLoading(m),
       }),
       loadRegions(sceneId).catch(() => null),
@@ -215,6 +216,11 @@ export default function App() {
     }, 100);
     return () => clearInterval(id);
   }, []);
+
+  // Phones: the camera feed is a short 16:9 band, so don't let the Drive sheet cover it.
+  useEffect(() => {
+    if (camera === 'eye' && isSmall()) setControlsOpen(false);
+  }, [camera]);
 
   const onCamera = useCallback((m: CameraMode) => {
     setCamera(m);
@@ -305,23 +311,25 @@ export default function App() {
         onInfo={() => setInfo(true)}
       />
 
-      {/* onboard camera caption */}
-      {camera === 'eye' && !loading && (
-        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 -translate-x-1/2 sm:top-40 xl:top-24">
-          <span className="whitespace-nowrap rounded-full border border-white/10 bg-slate-950/85 px-3 py-1 font-mono text-[11px] text-slate-200 backdrop-blur-md">
-            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-400 align-middle" aria-hidden="true" />
-            {ROBOTS[robotId].eye.label} · {ROBOTS[robotId].eye.hfov}° HFOV
-          </span>
-        </div>
-      )}
-
-      {/* LiDAR caption: which sensor and how faithful the simulation is */}
-      {lidarOn && camera !== 'eye' && !loading && (
-        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 sm:top-40 xl:top-24">
-          <p className="rounded-xl border border-white/10 bg-slate-950/85 px-3 py-1.5 text-center text-[11px] leading-snug text-slate-200 backdrop-blur-md">
-            <span className="font-mono">{ROBOTS[robotId].lidar.label}</span>
-            <span className="block text-slate-300">{ROBOTS[robotId].lidar.note}</span>
-          </p>
+      {/* sensor captions: which sensor is shown and how faithful it is.
+          Phones: centred under the toolbar, hidden while the telemetry card (same spot) is open.
+          640-1279 px: left column under the camera buttons, clear of the telemetry panel.
+          1280 px+: centred between the header and telemetry. */}
+      {!loading && (camera === 'eye' || lidarOn) && !(small && telemetryOpen) && (
+        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-1.5 sm:left-4 sm:max-w-[22rem] sm:translate-x-0 sm:items-start sm:top-40 xl:left-1/2 xl:max-w-[36rem] xl:-translate-x-1/2 xl:items-center xl:top-24">
+          {camera === 'eye' && (
+            <span className="rounded-full border border-white/10 bg-slate-950/85 px-3 py-1 font-mono text-[11px] text-slate-200 backdrop-blur-md">
+              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-400 align-middle" aria-hidden="true" />
+              {ROBOTS[robotId].eye.label} · {ROBOTS[robotId].eye.hfov}° HFOV
+            </span>
+          )}
+          {lidarOn && (
+            <p className="rounded-xl border border-white/10 bg-slate-950/85 px-3 py-1.5 text-center text-[11px] leading-snug text-slate-200 backdrop-blur-md sm:text-left xl:text-center">
+              <span className="font-mono">{ROBOTS[robotId].lidar.label}</span>
+              {camera === 'eye' && <span className="text-slate-300"> · projected onto the camera</span>}
+              <span className="block text-slate-300">{ROBOTS[robotId].lidar.note}</span>
+            </p>
+          )}
         </div>
       )}
 

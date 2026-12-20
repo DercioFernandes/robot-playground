@@ -24,6 +24,7 @@ export interface LoadOptions {
   eye?: EyeMount;
   estimator?: EstimatorConfig;
   lidar?: LidarSpec;
+  latencyMs?: number;
   onProgress?: (msg: string) => void;
 }
 
@@ -105,6 +106,7 @@ export class SimRuntime {
     const spawn = loaded.scene.spawn?.[opts.robotId];
     const ctl = new MujocoRobotController(opts.robotId, mj, this.model, this.data, spawn);
     if (opts.estimator) ctl.enableSensors(opts.estimator);
+    if (opts.latencyMs !== undefined) ctl.actionDelaySteps = Math.round(opts.latencyMs / 1000 / this.model.opt.timestep);
     opts.onProgress?.('Loading policy');
     await ctl.loadPolicy(opts.policy.onnx, opts.policy.config);
     if (token !== this.loadToken) {

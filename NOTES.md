@@ -66,7 +66,7 @@ Every policy input goes through `SensorSuite`. `controller.setSensorMode('truth'
 | `projected_gravity` | Mahony attitude filter (gyro + accelerometer; Kp 1.0, Ki 0.03, accelerometer ignored outside 0.5–1.5 g). No magnetometer, so heading drifts. | Standard practice |
 | `joint_pos` / `joint_vel` | Encoders quantized to 15 bit with 0.0002 rad noise; reported velocity noise 0.03 rad/s | **Assumption**: no public Unitree figure |
 | `base_lin_vel` (G1) | Leg odometry + IMU estimate. Foot kinematics come from **forward kinematics of the encoder readings** on a scratch `MjData`. Stance = lowest foot along gravity. Ball feet use the rolling contact point. | legged_control-style estimator |
-| Motor command | Arrives 10 ms after the sensor read (FIFO queue) | **Assumption**: typical DDS + inference latency |
+| Motor command | Arrives 5 ms after the sensor read (FIFO queue, per robot `latencyMs`) | **Assumption**: 500 Hz low-level loop + ~1 ms inference |
 | Torque limits | From the MJCF (e.g. Go2 calf 45 N·m) | Already present |
 | Camera | G1 D435 at `d435_joint` (torso_link, 47.6° down, 69° HFOV, 16:9); Go2 `front_camera_joint` (90° HFOV is an **assumption**) | unitree_ros URDFs |
 | LiDAR | G1 MID-360 at `mid360_joint` (360° × −7…52°, **50k of the real 200k pts/s**, 10 Hz, 0.1–40 m); Go2 L1 at `radar_joint` (flipped; 360° × 90°, 21.6k pts/s, 0.05–30 m). Range noise 2 cm, dropouts, motion distortion. | unitree_ros URDFs + vendor specs |
@@ -83,7 +83,10 @@ Every policy input goes through `SensorSuite`. `controller.setSensorMode('truth'
 ### Realism-pass measurements (2026-12-20, real GPU)
 
 - **G1 on the flat floor, every input realistic:** 0 falls over the full scripted drive. Forward 1.0 tracks 0.87 m/s, vs 0.93 with exact inputs. Attitude error is 1° mean and 2° max while walking; about 0.3° remains at rest from the accelerometer bias.
-- **Latency sweep (G1):** 0 falls at 10, 20 and 30 ms. At 30 ms tracking gets sloppy: 1.13 m/s overshoot and 0.12 m/s lateral drift.
+- **Latency tolerance:**
+  - G1: 0 falls at 10, 20 and 30 ms. At 30 ms tracking gets sloppy: 1.13 m/s overshoot and 0.12 m/s lateral drift.
+  - **Go2: at 10 ms it walks off with a zero command** (1.9–2.65 m in 12 s, with real or exact sensors alike). At 5 ms and 0 ms it holds still (2 cm). The web-qa pass caught this; the default is now 5 ms for both robots.
+  - The G1 flat-floor numbers above were measured at 10 ms.
 - **Go2 velocity estimate, before vs after the rolling-contact fix:** backward was −0.22 vs a true −0.31, and is now −0.31 vs −0.32. Sideways is 0.275 vs 0.277.
 - **Odometry over a 40 s mixed drive:**
   - G1: 0.28 m error over 15.8 m (1.8%), heading off by 5.7°.
@@ -92,6 +95,24 @@ Every policy input goes through `SensorSuite`. `controller.setSensorMode('truth'
   - Encoder forward kinematics run at 200 Hz with no measurable cost.
   - The LiDAR costs about 1 ms per frame. The fps in the same view is the same with and without it.
   - `mj_multiRay` takes about 0.7 µs per ray in the house scene.
+
+### Web-qa pass on the realism UI (2026-12-20)
+
+Fixed:
+- Go2 walked off with no command (see latency above).
+- At 768 px the sensor captions were hidden under the telemetry panel, and on phones under the telemetry card. Both now share one caption stack: left column at 640–1279 px, hidden on phones while telemetry is open.
+- The info drawer showed a literal `\u201c`.
+- On phones the Drive sheet covered the 16:9 feed. It now closes on entering eye mode.
+- The perception toggle did nothing in eye mode. The cloud now renders through the onboard camera as a LiDAR-on-camera overlay.
+  - It works on Go2: the L1 and front-camera views overlap.
+  - On G1 the overlay is empty, which is correct geometry: the D435 looks 27–69° down, and the MID-360 as mounted in the URDF covers −7° to +52°. If the real G1 head LiDAR is mounted inverted, as some users report, the URDF pose would be wrong; I couldn't verify that.
+- Compact telemetry dropped the drift line, and the chart had no estimate series. Both fixed.
+
+Open:
+- Go2 straight-line odometry is 7.4% of distance at 0.8 m/s, but 2.9% at 0.5 m/s. Likely foot slip at a fast trot; LiDAR localization (milestone 2) will correct it.
+- In eye mode on desktop, the header and telemetry panels cover the edges of the feed.
+- In map mode, region labels near the top edge hide behind the header. This predates the pass.
+- The `mj_multiRay` buffer error in the old console history came from before the 128-ray chunk fix. The QA agent couldn't reproduce it.
 
 ### Bugs found and fixed during the pass
 
