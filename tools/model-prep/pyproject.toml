@@ -1,0 +1,13 @@
+[project]
+name = "model-prep"
+version = "0.1.0"
+description = "Offline tools that build the browser robot/scene MJCF bundles and verify policies headlessly."
+requires-python = ">=3.11"
+dependencies = [
+  "mujoco==4.2.0",
+  "onnx==1.19.1",
+  "onnxruntime==1.23.2",
+  "numpy>=1.26,<3",
+  "fast-simplification==0.2.0",
+  "pillow>=10",
+]

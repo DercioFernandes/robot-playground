@@ -1,0 +1,193 @@
+{
+ "joints": [
+  "FL_hip_joint",
+  "FL_thigh_joint",
+  "FL_calf_joint",
+  "FR_hip_joint",
+  "FR_thigh_joint",
+  "FR_calf_joint",
+  "RL_hip_joint",
+  "RL_thigh_joint",
+  "RL_calf_joint",
+  "RR_hip_joint",
+  "RR_thigh_joint",
+  "RR_calf_joint"
+ ],
+ "actuators": {
+  "FL_hip_joint": {
+   "kp": 20.0,
+   "kd": 1.0,
+   "effort": 23.5,
+   "armature": 0.01
+  },
+  "FL_thigh_joint": {
+   "kp": 20.0,
+   "kd": 1.0,
+   "effort": 23.5,
+   "armature": 0.01
+  },
+  "FL_calf_joint": {
+   "kp": 40.0,
+   "kd": 2.0,
+   "effort": 45.0,
+   "armature": 0.02
+  },
+  "FR_hip_joint": {
+   "kp": 20.0,
+   "kd": 1.0,
+   "effort": 23.5,
+   "armature": 0.01
+  },
+  "FR_thigh_joint": {
+   "kp": 20.0,
+   "kd": 1.0,
+   "effort": 23.5,
+   "armature": 0.01
+  },
+  "FR_calf_joint": {
+   "kp": 40.0,
+   "kd": 2.0,
+   "effort": 45.0,
+   "armature": 0.02
+  },
+  "RL_hip_joint": {
+   "kp": 20.0,
+   "kd": 1.0,
+   "effort": 23.5,
+   "armature": 0.01
+  },
+  "RL_thigh_joint": {
+   "kp": 20.0,
+   "kd": 1.0,
+   "effort": 23.5,
+   "armature": 0.01
+  },
+  "RL_calf_joint": {
+   "kp": 40.0,
+   "kd": 2.0,
+   "effort": 45.0,
+   "armature": 0.02
+  },
+  "RR_hip_joint": {
+   "kp": 20.0,
+   "kd": 1.0,
+   "effort": 23.5,
+   "armature": 0.01
+  },
+  "RR_thigh_joint": {
+   "kp": 20.0,
+   "kd": 1.0,
+   "effort": 23.5,
+   "armature": 0.01
+  },
+  "RR_calf_joint": {
+   "kp": 40.0,
+   "kd": 2.0,
+   "effort": 45.0,
+   "armature": 0.02
+  }
+ },
+ "meshes": [
+  [
+   "base_0.obj",
+   10130,
+   3039
+  ],
+  [
+   "base_1.obj",
+   3962,
+   1188
+  ],
+  [
+   "base_2.obj",
+   2005,
+   909
+  ],
+  [
+   "base_3.obj",
+   2320,
+   696
+  ],
+  [
+   "base_4.obj",
+   59511,
+   17852
+  ],
+  [
+   "hip_0.obj",
+   18056,
+   5415
+  ],
+  [
+   "hip_1.obj",
+   18972,
+   5691
+  ],
+  [
+   "thigh_0.obj",
+   18425,
+   5527
+  ],
+  [
+   "thigh_1.obj",
+   11708,
+   3512
+  ],
+  [
+   "thigh_mirror_0.obj",
+   18417,
+   5525
+  ],
+  [
+   "thigh_mirror_1.obj",
+   11708,
+   3512
+  ],
+  [
+   "calf_0.obj",
+   6512,
+   1952
+  ],
+  [
+   "calf_1.obj",
+   2053,
+   615
+  ],
+  [
+   "calf_mirror_0.obj",
+   6512,
+   1953
+  ],
+  [
+   "calf_mirror_1.obj",
+   2053,
+   615
+  ],
+  [
+   "foot.obj",
+   4404,
+   1321
+  ]
+ ],
+ "home_qpos": [
+  0.0,
+  0.0,
+  0.32,
+  1.0,
+  0.0,
+  0.0,
+  0.0,
+  -0.1,
+  0.9,
+  -1.8,
+  0.1,
+  0.9,
+  -1.8,
+  -0.1,
+  0.9,
+  -1.8,
+  0.1,
+  0.9,
+  -1.8
+ ]
+}

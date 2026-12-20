@@ -1,0 +1,10 @@
+<mujoco model="flat">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.005" iterations="10" ls_iterations="20" integrator="implicitfast" cone="pyramidal" impratio="1"/>
+  <size memory="64M"/>
+  <include file="robot.xml"/>
+  <worldbody>
+    <light name="sun" pos="0 0 6" dir="0.2 0.3 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" rgba="0.18 0.2 0.24 1" group="0"/>
+  </worldbody>
+</mujoco>
