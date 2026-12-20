@@ -3,22 +3,45 @@
  * then either into SLAM (building a map) or into the particle filter
  * (localizing on a saved map). Inputs are the robot's sensors and its own
  * estimates only; nothing here reads the simulator's true state.
+ *
+ * Which floor the robot is on comes from the operator: when they put the robot
+ * down they give its pose (odometry is re-initialised to it), and its height
+ * picks the floor. That mirrors setting the initial pose and map on a real
+ * robot.
  */
 import type { Lidar } from '../sim/lidar';
 import type { SensorSuite } from '../sim/sensors';
+import { ParticleFilter } from './amcl';
+import type { OccupancyGrid } from './grid';
+import { loadMap, type SavedMap } from './mapStore';
 import { ScanProjector, type LidarMount, type Pose2D, type Scan2D, type ScanBand } from './scan2d';
 import { ScanMatchSlam, compose } from './slam';
 
-export type PerceptionMode = 'off' | 'mapping';
+export type PerceptionMode = 'off' | 'mapping' | 'localizing';
+
+export interface PerceptionContext {
+  scene: string;
+  robot: string;
+  floors: { id: string; z: number }[];
+}
 
 export class RobotPerception {
   readonly projector: ScanProjector;
   mode: PerceptionMode = 'off';
   slam: ScanMatchSlam | null = null;
+  amcl: ParticleFilter | null = null;
+  /** Saved map in use while localizing. */
+  saved: SavedMap | null = null;
+  /** Floor the robot was put on (operator), or null without floor info. */
+  floor: string | null = null;
   /** Latest 2D scan (robot frame). */
   lastScan: Scan2D | null = null;
   /** Wall-clock ms spent in the last sweep's processing. */
   lastMs = 0;
+  /** Why there is no localization (shown in the UI), or null. */
+  note: string | null = null;
+  private ctx: PerceptionContext | null = null;
+  private token = 0;
   private listeners = new Set<() => void>();
 
   constructor(
@@ -33,6 +56,7 @@ export class RobotPerception {
   }
 
   dispose(): void {
+    this.token++;
     this.lidar.onPoints = undefined;
     this.lidar.onSweep = undefined;
     this.listeners.clear();
@@ -43,35 +67,96 @@ export class RobotPerception {
     return () => this.listeners.delete(fn);
   }
 
+  private emit(): void {
+    for (const fn of this.listeners) fn();
+  }
+
   /** Odometry pose as a Pose2D. */
   odomPose(): Pose2D {
     const o = this.sensors.odom;
     return { x: o.x, y: o.y, theta: o.yaw };
   }
 
+  /** Scene / robot / floors, then localize on the saved map if there is one. */
+  setContext(ctx: PerceptionContext): void {
+    this.ctx = ctx;
+    void this.localizeOnSavedMap();
+  }
+
+  private floorFromOdometry(): string | null {
+    const floors = this.ctx?.floors;
+    if (!floors?.length) return null;
+    const z = this.sensors.odom.z; // operator-given height of the IMU
+    let best = floors[0];
+    for (const f of floors) if (z >= f.z - 0.1 && f.z >= best.z) best = f;
+    return best.id;
+  }
+
+  /** Load this floor's saved map and start the particle filter at the operator pose. */
+  async localizeOnSavedMap(): Promise<void> {
+    const token = ++this.token;
+    this.floor = this.floorFromOdometry();
+    const ctx = this.ctx;
+    if (!ctx || !this.floor) return;
+    const map = await loadMap(ctx.scene, ctx.robot, this.floor);
+    if (token !== this.token) return;
+    if (!map) {
+      this.saved = null;
+      this.amcl = null;
+      this.mode = 'off';
+      this.note = 'No saved map for this robot and floor: odometry only.';
+      this.emit();
+      return;
+    }
+    this.saved = map;
+    this.slam = null;
+    this.amcl = new ParticleFilter(map.grid);
+    const p = this.odomPose();
+    this.amcl.init(p, p);
+    this.projector.reset();
+    this.mode = 'localizing';
+    this.note = null;
+    this.emit();
+  }
+
   /** Start a new map, anchored at the operator's initial pose (= odometry start). */
   startMapping(size = 48): void {
+    this.token++;
     const p = this.odomPose();
     this.slam = new ScanMatchSlam(p, size);
     this.slam.anchor(p, p);
+    this.amcl = null;
+    this.saved = null;
     this.mode = 'mapping';
+    this.note = null;
     this.projector.reset();
+    this.emit();
   }
 
   stop(): void {
+    this.token++;
     this.mode = 'off';
+    this.emit();
   }
 
   /**
    * The robot was put down somewhere by the operator, who sets its pose (the
-   * odometry has just been re-initialised to it). Keep the map, re-anchor.
+   * odometry has just been re-initialised to it).
    */
   onOperatorPose(): void {
     this.projector.reset();
-    if (this.slam) {
-      const p = this.odomPose();
+    const p = this.odomPose();
+    if (this.mode === 'mapping' && this.slam) {
       this.slam.anchor(p, p);
+      return;
     }
+    if (this.floorFromOdometry() !== this.floor || !this.amcl) void this.localizeOnSavedMap();
+    else this.amcl.init(p, p);
+  }
+
+  /** The grid being shown: the live SLAM map or the saved map. */
+  grid(): OccupancyGrid | null {
+    return this.mode === 'mapping' ? (this.slam?.grid ?? null) : this.mode === 'localizing' ? (this.saved?.grid ?? null) : null;
   }
 
   /**
@@ -81,7 +166,13 @@ export class RobotPerception {
    */
   pose(): Pose2D | null {
     if (this.mode === 'mapping' && this.slam) return compose(this.slam.mapFromOdom, this.odomPose());
+    if (this.mode === 'localizing' && this.amcl) return compose(this.amcl.mapFromOdom, this.odomPose());
     return null;
+  }
+
+  /** 1-sigma position uncertainty (m), when localizing. */
+  uncertainty(): number | null {
+    return this.mode === 'localizing' && this.amcl ? this.amcl.spread.xy : null;
   }
 
   private onSweep(stamp: number): void {
@@ -89,7 +180,8 @@ export class RobotPerception {
     const scan = this.projector.endSweep(stamp);
     this.lastScan = scan;
     if (this.mode === 'mapping' && this.slam) this.slam.process(scan);
+    else if (this.mode === 'localizing' && this.amcl) this.amcl.process(scan);
     this.lastMs = performance.now() - t0;
-    for (const fn of this.listeners) fn();
+    this.emit();
   }
 }

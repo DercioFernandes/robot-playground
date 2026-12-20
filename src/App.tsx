@@ -166,6 +166,8 @@ export default function App() {
         setRegions(doc);
         rt.renderer.setMapExtent(scene.mapExtent, scene.mapFollow ?? false);
         if (doc) rt.renderer.setRegions(doc.regions, Object.fromEntries(doc.floors.map((f) => [f.id, f.z])));
+        // The robot localizes on its saved map for this floor, if one was built.
+        rt.perception?.setContext({ scene: sceneId, robot: robotId, floors: doc?.floors ?? [{ id: 'ground', z: 0 }] });
         rt.setCameraMode(camera);
         setLoading(null);
       })
