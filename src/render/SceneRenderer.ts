@@ -177,10 +177,27 @@ export class SceneRenderer {
     this.renderer.domElement.style.height = '100%';
     this.perspective.aspect = w / h;
     // tall phone screens: shift the view so the robot sits below the top-of-screen panels
-    if (h / w > 1.3) this.perspective.setViewOffset(w, h, 0, -h * 0.12, w, h);
+    let shift = h / w > 1.3 ? -h * 0.12 : 0;
+    // a HUD panel covering the screen bottom: lift the view so the robot (screen centre) stays above it
+    if (this.occludedFrom !== null) {
+      const centre = h / 2 - shift;
+      const lift = Math.max(0, centre + 90 - this.occludedFrom);
+      shift += Math.min(lift, Math.max(0, centre - 260)); // never under the top-of-screen panels
+    }
+    if (shift !== 0) this.perspective.setViewOffset(w, h, 0, shift, w, h);
     else this.perspective.clearViewOffset();
     this.perspective.updateProjectionMatrix();
     this.updateOrtho();
+  }
+
+  private occludedFrom: number | null = null;
+
+  /** Screen y (px, container top = 0) below which a HUD panel covers the view, or null. */
+  setBottomOcclusion(y: number | null): void {
+    const v = y === null ? null : Math.round(y / 8) * 8;
+    if (v === this.occludedFrom) return;
+    this.occludedFrom = v;
+    this.resize();
   }
 
   private updateOrtho(): void {

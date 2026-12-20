@@ -1,5 +1,5 @@
 import { ChevronDown, Compass, Eye, Map as MapIcon, Maximize2, Minimize2, ScanLine, Undo2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { OccupancyGrid } from '../nav/grid';
 import type { RobotPerception } from '../nav/perception';
 import { pointInPolygon, type Region, type RegionsDoc } from '../nav/regions';
@@ -13,7 +13,14 @@ interface Props {
   open: boolean;
   onOpen: (open: boolean) => void;
   small: boolean;
+  /** Enlarging is offered only on wide screens (below that it would cover the telemetry panel). */
+  wide: boolean;
+  /** Reports the panel's top edge (px from the viewport top), or null when hidden, so the 3D view can keep the robot above it. */
+  onOcclude?: (top: number | null) => void;
 }
+
+/** View options survive the remount when the layout moves the map (wide <-> narrow). */
+const viewPrefs = { expanded: false, headingUp: false, ghost: false };
 
 interface MapLayer {
   grid: OccupancyGrid;
@@ -53,13 +60,17 @@ function regionOf(doc: RegionsDoc | null, floor: string | null, pose: Pose2D | n
   return doc.regions.find((r) => (!floor || r.floor === floor) && pointInPolygon(pose.x, pose.y, r.polygon)) ?? null;
 }
 
-function statusText(p: RobotPerception): string {
+function statusText(p: RobotPerception, small: boolean): string {
   if (p.mode === 'localizing') {
     const u = p.uncertainty();
-    return `Localized (LiDAR)${u !== null ? ` · ±${Math.max(0.01, u).toFixed(2)} m` : ''}`;
+    return `${small ? 'Localized' : 'Localized (LiDAR)'}${u !== null ? ` · ±${Math.max(0.01, u).toFixed(2)} m` : ''}`;
   }
-  if (p.mode === 'mapping') return `Mapping (SLAM) · ${p.slam?.stats.scans ?? 0} sweeps`;
-  return 'Odometry only · no map';
+  if (p.mode === 'mapping') {
+    const n = p.slam?.stats.scans ?? 0;
+    if (p.slam && p.slam.inserted < 6) return small ? 'SLAM · drive to map' : 'Mapping (SLAM) · drive to build it';
+    return small ? `SLAM · ${n}` : `Mapping (SLAM) · ${n} sweeps`;
+  }
+  return small ? 'Odometry only' : 'Odometry only · no map';
 }
 
 /**
@@ -67,11 +78,50 @@ function statusText(p: RobotPerception): string {
  * current LiDAR scan, the particle cloud and its pose estimate. The true pose
  * can be overlaid for comparison (debug, off by default).
  */
-export function Minimap({ runtime, regions, open, onOpen, small }: Props) {
+export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [headingUp, setHeadingUp] = useState(false);
-  const [ghost, setGhost] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLButtonElement>(null);
+  const hideRef = useRef<HTMLButtonElement>(null);
+  const toggled = useRef(false);
+  const [expandedPref, setExpanded] = useState(viewPrefs.expanded);
+  const [headingUp, setHeadingUp] = useState(viewPrefs.headingUp);
+  const [ghost, setGhost] = useState(viewPrefs.ghost);
+  const expanded = expandedPref && wide;
+  useEffect(() => {
+    Object.assign(viewPrefs, { expanded: expandedPref, headingUp, ghost });
+  }, [expandedPref, headingUp, ghost]);
+
+  // Keyboard focus follows the open/close toggle.
+  useEffect(() => {
+    if (!toggled.current) return;
+    toggled.current = false;
+    (open ? hideRef.current : pillRef.current)?.focus();
+  }, [open]);
+  const toggle = (v: boolean) => {
+    toggled.current = true;
+    onOpen(v);
+  };
+
+  // Tell the 3D view how much of the screen bottom the panel covers.
+  useLayoutEffect(() => {
+    if (!onOcclude) return;
+    const el = panelRef.current;
+    if (!open || !el) {
+      onOcclude(null);
+      return;
+    }
+    const report = () => onOcclude(el.getBoundingClientRect().top);
+    report();
+    const ro = new ResizeObserver(report);
+    ro.observe(el);
+    addEventListener('resize', report);
+    return () => {
+      ro.disconnect();
+      removeEventListener('resize', report);
+      onOcclude(null);
+    };
+  }, [open, expanded, onOcclude]);
   const [info, setInfo] = useState<{ status: string; region: string | null; mode: string; note: string | null }>({
     status: '',
     region: null,
@@ -88,12 +138,12 @@ export function Minimap({ runtime, regions, open, onOpen, small }: Props) {
       const pose = p.pose() ?? p.odomPose();
       const r = regionOf(regions, p.floor, pose);
       setInfo((old) => {
-        const next = { status: statusText(p), region: r?.label ?? null, mode: p.mode, note: p.note };
+        const next = { status: statusText(p, small), region: r?.label ?? null, mode: p.mode, note: p.note };
         return JSON.stringify(old) === JSON.stringify(next) ? old : next;
       });
     }, 250);
     return () => clearInterval(id);
-  }, [runtime, regions]);
+  }, [runtime, regions, small]);
 
   // Canvas at ~15 Hz.
   useEffect(() => {
@@ -197,6 +247,7 @@ export function Minimap({ runtime, regions, open, onOpen, small }: Props) {
         g.strokeStyle = 'rgba(2,6,23,0.85)';
         g.fillStyle = 'rgba(226,232,240,0.9)';
         const boxes: number[][] = [[cxp - 12, cyp - 12, cxp + 12, cyp + 12]]; // keep the robot clear
+        if (headingUp) boxes.push([w - 28, 0, w, 28]); // and the north marker
         for (const r of regions.regions) {
           if (p.floor && r.floor !== p.floor) continue;
           const [u, v] = toScreen(r.waypoint.x, r.waypoint.y);
@@ -210,23 +261,31 @@ export function Minimap({ runtime, regions, open, onOpen, small }: Props) {
         }
       }
 
-      // truth ghost (debug only)
-      if (ghost && runtime?.controller?.sensors) {
-        const t = runtime.controller.sensors.trueImuPose();
-        const [u, v] = toScreen(t.x, t.y);
-        drawArrow(g, u, v, -(t.yaw + rot), 'rgba(74,222,128,0.9)', true);
-      }
-
       // the robot: estimate + uncertainty
       const u = p.uncertainty();
       if (u !== null) {
         g.strokeStyle = 'rgba(244,114,182,0.6)';
         g.lineWidth = 1;
         g.beginPath();
-        g.arc(cxp, cyp, Math.max(4, u * 2 * s), 0, 2 * Math.PI);
+        g.arc(cxp, cyp, Math.max(13, u * 2 * s), 0, 2 * Math.PI); // 2-sigma, at least clear of the arrow
         g.stroke();
       }
       drawArrow(g, cxp, cyp, -(pose.theta + rot), p.mode === 'off' ? '#f59e0b' : '#f472b6', false);
+
+      // truth ghost (debug only), on top as an outline with a line to the estimate
+      if (ghost && runtime?.controller?.sensors) {
+        const t = runtime.controller.sensors.trueImuPose();
+        const [tu, tv] = toScreen(t.x, t.y);
+        g.strokeStyle = 'rgba(74,222,128,0.9)';
+        g.lineWidth = 1.5;
+        g.setLineDash([3, 2]);
+        g.beginPath();
+        g.moveTo(cxp, cyp);
+        g.lineTo(tu, tv);
+        g.stroke();
+        g.setLineDash([]);
+        drawArrow(g, tu, tv, -(t.yaw + rot), 'rgba(74,222,128,0.95)', true);
+      }
 
       if (headingUp) {
         // north marker
@@ -246,9 +305,12 @@ export function Minimap({ runtime, regions, open, onOpen, small }: Props) {
   if (!open) {
     return (
       <button
+        ref={pillRef}
         type="button"
-        onClick={() => onOpen(true)}
+        onClick={() => toggle(true)}
         aria-expanded={false}
+        aria-controls="robot-map-panel"
+        aria-label={`Robot map: ${info.region ?? 'show'}`}
         className="pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-white/10 bg-slate-950/85 px-3.5 py-2 text-xs text-slate-200 shadow-lg backdrop-blur-md hover:bg-slate-900/80"
       >
         <MapIcon size={15} className="shrink-0 text-pink-300" />
@@ -263,6 +325,8 @@ export function Minimap({ runtime, regions, open, onOpen, small }: Props) {
       className={cx('pointer-events-auto flex flex-col p-2', expanded ? 'w-[min(24rem,calc(100vw-1.5rem))]' : small ? 'w-[11.5rem]' : 'w-[15rem]')}
       role="region"
       aria-label="Robot map"
+      id="robot-map-panel"
+      ref={panelRef}
     >
       <div className="flex items-center gap-1 px-1 pb-1.5">
         <div className="min-w-0 flex-1">
@@ -271,12 +335,12 @@ export function Minimap({ runtime, regions, open, onOpen, small }: Props) {
             {info.status}
           </p>
         </div>
-        {!small && (
+        {wide && (
           <button type="button" className={btn} aria-label={expanded ? 'Shrink map' : 'Enlarge map'} title={expanded ? 'Shrink map' : 'Enlarge map'} onClick={() => setExpanded((e) => !e)}>
             {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           </button>
         )}
-        <button type="button" className={btn} aria-label="Hide map" title="Hide map" onClick={() => onOpen(false)}>
+        <button ref={hideRef} type="button" className={btn} aria-label="Hide map" title="Hide map" aria-expanded={true} onClick={() => toggle(false)}>
           <ChevronDown size={16} />
         </button>
       </div>
@@ -290,11 +354,11 @@ export function Minimap({ runtime, regions, open, onOpen, small }: Props) {
         </button>
         <div className="flex-1" />
         {info.mode === 'mapping' ? (
-          <button type="button" onClick={() => void p.localizeOnSavedMap()} className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[11px] text-slate-200 hover:bg-white/10" title="Stop mapping and go back to the saved map">
-            <Undo2 size={14} /> Stop mapping
+          <button type="button" onClick={() => void p.localizeOnSavedMap()} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] text-slate-200 hover:bg-white/10" title="Stop mapping and go back to the saved map">
+            <Undo2 size={14} /> {small ? 'Stop' : 'Stop mapping'}
           </button>
         ) : (
-          <button type="button" onClick={() => p.startMapping()} className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[11px] text-slate-200 hover:bg-white/10" title="Build a new map from here with SLAM as you drive">
+          <button type="button" onClick={() => p.startMapping()} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] text-slate-200 hover:bg-white/10" title="Build a new map from here with SLAM as you drive">
             <ScanLine size={14} /> Re-map
           </button>
         )}

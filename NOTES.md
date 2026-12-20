@@ -213,6 +213,14 @@ Measured against truth (eval only, real GPU, operator walks at 3× time):
 - A 0.42 m / 10° wrong initial pose converges to 0.02 m in about 4 s of driving.
 - Cost: 1.4–1.8 ms per sweep for SLAM, 0.1 ms for localization. The LiDAR is unchanged at about 1 ms per frame.
 
+### Web-qa pass on the minimap (2026-12-20): 9 found, all fixed
+- Enlarged map / phone map covered the robot: the 3D view now lifts (camera view offset) so the robot stays above any bottom panel. Enlarge is offered only at >= 1024 px.
+- Re-map standing still showed nothing (one scan < two-hit threshold): the first 3 scans are inserted even without motion, and the header says "drive to build it".
+- Uncertainty ring hidden under the arrow (min radius now 13 px). The truth ghost is drawn on top with a dashed error line.
+- View options reset on the 1024 px layout switch: kept in a module-level store.
+- Focus is moved to Hide on open and back to the pill on close. The pill is named "Robot map: <room>" with aria-controls.
+- Short status text and a nowrap "Stop" on phones. The N marker is excluded from label placement.
+
 ## Known issues / limits
 
 - **Navigation limits (milestone 2):**

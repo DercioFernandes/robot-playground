@@ -111,6 +111,10 @@ export class ScanMatchSlam {
   /** Latest map-frame pose estimate. */
   pose: Pose2D;
   private lastInsert: Pose2D | null = null;
+  /** Scans written into the map so far. */
+  inserted = 0;
+  /** The first few scans go in even standing still, so a new map shows walls at once (two hits mark a cell). */
+  private readonly seedScans = 3;
   readonly stats: SlamStats = { scans: 0, matched: 0, rejected: 0, lastScore: 0 };
   /** Matching needs this much map first. */
   private readonly minOccupied = 150;
@@ -159,9 +163,10 @@ export class ScanMatchSlam {
       Math.abs(wrap(pose.theta - this.lastInsert.theta)) > this.insertAngle;
     // A scan that did not match well (mostly new area) goes in at the odometry
     // prediction, which is good over a short distance.
-    if (moved) {
+    if (moved || this.inserted < this.seedScans) {
       this.grid.integrate(scan, pose);
       this.lastInsert = { ...pose };
+      this.inserted++;
       if (this.occupied < this.minOccupied || this.stats.scans % 20 === 0) this.occupied = this.grid.occupiedCount();
     }
     return result;

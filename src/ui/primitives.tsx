@@ -5,7 +5,7 @@ export function cx(...c: (string | false | null | undefined)[]): string {
 }
 
 /** Frosted dark panel used by every overlay. */
-export function Panel({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+export function Panel({ className, children, ...rest }: { className?: string; children: ReactNode; ref?: React.Ref<HTMLDivElement> } & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cx(

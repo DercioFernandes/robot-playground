@@ -263,6 +263,7 @@ export default function App() {
   const sheet = small && controlsOpen;
   // re-evaluated on every render (the UI ticks at 10 Hz), so resizing moves the minimap
   const wide = innerWidth >= 1024;
+  const onMapOcclude = useCallback((top: number | null) => rtRef.current?.renderer.setBottomOcclusion(top), []);
   const toggleTelemetry = () =>
     setTelemetryOpen((o) => {
       if (!o && small) setControlsOpen(false);
@@ -395,13 +396,13 @@ export default function App() {
       {/* the robot's minimap: bottom-centre on wide screens (clear of telemetry), else stacked over the agent pill */}
       {wide && !loading && (
         <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2">
-          <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} />
+          <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} />
         </div>
       )}
 
       {/* bottom-right: agent placeholder */}
       <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
-        {!wide && !sheet && !loading && <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} />}
+        {!wide && !sheet && !loading && <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} />}
         {!sheet && <AgentPanel />}
       </div>
 
