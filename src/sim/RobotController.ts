@@ -20,7 +20,8 @@ export interface RobotController {
   setVelocityCommand(vx: number, vy: number, yawRate: number): void;
   getVelocityCommand(): VelocityCommand;
   /** Reset to the spawn pose (or a given pose) with joints at the policy default. */
-  reset(pose?: { position?: [number, number, number]; yaw?: number }): void;
+  /** keepOdometry: the robot got back up by itself, so its odometry carries on (no operator pose). */
+  reset(pose?: { position?: [number, number, number]; yaw?: number; keepOdometry?: boolean }): void;
   getBasePose(): BasePose;
   getState(): RobotState;
   /** Load an ONNX policy plus its sidecar config (object, or URL of the JSON). */
@@ -190,8 +191,9 @@ export class MujocoRobotController implements RobotController {
     return { vx: this.command[0], vy: this.command[1], yawRate: this.command[2] };
   }
 
-  reset(pose?: { position?: [number, number, number]; yaw?: number }): void {
+  reset(pose?: { position?: [number, number, number]; yaw?: number; keepOdometry?: boolean }): void {
     const { mj, model, data } = this;
+    const odom = pose?.keepOdometry && this.sensors ? { ...this.sensors.odom } : undefined;
     if (this.homeKey >= 0) mj.mj_resetDataKeyframe(model, data, this.homeKey);
     else mj.mj_resetData(model, data);
     const p = pose?.position ?? this.spawn.position;
@@ -219,7 +221,7 @@ export class MujocoRobotController implements RobotController {
     this.obs?.reset();
     this.fallen = false;
     mj.mj_forward(model, data);
-    this.sensors?.reset();
+    this.sensors?.reset(odom);
   }
 
   /** Called by the runtime once per control period (before the physics substeps). */

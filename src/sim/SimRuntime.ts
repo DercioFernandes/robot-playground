@@ -10,6 +10,8 @@ import type { ScenePalette } from '../render/materials';
 import type { EyeMount } from '../config/catalog';
 import type { EstimatorConfig } from './estimation';
 import { Lidar, type LidarSpec } from './lidar';
+import { RobotPerception } from '../nav/perception';
+import { INDOOR_BAND, OUTDOOR_BAND } from '../nav/scan2d';
 import { getMujoco, loadSceneModel, type MjData, type MjModel, type Mujoco, type SceneManifest } from './mujoco';
 import { MujocoRobotController } from './RobotController';
 import type { RobotId, SimTelemetry } from './types';
@@ -25,6 +27,8 @@ export interface LoadOptions {
   estimator?: EstimatorConfig;
   lidar?: LidarSpec;
   latencyMs?: number;
+  /** Outdoor scene (2D scan ground filter allows slopes). */
+  outdoor?: boolean;
   onProgress?: (msg: string) => void;
 }
 
@@ -56,7 +60,13 @@ export class SimRuntime {
   private eye: { body: number; mount: EyeMount } | null = null;
   /** Onboard LiDAR (null if the robot has none). */
   lidar: Lidar | null = null;
+  /** LiDAR mapping / localization pipeline (null without LiDAR + sensors). */
+  perception: RobotPerception | null = null;
+  private perceptionListeners = new Set<() => void>();
   private simTime = 0;
+  /** Sim seconds per wall second (mapping drives run faster than real time). */
+  timeScale = 1;
+  private lidarDt = 0;
   /** Seconds the robot may lie fallen before auto-reset. 0 disables. */
   autoResetAfter = 2.5;
   private stats = { frames: 0, steps: 0, controls: 0, simTime: 0, inference: 0, t0: performance.now() };
@@ -115,6 +125,11 @@ export class SimRuntime {
     }
     this.controller = ctl;
     this.lidar = opts.lidar ? new Lidar(mj, this.model, this.data, opts.lidar) : null;
+    if (this.lidar && ctl.sensors && opts.lidar) {
+      const body = mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.lidar.body);
+      this.perception = new RobotPerception(ctl.sensors, this.lidar, { body, pos: opts.lidar.pos, pitch: opts.lidar.pitch }, opts.outdoor ? OUTDOOR_BAND : INDOOR_BAND);
+    }
+    for (const fn of this.perceptionListeners) fn();
     this.simTime = 0;
     this.decimation = Math.max(1, Math.round(ctl.getPolicyConfig()!.control_dt / this.model.opt.timestep));
     opts.onProgress?.('Building scene');
@@ -169,6 +184,7 @@ export class SimRuntime {
 
   reset(): void {
     this.controller?.reset();
+    this.perception?.onOperatorPose();
     this.perturb = null;
     this.fallenSince = -1;
     this.emit();
@@ -177,6 +193,7 @@ export class SimRuntime {
   /** Teleport the robot (used by the temporary "teleport to floor" UI). */
   teleport(x: number, y: number, z: number, yaw: number): void {
     this.controller?.reset({ position: [x, y, z], yaw });
+    this.perception?.onOperatorPose();
     this.perturb = null;
     if (this.controller) this.frameRobot(yaw);
   }
@@ -214,8 +231,9 @@ export class SimRuntime {
     const dt = model.opt.timestep;
     let frameSim = 0;
     if (!this.paused) {
-      this.budget += wallDt;
-      if (this.budget > MAX_SIM_PER_FRAME) this.budget = MAX_SIM_PER_FRAME; // drop time we can't simulate
+      this.budget += wallDt * this.timeScale;
+      const maxSim = MAX_SIM_PER_FRAME * this.timeScale;
+      if (this.budget > maxSim) this.budget = maxSim; // drop time we can't simulate
       while (this.budget >= dt) {
         if (this.substep % this.decimation === 0) {
           await controller.controlStep();
@@ -232,22 +250,14 @@ export class SimRuntime {
         this.simTime += dt;
         frameSim += dt;
         this.budget -= dt;
+        this.lidarDt += dt;
+        if (this.lidarDt >= 0.02 - 1e-9) this.stepLidar();
       }
       this.autoReset(wallDt);
     }
     const odo = controller.sensors?.odom;
     if (odo) this.renderer.setOdomMarker(odo.x, odo.y, odo.z, odo.yaw);
-    if (this.lidar) {
-      try {
-        this.lidar.update(frameSim, this.simTime);
-        this.renderer.setLidarCloud(this.lidar.display, this.lidar.displayCount);
-      } catch (e) {
-        // A sensor fault must not stop the robot: drop the LiDAR, keep simulating.
-        console.error('LiDAR disabled:', e);
-        this.lidar.dispose();
-        this.lidar = null;
-      }
-    }
+    if (this.lidar && frameSim > 0) this.renderer.setLidarCloud(this.lidar.display, this.lidar.displayCount);
     this.renderer.sync(data);
     const eyeView = this.renderer.getCameraMode() === 'eye';
     if (eyeView) this.updateEye();
@@ -258,6 +268,23 @@ export class SimRuntime {
     this.renderer.render(this.focusPoint(), drag);
     this.stats.frames++;
     this.updateTelemetry(now);
+  }
+
+  /** Fire the LiDAR rays due since the last call (every 20 ms of sim time). */
+  private stepLidar(): void {
+    const dt = this.lidarDt;
+    this.lidarDt = 0;
+    if (!this.lidar) return;
+    try {
+      this.lidar.update(dt, this.simTime);
+    } catch (e) {
+      // A sensor fault must not stop the robot: drop the LiDAR, keep simulating.
+      console.error('LiDAR disabled:', e);
+      this.perception?.dispose();
+      this.perception = null;
+      this.lidar.dispose();
+      this.lidar = null;
+    }
   }
 
   /** Place the onboard camera from the mount body's current pose. */
@@ -295,7 +322,7 @@ export class SimRuntime {
     if (this.fallenSince > this.autoResetAfter) {
       const p = c.getBasePose();
       // Stand up where it fell, on the same floor.
-      c.reset({ position: [p.position[0], p.position[1], c.getSpawnHeightNear(p.position)], yaw: p.yaw });
+      c.reset({ position: [p.position[0], p.position[1], c.getSpawnHeightNear(p.position)], yaw: p.yaw, keepOdometry: true });
       this.fallenSince = -1;
     }
   }
@@ -424,6 +451,8 @@ export class SimRuntime {
   }
 
   private disposeModel() {
+    this.perception?.dispose();
+    this.perception = null;
     this.lidar?.dispose();
     this.lidar = null;
     this.controller?.dispose();

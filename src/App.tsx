@@ -155,6 +155,7 @@ export default function App() {
         estimator: robot.estimator,
         lidar: robot.lidar,
         latencyMs: robot.latencyMs,
+        outdoor: SCENES[sceneId]?.outdoor,
         onProgress: (m) => !cancelled && setLoading(m),
       }),
       loadRegions(sceneId).catch(() => null),

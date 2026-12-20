@@ -82,6 +82,11 @@ export class Lidar {
   displayHead = 0;
   displayCount = 0;
   private readonly maxBatch: number;
+  /** Called with each batch of returns (sensor frame, xyz interleaved), as they arrive. */
+  onPoints?: (pts: Float32Array, count: number) => void;
+  /** Called when a sweep completes. */
+  onSweep?: (scan: LidarScan) => void;
+  private readonly batch = new Float32Array(CHUNK * 3);
   private gid: { delete(): void; GetView(): Int32Array } | null = null;
   private dist: { delete(): void; GetView(): Float64Array } | null = null;
   private nrm: { delete(): void; GetView(): Float64Array } | null = null;
@@ -133,6 +138,7 @@ export class Lidar {
       this.latest = { points: this.sweep.slice(0, this.sweepCount * 3), count: this.sweepCount, stamp: simTime };
       this.sweepCount = 0;
       this.sweepTime = 0;
+      this.onSweep?.(this.latest);
     }
   }
 
@@ -170,10 +176,15 @@ export class Lidar {
     this.mj.mj_multiRay(this.model, this.data, origin, vec, [1, 1, 0, 0, 0, 0], true, -1, this.gid, this.dist, this.nrm, k, s.range[1]);
     const d = this.dist!.GetView();
     const cap = this.sweep.length / 3;
+    let nb = 0;
     for (let i = 0; i < k; i++) {
       let r = d[i];
       if (r < 0 || r > s.range[1] || r < s.range[0] || this.uni() < s.dropout) continue;
       r += s.rangeNoise * this.randn();
+      this.batch[nb * 3] = local[i * 3] * r;
+      this.batch[nb * 3 + 1] = local[i * 3 + 1] * r;
+      this.batch[nb * 3 + 2] = local[i * 3 + 2] * r;
+      nb++;
       if (this.sweepCount < cap) {
         const o = this.sweepCount++ * 3;
         this.sweep[o] = local[i * 3] * r;
@@ -187,5 +198,6 @@ export class Lidar {
       this.displayHead = (this.displayHead + 1) % (this.display.length / 3);
       this.displayCount = Math.min(this.displayCount + 1, this.display.length / 3);
     }
+    if (nb) this.onPoints?.(this.batch, nb);
   }
 }

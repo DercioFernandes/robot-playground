@@ -113,6 +113,9 @@ export class SensorSuite {
   private readonly velAdr: number;
   private readonly freeQ: number;
   private readonly quantum: number;
+  /** Foot kinematics (IMU frame) from the last step, and the foot contact radius. */
+  private lastFeet: FootKinematics[] = [];
+  private readonly footRadius: number;
   /** Mahony gains. */
   private readonly kp = 1.0;
   private readonly ki = 0.03;
@@ -132,6 +135,7 @@ export class SensorSuite {
     this.quantum = (2 * Math.PI) / 2 ** this.noise.encoderBits;
     this.freeQ = freeQposAdr;
     this.estimator = new BaseVelocityEstimator(estimator);
+    this.footRadius = estimator.footRadius ?? 0;
     const id = (type: number, n: string, what: string) => {
       const i = mj.mj_name2id(model, type, n);
       if (i < 0) throw new Error(`Sensors: ${what} "${n}" not in model`);
@@ -272,7 +276,8 @@ export class SensorSuite {
     if (real) this.updateAttitude(dt);
     else this.gravity.set(this.trueGravity());
     const g: V3 = [this.gravity[0], this.gravity[1], this.gravity[2]];
-    this.estimator.step(dt, [this.gyro[0], this.gyro[1], this.gyro[2]], [this.accel[0], this.accel[1], this.accel[2]], g, this.legKinematics());
+    this.lastFeet = this.legKinematics();
+    this.estimator.step(dt, [this.gyro[0], this.gyro[1], this.gyro[2]], [this.accel[0], this.accel[1], this.accel[2]], g, this.lastFeet);
     this.integrateOdometry(dt);
   }
 
@@ -299,6 +304,14 @@ export class SensorSuite {
     return { xy: Math.hypot(this.odom.x - xp[ip], this.odom.y - xp[ip + 1]), yaw: dyaw };
   }
 
+  /** Evaluation / debug overlays only: the true IMU pose (x, y, z, yaw). Never feed this to the robot. */
+  trueImuPose(): { x: number; y: number; z: number; yaw: number } {
+    const ip = this.imuSite * 3;
+    const xp = this.data.site_xpos as Float64Array;
+    const R = (this.data.site_xmat as Float64Array).subarray(this.imuSite * 9, this.imuSite * 9 + 9);
+    return { x: xp[ip], y: xp[ip + 1], z: xp[ip + 2], yaw: Math.atan2(R[3], R[0]) };
+  }
+
   /** Base linear velocity, IMU frame: the estimate, or the sim-only velocimeter in truth mode. */
   linVel(): ArrayLike<number> {
     if (this.mode === 'truth' && this.velAdr >= 0) {
@@ -306,6 +319,77 @@ export class SensorSuite {
       return s.subarray(this.velAdr, this.velAdr + 3);
     }
     return this.estimator.v;
+  }
+
+  /**
+   * Pose of a sensor mounted on `body` (URDF origin `pos`, pitch `pitch`), in the
+   * IMU frame, from forward kinematics of the encoder readings (the last step's).
+   * On the G1 the LiDAR sits on the torso, which the waist joints move relative to
+   * the pelvis IMU, so this changes as the robot walks. Returns R (row-major,
+   * sensor axes to IMU axes) and t.
+   */
+  mountInImu(body: number, pos: V3, pitch: number): { R: number[]; t: V3 } {
+    const sd = this.scratch;
+    const xp = sd.site_xpos as Float64Array, xm = sd.site_xmat as Float64Array;
+    const bp = sd.xpos as Float64Array, bm = sd.xmat as Float64Array;
+    const I = xm.subarray(this.imuSite * 9, this.imuSite * 9 + 9);
+    const B = bm.subarray(body * 9, body * 9 + 9);
+    const i3 = this.imuSite * 3, b3 = body * 3;
+    // Mount in world (scratch) coordinates.
+    const mw: V3 = [
+      bp[b3] + B[0] * pos[0] + B[1] * pos[1] + B[2] * pos[2],
+      bp[b3 + 1] + B[3] * pos[0] + B[4] * pos[1] + B[5] * pos[2],
+      bp[b3 + 2] + B[6] * pos[0] + B[7] * pos[1] + B[8] * pos[2],
+    ];
+    const d: V3 = [mw[0] - xp[i3], mw[1] - xp[i3 + 1], mw[2] - xp[i3 + 2]];
+    const t: V3 = [
+      I[0] * d[0] + I[3] * d[1] + I[6] * d[2],
+      I[1] * d[0] + I[4] * d[1] + I[7] * d[2],
+      I[2] * d[0] + I[5] * d[1] + I[8] * d[2],
+    ];
+    // R_sensor_in_body = Ry(pitch); R = I^T B Ry.
+    const c = Math.cos(pitch), s = Math.sin(pitch);
+    const Ry = [c, 0, s, 0, 1, 0, -s, 0, c];
+    const BR = new Array<number>(9);
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) BR[r * 3 + k] = B[r * 3] * Ry[k] + B[r * 3 + 1] * Ry[3 + k] + B[r * 3 + 2] * Ry[6 + k];
+    const R = new Array<number>(9);
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) R[r * 3 + k] = I[r] * BR[k] + I[3 + r] * BR[3 + k] + I[6 + r] * BR[6 + k];
+    return { R, t };
+  }
+
+  /** Rotation from the IMU frame to the odometry frame (level, heading from odometry), row-major. */
+  imuToOdomRotation(): number[] {
+    const [w, x, y, z] = this.attitude;
+    const A = [
+      1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y),
+      2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x),
+      2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y),
+    ];
+    const c = Math.cos(this.yaw0), s = Math.sin(this.yaw0);
+    return [
+      c * A[0] - s * A[3], c * A[1] - s * A[4], c * A[2] - s * A[5],
+      s * A[0] + c * A[3], s * A[1] + c * A[4], s * A[2] + c * A[5],
+      A[6], A[7], A[8],
+    ];
+  }
+
+  /**
+   * Height of the floor under the robot relative to the IMU, along gravity (m,
+   * negative): the stance-weighted foot contact points from leg kinematics.
+   */
+  floorBelowImu(): number {
+    const st = this.estimator.stance;
+    const g = this.gravity;
+    let z = 0, wsum = 0, lowest = Infinity;
+    this.lastFeet.forEach((f, k) => {
+      // height along "up" (= -gravity), minus the foot's contact radius
+      const h = -(g[0] * f.p[0] + g[1] * f.p[1] + g[2] * f.p[2]) - this.footRadius;
+      lowest = Math.min(lowest, h);
+      const w = st[k] ?? 0;
+      z += w * h;
+      wsum += w;
+    });
+    return wsum > 0.5 ? z / wsum : lowest === Infinity ? 0 : lowest;
   }
 
   /** Attitude estimate applied to a vector in the IMU frame (for odometry). */
