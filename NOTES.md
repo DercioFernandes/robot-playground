@@ -200,6 +200,9 @@ Run with `tools/estimator-eval.js`: the same scripted drive twice, once with the
 1. **Realistic nav stack** (owner approved the plan; no ground truth in the loop):
    - ~~**Milestone 1:** sensors, attitude filter, real camera mount, LiDAR, odometry~~: **done**, 2026-12-20.
    - **Milestone 2:** a mapping drive with SLAM into an occupancy grid; rooms labelled on that map; particle-filter localization.
+     - **HUD minimap** (owner request): a live RViz-style view, drawn on a 2D canvas.
+       - Layers: the robot's own occupancy grid (fills in live while mapping); the current LiDAR scan on top (a misaligned scan means localization is lost); the particle cloud; the estimated pose and heading; in Classical mode, the path, goal and room labels; an optional truth ghost, off by default and labelled.
+       - Heading-up or north-up, tap to expand, collapsible on mobile.
    - **Milestone 3:** room-graph planner, a live obstacle layer, a path follower to `setVelocityCommand`, and the room picker, map tap, path drawing and status UI.
    - **Navigation modes** (owner, 2026-12-20): Manual, Classical, and Agent (marked "soon").
      - The Claude agent is a **separate, agentic way of navigating**, not a caller of the classical planner. Do **not** wire agent tools into the classical stack.
