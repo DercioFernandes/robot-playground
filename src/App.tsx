@@ -307,7 +307,7 @@ export default function App() {
 
       {/* onboard camera caption */}
       {camera === 'eye' && !loading && (
-        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 -translate-x-1/2 sm:top-24">
+        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 -translate-x-1/2 sm:top-40 xl:top-24">
           <span className="whitespace-nowrap rounded-full border border-white/10 bg-slate-950/85 px-3 py-1 font-mono text-[11px] text-slate-200 backdrop-blur-md">
             <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-400 align-middle" aria-hidden="true" />
             {ROBOTS[robotId].eye.label} · {ROBOTS[robotId].eye.hfov}° HFOV
@@ -317,7 +317,7 @@ export default function App() {
 
       {/* LiDAR caption: which sensor and how faithful the simulation is */}
       {lidarOn && camera !== 'eye' && !loading && (
-        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 sm:top-24">
+        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 sm:top-40 xl:top-24">
           <p className="rounded-xl border border-white/10 bg-slate-950/85 px-3 py-1.5 text-center text-[11px] leading-snug text-slate-200 backdrop-blur-md">
             <span className="font-mono">{ROBOTS[robotId].lidar.label}</span>
             <span className="block text-slate-300">{ROBOTS[robotId].lidar.note}</span>

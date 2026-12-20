@@ -313,6 +313,18 @@ export class MujocoRobotController implements RobotController {
       jointVelocities: this.ctx ? Array.from(this.ctx.dofAdr, (a) => v[a]) : [],
       fallen: this.fallen,
       simTime: this.data.time,
+      estimate: this.sensors ? this.estimateState(this.sensors) : undefined,
+    };
+  }
+
+  private estimateState(s: SensorSuite): NonNullable<RobotState['estimate']> {
+    const ev = s.linVel(), g = s.gyro, e = s.odomError();
+    return {
+      linearVelocity: [ev[0], ev[1], ev[2]],
+      angularVelocity: [g[0], g[1], g[2]],
+      odom: { x: s.odom.x, y: s.odom.y, yaw: s.odom.yaw },
+      odomError: { xy: e.xy, yawDeg: (e.yaw * 180) / Math.PI },
+      odomDistance: s.odomDistance,
     };
   }
 

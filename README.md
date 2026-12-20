@@ -119,17 +119,34 @@ await playground.runtime.controller.loadPolicy('sim/policies/g1/my_policy.onnx',
 | `observations[]` | Ordered terms `{name, scale, clip, history}`. Each term is computed, scaled, clipped, then stacked oldest → newest when `history > 0`. |
 | `command.name`, `command.ranges` | Command term name and the UI's speed limits |
 
+### Sensors: what the robot actually gets
+
+The policy never reads simulator state. `src/sim/sensors.ts` (`SensorSuite`) gives it what hardware would:
+- a noisy, biased IMU;
+- a Mahony attitude filter;
+- quantized encoders;
+- a leg-odometry + IMU velocity estimate (`src/sim/estimation.ts`).
+
+Motor targets arrive 10 ms after the sensor read. The robots also carry a simulated LiDAR (`src/sim/lidar.ts`) and the head camera, both at the mount poses from Unitree's URDFs. Odometry dead-reckons from a known start pose.
+
+In the app:
+- the radar button shows the point cloud and the estimated pose (pink ring);
+- the eye button shows the camera feed;
+- the telemetry panel puts **robot est.** next to **true**.
+
+For comparison runs, `playground.runtime.controller.setSensorMode('truth')` feeds exact values. `tools/estimator-eval.js` runs a scripted drive on both. Numbers and assumptions are in NOTES.md ("Realism rule").
+
 ### Observation terms implemented
 
 These are in `src/sim/observations.ts`. Aliases are in parentheses.
 
 | Term | Value |
 |---|---|
-| `base_lin_vel` | Leg-odometry + IMU **estimate** (`src/sim/estimation.ts`), like real hardware. The sim-only `imu_lin_vel` velocimeter is used only when `controller.setLinVelSource('truth')` is set for comparison. |
-| `base_ang_vel` | `imu_ang_vel` sensor (base frame) |
-| `projected_gravity` | `R(q)^T · [0, 0, -1]` |
-| `joint_pos` (`joint_pos_rel`) | `q - default_joint_pos`, policy order |
-| `joint_vel` (`joint_vel_rel`) | `qd`, policy order |
+| `base_lin_vel` | Leg-odometry + IMU **estimate**. The sim-only `imu_lin_vel` velocimeter is used only in `'truth'` sensor mode. |
+| `base_ang_vel` | Gyro reading with noise and bias |
+| `projected_gravity` | Attitude-filter gravity direction (IMU frame) |
+| `joint_pos` (`joint_pos_rel`) | Encoder reading − `default_joint_pos`, policy order |
+| `joint_vel` (`joint_vel_rel`) | Reported joint velocity (noisy), policy order |
 | `actions` (`last_action`) | Previous raw policy output |
 | `command` (`velocity_commands`, `generated_commands`, `twist`) | `[vx, vy, yaw_rate]` |
 

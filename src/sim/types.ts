@@ -40,6 +40,20 @@ export interface RobotState {
   /** True when the base dropped or tilted past the fall threshold. */
   fallen: boolean;
   simTime: number;
+  /**
+   * What the robot itself believes, from its sensors (everything above is
+   * simulator ground truth, for display and scoring only).
+   */
+  estimate?: {
+    /** Velocity estimate (IMU frame), m/s. */
+    linearVelocity: [number, number, number];
+    /** Gyro reading, rad/s. */
+    angularVelocity: [number, number, number];
+    /** Odometry pose (world frame) and its error against ground truth. */
+    odom: { x: number; y: number; yaw: number };
+    odomError: { xy: number; yawDeg: number };
+    odomDistance: number;
+  };
 }
 
 /**

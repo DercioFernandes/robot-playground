@@ -41,14 +41,39 @@ Everything runs in one browser tab. There is no server, so every layer below is 
 Each `requestAnimationFrame`:
 
 1. Add the elapsed wall time to a physics budget, capped at 50 ms so a background tab doesn't cause a catch-up spiral.
-2. While the budget allows, run `mj_step`. Every `decimation` steps (control_dt / timestep = 4), run `controller.controlStep()`:
-   - build the observation;
-   - run ONNX;
-   - write `ctrl = default + scale·action`.
-   Inference is awaited, but ORT wasm runs synchronously, so this takes about 0.2 ms.
-3. Apply the mouse spring force through `xfrc_applied`.
-4. Copy body poses into the three.js scene, update the camera, the cutaway and the occluder fade, then render.
+2. While the budget allows, step the physics. Each 5 ms step:
+   - **Every `decimation` steps** (control_dt / timestep = 4), run `controller.controlStep()`:
+     - build the observation from `SensorSuite` readings only;
+     - run ONNX;
+     - queue `default + scale·action` as motor targets.
+
+     Inference is awaited, but ORT wasm runs synchronously, so it takes about 0.2 ms.
+   - Apply the mouse spring force through `xfrc_applied`.
+   - `controller.physicsTick()` delivers queued targets whose latency has passed (default 2 steps = 10 ms).
+   - `mj_step`.
+   - `controller.sensorStep()` takes one IMU sample. It runs the noise models, the attitude filter, encoder forward kinematics, the velocity estimator and odometry.
+3. The LiDAR fires the rays due in this frame's sim time (`mj_multiRay`, 128-ray chunks).
+4. Copy body poses into the three.js scene, update the camera, the cutaway and the occluder fade, then render. The eye view draws the onboard camera letterboxed to its real aspect.
 5. Every 0.5 s, publish telemetry: sim Hz, policy Hz, inference ms, real-time factor.
+
+## Sensors (`src/sim/sensors.ts`, `estimation.ts`, `lidar.ts`)
+
+The rule: **no ground truth in the robot's loop.**
+
+The policy, and later navigation, see only:
+- noisy, biased IMU samples;
+- a Mahony attitude estimate (yaw drifts, because there is no magnetometer);
+- quantized encoder readings;
+- a leg-odometry + IMU velocity estimate. Foot positions come from forward kinematics of the *encoder readings* on a scratch `MjData`.
+- LiDAR sweeps in the sensor frame;
+- odometry that starts from an operator-given pose.
+
+Exact state is still read in three places only:
+- `setSensorMode('truth')`, for comparison runs;
+- the error readouts (`odomError`, the telemetry "true" column);
+- rendering.
+
+Mount poses come from unitree_ros URDFs. Noise levels and their sources are in NOTES.md.
 
 A watchdog in the UI lowers render quality twice (pixel ratio, shadows) if the real-time factor stays below 0.85, or rendering stays below 24 fps. If that isn't enough, it shows the "slow motion" warning.
 

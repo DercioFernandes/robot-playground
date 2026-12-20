@@ -56,15 +56,48 @@ The pieces it would have saved take about 150 lines here (`observations.ts`), ch
 
 The sim must behave like the real robot: **no ground truth in the control or navigation loop.** Truth is allowed only for scoring and debug overlays.
 
-Audit of what still reads truth:
-- ~~G1 `base_lin_vel` from the `<velocimeter>`~~ — **fixed**: `BaseVelocityEstimator` (`src/sim/estimation.ts`) gives a leg-odometry + IMU estimate, and the policy now reads that.
-  - Leg kinematics come from encoder angles only. Stance comes from the lowest foot along gravity, because G1 has no foot force sensors.
-  - The gyro and accelerometer have white noise plus a per-reset bias.
-  - The velocity is fused in a complementary filter at 200 Hz: τ 0.06 s, stance σ 0.002 m.
-- `projected_gravity` still comes from the true base orientation. On hardware it comes from an IMU attitude filter (roll/pitch error about 0.5°). Next: a gyro + accelerometer attitude filter.
-- The policy's `base_ang_vel` and joint pos/vel have no noise yet; mjlab trains with noise, so adding it is safe.
-- The robot camera mount (G1 tilted 17°, Go2 5°) was chosen for viewing. Use Unitree's real mount pose and FOV once checked against their URDF.
-- `tools/model-prep/verify_policy.py` (the offline Python check) still feeds the truth velocity. It is a reference only and is not ported to the estimator.
+### What the robot gets now (`src/sim/sensors.ts`, `estimation.ts`, `lidar.ts`)
+
+Every policy input goes through `SensorSuite`. `controller.setSensorMode('truth')` swaps in exact values, for comparison runs only.
+
+| Input | Realistic version | Source of numbers |
+|---|---|---|
+| `base_ang_vel` | Gyro: white noise 0.003 rad/s, plus residual bias 0.0015 rad/s after a standstill calibration at power-on | BMI088-class datasheet |
+| `projected_gravity` | Mahony attitude filter (gyro + accelerometer; Kp 1.0, Ki 0.03, accelerometer ignored outside 0.5–1.5 g). No magnetometer, so heading drifts. | Standard practice |
+| `joint_pos` / `joint_vel` | Encoders quantized to 15 bit with 0.0002 rad noise; reported velocity noise 0.03 rad/s | **Assumption**: no public Unitree figure |
+| `base_lin_vel` (G1) | Leg odometry + IMU estimate. Foot kinematics come from **forward kinematics of the encoder readings** on a scratch `MjData`. Stance = lowest foot along gravity. Ball feet use the rolling contact point. | legged_control-style estimator |
+| Motor command | Arrives 10 ms after the sensor read (FIFO queue) | **Assumption**: typical DDS + inference latency |
+| Torque limits | From the MJCF (e.g. Go2 calf 45 N·m) | Already present |
+| Camera | G1 D435 at `d435_joint` (torso_link, 47.6° down, 69° HFOV, 16:9); Go2 `front_camera_joint` (90° HFOV is an **assumption**) | unitree_ros URDFs |
+| LiDAR | G1 MID-360 at `mid360_joint` (360° × −7…52°, **50k of the real 200k pts/s**, 10 Hz, 0.1–40 m); Go2 L1 at `radar_joint` (flipped; 360° × 90°, 21.6k pts/s, 0.05–30 m). Range noise 2 cm, dropouts, motion distortion. | unitree_ros URDFs + vendor specs |
+| Odometry | Dead reckoning from the attitude filter + velocity estimate, starting from an operator-given initial pose | — |
+
+**Still not real** (known, not fixed):
+- **Physics:** MuJoCo contact and friction are approximations. The motors have no torque–speed curve; there are no published figures to use.
+- **LiDAR:** never sees the robot's own body (real drivers filter that out anyway). No reflectivity-dependent range. The G1 rate is decimated.
+- **Camera:** a perfect pinhole: no lens distortion, exposure, motion blur or rolling shutter.
+- **UI chips:** the region chip and "Position (true)" are ground truth for display. They are labelled as such, and nothing in the robot loop reads them.
+- **Offline check:** `tools/model-prep/verify_policy.py` still uses exact state. It is an offline reference only.
+- **Go2 L1 mount:** the URDF calls the frame `radar`. I assume it's the L1 mount.
+
+### Realism-pass measurements (2026-12-20, real GPU)
+
+- **G1 on the flat floor, every input realistic:** 0 falls over the full scripted drive. Forward 1.0 tracks 0.87 m/s, vs 0.93 with exact inputs. Attitude error is 1° mean and 2° max while walking; about 0.3° remains at rest from the accelerometer bias.
+- **Latency sweep (G1):** 0 falls at 10, 20 and 30 ms. At 30 ms tracking gets sloppy: 1.13 m/s overshoot and 0.12 m/s lateral drift.
+- **Go2 velocity estimate, before vs after the rolling-contact fix:** backward was −0.22 vs a true −0.31, and is now −0.31 vs −0.32. Sideways is 0.275 vs 0.277.
+- **Odometry over a 40 s mixed drive:**
+  - G1: 0.28 m error over 15.8 m (1.8%), heading off by 5.7°.
+  - Go2: 0.87 m over 21.9 m (4%), heading off by 4.0°.
+- **Cost:**
+  - Encoder forward kinematics run at 200 Hz with no measurable cost.
+  - The LiDAR costs about 1 ms per frame. The fps in the same view is the same with and without it.
+  - `mj_multiRay` takes about 0.7 µs per ray in the house scene.
+
+### Bugs found and fixed during the pass
+
+- **Latency queue:** a single pending slot dropped motor targets once the delay reached the 20 ms control period, and the robot collapsed. Now a FIFO.
+- **`mj_multiRay` buffers:** the bindings require output buffers of exactly `nray`. The LiDAR now fires fixed 128-ray chunks, and a LiDAR fault disables the sensor instead of stopping the sim loop.
+- **Go2 leg odometry:** read the rolling ball-foot centre as foot motion. Found by comparing leg-only, fused and truth estimates with exact sensors.
 
 ### Estimator evaluation (2026-12-20, real GPU, flat scene)
 
@@ -165,7 +198,7 @@ Run with `tools/estimator-eval.js`: the same scripted drive twice, once with the
 ## Next steps
 
 1. **Realistic nav stack** (owner approved the plan; no ground truth in the loop):
-   - **Milestone 1:** sensor noise on all policy inputs; an attitude filter for `projected_gravity`; the real camera mount; a simulated LiDAR via `mj_multiRay` (MID-360 on G1, L1 on Go2); leg + IMU odometry, with the Go2 estimator tuned.
+   - ~~**Milestone 1:** sensors, attitude filter, real camera mount, LiDAR, odometry~~: **done**, 2026-12-20.
    - **Milestone 2:** a mapping drive with SLAM into an occupancy grid; rooms labelled on that map; particle-filter localization.
    - **Milestone 3:** room-graph planner, a live obstacle layer, a path follower to `setVelocityCommand`, and the `go_to`/`stop` tools.
    - Stairs stay blocked; no teleporting.

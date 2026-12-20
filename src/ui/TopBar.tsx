@@ -80,7 +80,7 @@ export function TopBar(p: Props) {
           ))}
         </div>
         <div className="mx-0.5 h-6 w-px bg-white/10" />
-        <IconButton label="LiDAR point cloud" active={p.lidarOn} onClick={p.onToggleLidar}>
+        <IconButton label="Robot perception: LiDAR + odometry" active={p.lidarOn} onClick={p.onToggleLidar}>
           <Radar size={18} />
         </IconButton>
         <IconButton label="Telemetry" active={p.telemetryOpen} onClick={p.onToggleTelemetry}>

@@ -51,14 +51,15 @@ function Sparkline({ cmd, act }: { cmd: number[]; act: number[] }) {
   return <canvas ref={ref} className="h-16 w-full" aria-hidden="true" />;
 }
 
-function Row({ label, cmd, act, unit }: { label: string; cmd: number; act: number; unit: string }) {
+function Row({ label, cmd, est, act, unit }: { label: string; cmd: number; est?: number; act: number; unit: string }) {
   return (
-    <div className="grid grid-cols-[3.5rem_1fr_1fr] items-baseline gap-2 font-mono text-xs tabular-nums">
-      <span className="font-sans text-slate-300">{label}</span>
-      <span className="text-amber-300">{cmd.toFixed(2)}</span>
-      <span className="text-teal-200">
-        {act.toFixed(2)} <span className="text-slate-300">{unit}</span>
+    <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr] items-baseline gap-2 font-mono text-xs tabular-nums">
+      <span className="font-sans text-slate-300">
+        {label} <span className="text-[10px] text-slate-400">{unit}</span>
       </span>
+      <span className="text-amber-300">{cmd.toFixed(2)}</span>
+      <span className="text-pink-300">{est === undefined ? '—' : est.toFixed(2)}</span>
+      <span className="text-teal-200">{act.toFixed(2)}</span>
     </div>
   );
 }
@@ -86,25 +87,27 @@ export function Telemetry({ state, telemetry, policyLabel, regionLabel, compact 
   const w = state?.angularVelocityBase ?? [0, 0, 0];
   const c = state?.command ?? { vx: 0, vy: 0, yawRate: 0 };
   const p = state?.pose.position ?? [0, 0, 0];
+  const est = state?.estimate;
   return (
     <Panel className="pointer-events-auto w-[min(19rem,calc(100vw-1.5rem))] space-y-3 p-3.5" aria-label="Telemetry" role="region">
       <div className="flex items-center justify-between">
         <SectionLabel>Telemetry</SectionLabel>
         <span className="flex items-center gap-2 text-[10px] text-slate-300">
           <span className="inline-block h-0.5 w-3 bg-amber-300" /> cmd
-          <span className="inline-block h-0.5 w-3 bg-teal-300" /> actual
+          <span className="inline-block h-0.5 w-3 bg-teal-300" /> true
         </span>
       </div>
       {!compact && <Sparkline cmd={hist.current.cmd} act={hist.current.act} />}
       <div className="space-y-1">
-        <div className="grid grid-cols-[3.5rem_1fr_1fr] gap-2 text-[10px] uppercase tracking-wider text-slate-300">
+        <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr] gap-2 text-[10px] uppercase tracking-wider text-slate-300">
           <span />
           <span>cmd</span>
-          <span>actual</span>
+          <span title="What the robot believes, from its own sensors">robot est.</span>
+          <span title="Simulator ground truth">true</span>
         </div>
-        <Row label="vx" cmd={c.vx} act={v[0]} unit="m/s" />
-        {!compact && <Row label="vy" cmd={c.vy} act={v[1]} unit="m/s" />}
-        <Row label="yaw" cmd={c.yawRate} act={w[2]} unit="rad/s" />
+        <Row label="vx" cmd={c.vx} est={est?.linearVelocity[0]} act={v[0]} unit="m/s" />
+        {!compact && <Row label="vy" cmd={c.vy} est={est?.linearVelocity[1]} act={v[1]} unit="m/s" />}
+        <Row label="yaw" cmd={c.yawRate} est={est?.angularVelocity[2]} act={w[2]} unit="rad/s" />
       </div>
       <div className={cx('grid gap-1.5', compact ? 'grid-cols-3' : 'grid-cols-2')}>
         <Stat label="Policy" value={paused ? 'paused' : `${telemetry.policyHz.toFixed(0)} Hz`} />
@@ -123,8 +126,17 @@ export function Telemetry({ state, telemetry, policyLabel, regionLabel, compact 
           Region: <span className="text-slate-200">{regionLabel ?? '—'}</span>
         </div>
         <div>
-          Position: <span className="font-mono text-slate-200">{p[0].toFixed(2)}, {p[1].toFixed(2)}</span>
+          Position (true): <span className="font-mono text-slate-200">{p[0].toFixed(2)}, {p[1].toFixed(2)}</span>
         </div>
+        {est && (
+          <div>
+            Odometry drift:{' '}
+            <span className="font-mono text-pink-300">
+              {est.odomError.xy.toFixed(2)} m · {est.odomError.yawDeg.toFixed(1)}°
+            </span>{' '}
+            <span className="text-slate-400">over {est.odomDistance.toFixed(1)} m</span>
+          </div>
+        )}
         <div className="truncate">
           Policy: <span className="text-slate-200">{policyLabel}</span>
         </div>
