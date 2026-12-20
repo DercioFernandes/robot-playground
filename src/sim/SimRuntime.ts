@@ -52,8 +52,12 @@ export class SimRuntime {
   private listeners = new Set<() => void>();
   onFrame?: (dt: number) => void;
 
+  /** Initial quality was reduced (touch / small screen): decor builds a lighter version. */
+  private lowQuality: boolean;
+
   constructor(container: HTMLElement, quality: RenderQuality) {
     this.renderer = new SceneRenderer(container, quality);
+    this.lowQuality = !quality.shadows;
     this.installPointer();
   }
 
@@ -105,6 +109,13 @@ export class SimRuntime {
       opts.onProgress?.('Placing furniture');
       // props are decoration: a failed glTF must not block the sim
       await this.renderer.loadProps(opts.sceneId, loaded.scene.props).catch((e) => console.warn('props', e));
+      if (token !== this.loadToken) return;
+    }
+    if (loaded.scene.decor?.length) {
+      opts.onProgress?.('Planting the garden');
+      await this.renderer
+        .loadDecor(opts.sceneId, loaded.scene.decor, (x, y) => ctl.groundHeightAt(x, y, 30), this.lowQuality)
+        .catch((e) => console.warn('decor', e));
       if (token !== this.loadToken) return;
     }
     const pose = ctl.getBasePose();

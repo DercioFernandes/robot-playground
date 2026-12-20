@@ -1,0 +1,98 @@
+// Scene screenshots with camera control, in a private headless browser (safe to run in parallel).
+//
+//   node tools/scene-shot.mjs <url> <outPrefix> [view ...]
+//
+// url        e.g. http://localhost:5173/?robot=g1&scene=house
+// outPrefix  e.g. ../../.shots/house/ (folder) or ../../.shots/house-  (file prefix)
+// views (MuJoCo world coords, meters, z up):
+//   map                       top-down map of the current floor
+//   follow                    default follow camera
+//   cam:X,Y,Z:TX,TY,TZ        perspective camera at (X,Y,Z) looking at (TX,TY,TZ)
+//   tp:X,Y,Z,YAW              teleport the robot first (e.g. upstairs: tp:0,1.5,3.8,0)
+//   wait:MS                   wait (e.g. let the robot walk / settle)
+//   walk:MS                   hold W for MS milliseconds
+// Flags: --w=1400 --h=900 --ui (keep the UI visible; hidden by default)
+//
+// Prints console errors / failed requests and exits 1 if there were any.
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { chromium } from '../../../tools/node_modules/playwright/index.mjs';
+
+const args = process.argv.slice(2);
+const flags = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
+const [url, prefix = './shot-', ...views] = args.filter((a) => !a.startsWith('--'));
+if (!url) {
+  console.error('usage: node tools/scene-shot.mjs <url> <outPrefix> [view ...]');
+  process.exit(2);
+}
+mkdirSync(prefix.endsWith('/') ? prefix : dirname(prefix), { recursive: true });
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: +(flags.w ?? 1400), height: +(flags.h ?? 900) } });
+const problems = [];
+page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
+page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()}`));
+page.on('response', (r) => r.status() >= 400 && problems.push(`http ${r.status()}: ${r.url()}`));
+
+const t0 = Date.now();
+await page.goto(url);
+await page.waitForFunction(() => window.playground?.runtime?.isLoaded, null, { timeout: 120000 });
+console.log(`loaded in ${Date.now() - t0} ms`);
+await page.waitForTimeout(1000);
+if (!('ui' in flags)) {
+  await page.addStyleTag({ content: 'header, [role=region], [role=status], .pointer-events-none > * { visibility: hidden !important; }' });
+}
+
+let n = 0;
+for (const v of views.length ? views : ['follow']) {
+  const [kind, a = '', b = ''] = v.split(':');
+  const nums = (s) => s.split(',').map(Number);
+  if (kind === 'wait') {
+    await page.waitForTimeout(+a);
+    continue;
+  }
+  if (kind === 'walk') {
+    await page.keyboard.down('KeyW');
+    await page.waitForTimeout(+a);
+    await page.keyboard.up('KeyW');
+    continue;
+  }
+  if (kind === 'tp') {
+    const [x, y, z, yaw = 0] = nums(a);
+    await page.evaluate(([x, y, z, yaw]) => window.playground.runtime.teleport(x, y, z, yaw), [x, y, z, yaw]);
+    await page.waitForTimeout(1200);
+    continue;
+  }
+  await page.evaluate(
+    ([kind, cam, tgt]) => {
+      const rt = window.playground.runtime;
+      if (kind === 'map') rt.setCameraMode('map');
+      else if (kind === 'follow') rt.setCameraMode('follow');
+      else if (kind === 'cam') {
+        rt.setCameraMode('orbit');
+        const r = rt.renderer;
+        // MuJoCo (x, y, z) -> three (x, z, -y)
+        r.perspective.position.set(cam[0], cam[2], -cam[1]);
+        r.controls.target.set(tgt[0], tgt[2], -tgt[1]);
+        r.controls.update();
+      }
+    },
+    [kind, a ? nums(a) : [], b ? nums(b) : []],
+  );
+  await page.waitForTimeout(900);
+  const file = `${prefix}${String(++n).padStart(2, '0')}-${kind}.png`;
+  await page.screenshot({ path: file });
+  console.log(`saved ${file}`);
+}
+
+const state = await page.evaluate(() => {
+  const s = window.playground.runtime.controller.getState();
+  return { pos: s.pose.position.map((v) => +v.toFixed(2)), fallen: s.fallen };
+});
+console.log('robot', JSON.stringify(state));
+await browser.close();
+if (problems.length) {
+  console.log(`PROBLEMS (${problems.length}):\n  ` + [...new Set(problems)].slice(0, 20).join('\n  '));
+  process.exit(1);
+}

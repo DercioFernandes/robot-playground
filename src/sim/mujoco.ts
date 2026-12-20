@@ -1,5 +1,6 @@
 import loadMujoco from '@mujoco/mujoco';
 import type { MainModule, MjData, MjModel } from '@mujoco/mujoco';
+import type { DecorItem } from '../render/decor';
 
 export type Mujoco = MainModule;
 export type { MjData, MjModel };
@@ -37,6 +38,8 @@ export interface SceneManifest {
   cutaway?: { prefix: string; floor: string; showAboveZ: number };
   /** Follow-camera framing for this scene. */
   camera?: { distance: number; height: number };
+  /** Visual-only decoration (grass, flowers, bushes...). See src/render/decor.ts. */
+  decor?: DecorItem[];
 }
 
 export interface ScenePropConfig {

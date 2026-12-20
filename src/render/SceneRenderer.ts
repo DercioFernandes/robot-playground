@@ -12,6 +12,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { MjData, MjModel, Mujoco, ScenePropConfig } from '../sim/mujoco';
 import { baseUrl } from '../sim/mujoco';
+import { buildDecor, type DecorHandle, type DecorItem } from './decor';
 import { materialFor, type ScenePalette } from './materials';
 
 export type CameraMode = 'orbit' | 'follow' | 'map';
@@ -61,6 +62,9 @@ export class SceneRenderer {
   /** Map view tracks the robot (large scenes) or stays centred on the world origin (scenes that fit). */
   private mapFollow = true;
   private props = new THREE.Group();
+  private decor: DecorHandle | null = null;
+  private decorToken = 0;
+  private clock = new THREE.Clock();
   private propToken = 0;
   overlay: THREE.Group = new THREE.Group();
 
@@ -343,6 +347,28 @@ export class SceneRenderer {
     );
   }
 
+  /** Build visual-only decor (grass, flowers, ...) from scene.json `decor`. See decor.ts. */
+  async loadDecor(sceneId: string, items: DecorItem[], groundHeight: (x: number, y: number) => number | null, lowQuality: boolean): Promise<void> {
+    this.clearDecor();
+    const token = this.decorToken;
+    const handle = await buildDecor(items, { sceneId, groundHeight, url: baseUrl, lowQuality });
+    if (token !== this.decorToken) {
+      handle.dispose?.();
+      return;
+    }
+    this.decor = handle;
+    this.root.add(handle.object);
+  }
+
+  private clearDecor(): void {
+    this.decorToken++;
+    if (this.decor) {
+      this.root.remove(this.decor.object);
+      this.decor.dispose?.();
+      this.decor = null;
+    }
+  }
+
   private clearProps(): void {
     this.propToken++;
     this.props.clear();
@@ -467,6 +493,7 @@ export class SceneRenderer {
 
   /** Per-frame: follow the robot, move the shadow frustum, draw. */
   render(focus: THREE.Vector3, drag: { anchorWorld: THREE.Vector3; target: THREE.Vector3 } | null): void {
+    this.decor?.update?.(this.clock.getElapsedTime());
     if (this.mode === 'follow') {
       const delta = focus.clone().sub(this.lastFocus);
       this.perspective.position.add(delta);
