@@ -1,0 +1,64 @@
+import { X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+
+const STACK = [
+  { k: 'Physics', v: 'MuJoCo 4.2 compiled to WebAssembly steps the robot at 200 Hz in this tab.' },
+  { k: 'Policy', v: 'A neural network trained with reinforcement learning (mjlab) runs at 50 Hz through ONNX Runtime Web, in about 0.2 ms per step.' },
+  { k: 'Control', v: 'Your keys set a velocity command. The policy reads it with the robot\u2019s joint and IMU state, then outputs joint targets for PD motors.' },
+  { k: 'Rendering', v: 'three.js draws the exact geometry MuJoCo simulates. Furniture is decoration, and simple boxes do the colliding.' },
+  { k: 'Next', v: 'A navigation layer and a language-model agent will drive the same controller interface ("go to the kitchen").' },
+];
+
+export function InfoDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-40 flex justify-end bg-black/40 backdrop-blur-[2px]" onClick={onClose}>
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="info-title"
+        onClick={(e) => e.stopPropagation()}
+        className="h-full w-[min(26rem,100vw)] overflow-y-auto border-l border-white/10 bg-slate-950/95 p-6 shadow-2xl motion-safe:animate-[slidein_0.25s_ease-out]"
+      >
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-300">How it works</p>
+            <h2 id="info-title" className="mt-1 text-xl font-semibold text-white">
+              A robot simulation with no server
+            </h2>
+          </div>
+          <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">
+            <X size={18} />
+          </button>
+        </div>
+        <ol className="space-y-4">
+          {STACK.map((s, i) => (
+            <li key={s.k} className="grid grid-cols-[2rem_1fr] gap-3">
+              <span className="grid h-7 w-7 place-items-center rounded-full border border-teal-300/30 font-mono text-xs text-teal-200">{i + 1}</span>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-100">{s.k}</h3>
+                <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{s.v}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-slate-400">
+          <p className="font-semibold text-slate-300">Layers</p>
+          <p className="mt-1 font-mono text-[11px] text-slate-300">UI → AgentBridge → Navigation / Localization → RobotController → ONNX policy → MuJoCo</p>
+          <p className="mt-3">
+            Robots: Unitree G1 and Go2 models (BSD-3-Clause), set up for mjlab. Placeholder policies: mjlab G1 velocity (Apache-2.0) and a community
+            Go2 velocity policy trained with unitree_rl_mjlab. Furniture: KayKit Furniture Bits by Kay Lousberg (CC0). Full credits are in ATTRIBUTION.md.
+          </p>
+        </div>
+      </aside>
+    </div>
+  );
+}

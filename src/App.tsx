@@ -1,43 +1,359 @@
-import { useEffect, useRef, useState } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StubAgentBridge } from './agent/AgentBridge';
 import { ROBOTS, SCENES } from './config/catalog';
 import { InputManager } from './input/InputManager';
+import { GroundTruthLocalization } from './nav/LocalizationService';
+import { StubNavigationService } from './nav/NavigationService';
+import { floorAt, loadRegions, type RegionsDoc } from './nav/regions';
+import type { CameraMode, RenderQuality } from './render/SceneRenderer';
 import { SimRuntime } from './sim/SimRuntime';
 import { baseUrl } from './sim/mujoco';
+import type { RobotState, SimTelemetry } from './sim/types';
+import { AgentPanel } from './ui/AgentPanel';
+import { Controls } from './ui/Controls';
+import { InfoDrawer } from './ui/InfoDrawer';
+import { Joystick } from './ui/Joystick';
+import { Telemetry } from './ui/Telemetry';
+import { TopBar } from './ui/TopBar';
+import { Panel } from './ui/primitives';
+
+const isTouch = () => matchMedia('(pointer: coarse)').matches;
+const isSmall = () => innerWidth < 768;
+
+function initialQuality(): RenderQuality {
+  const low = isTouch() || isSmall();
+  return { pixelRatio: Math.min(devicePixelRatio, low ? 1.25 : 2), shadows: !low, antialias: !low };
+}
+
+function readUrl(): { robot: string; scene: string } {
+  const p = new URLSearchParams(location.search);
+  const robot = ROBOTS[p.get('robot') ?? ''] ? p.get('robot')! : 'g1';
+  const scene = p.get('scene') ?? '';
+  return { robot, scene: ROBOTS[robot].scenes.includes(scene) ? scene : ROBOTS[robot].defaultScene };
+}
+
+/** Services the future agent / navigation phases plug into (exposed on window.playground for debugging). */
+export interface PlaygroundServices {
+  runtime: SimRuntime;
+  localization: GroundTruthLocalization;
+  navigation: StubNavigationService;
+  agent: StubAgentBridge;
+  regions: () => RegionsDoc | null;
+}
 
 export default function App() {
   const host = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState('Loading');
-  const [tel, setTel] = useState('');
+  const rtRef = useRef<SimRuntime | null>(null);
+  const inputRef = useRef<InputManager | null>(null);
+  const regionsRef = useRef<RegionsDoc | null>(null);
+  const speedRef = useRef(0.7);
+  const initial = useMemo(readUrl, []);
+  const [robotId, setRobotId] = useState(initial.robot);
+  const [sceneId, setSceneId] = useState(initial.scene);
+  const [loading, setLoading] = useState<string | null>('Starting physics engine');
+  const [error, setError] = useState<string | null>(null);
+  const [camera, setCamera] = useState<CameraMode>('follow');
+  const [speed, setSpeed] = useState(0.7);
+  const [paused, setPaused] = useState(false);
+  const [telemetryOpen, setTelemetryOpen] = useState(() => !isSmall());
+  const [controlsOpen, setControlsOpen] = useState(() => !isSmall());
+  const [info, setInfo] = useState(false);
+  const [state, setState] = useState<RobotState | null>(null);
+  const [telemetry, setTelemetry] = useState<SimTelemetry>({ simFps: 0, renderFps: 0, realtimeFactor: 1, inferenceMs: 0, policyHz: 0 });
+  const [regions, setRegions] = useState<RegionsDoc | null>(null);
+  const [slowWarning, setSlowWarning] = useState(false);
+  const [device, setDevice] = useState<'keyboard' | 'gamepad' | 'touch' | null>(null);
+  const [labels, setLabels] = useState<{ id: string; label: string; x: number; y: number }[]>([]);
+  const touch = useMemo(isTouch, []);
+  const services = useRef<PlaygroundServices | null>(null);
+
+  speedRef.current = speed;
+
+  // --- runtime lifecycle -----------------------------------------------------
   useEffect(() => {
-    const rt = new SimRuntime(host.current!, { pixelRatio: Math.min(devicePixelRatio, 2), shadows: true, antialias: true });
+    const rt = new SimRuntime(host.current!, initialQuality());
     const input = new InputManager();
-    const params = new URLSearchParams(location.search);
-    const robot = ROBOTS[params.get('robot') ?? 'g1'];
-    const scene = params.get('scene') ?? 'flat';
-    (window as unknown as { rt: SimRuntime }).rt = rt;
-    rt.onFrame = (dt) => {
-      const a = input.sample(dt);
-      rt.controller?.setVelocityCommand(a.forward * robot.maxSpeed.vx, a.left * robot.maxSpeed.vy, a.turn * robot.maxSpeed.wz);
+    rtRef.current = rt;
+    inputRef.current = input;
+    const robot = () => rt.controller;
+    const regionsGetter = () => regionsRef.current;
+    services.current = {
+      runtime: rt,
+      localization: new GroundTruthLocalization(robot, regionsGetter),
+      navigation: new StubNavigationService(robot, regionsGetter),
+      agent: new StubAgentBridge(),
+      regions: regionsGetter,
     };
-    const unsub = rt.subscribe(() => {
-      const t = rt.telemetry;
-      const s = rt.controller?.getState();
-      setTel(`sim ${t.simFps.toFixed(0)}Hz policy ${t.policyHz.toFixed(0)}Hz rtf ${t.realtimeFactor.toFixed(2)} inf ${t.inferenceMs.toFixed(2)}ms render ${t.renderFps.toFixed(0)}fps | pos ${s?.pose.position.map((x) => x.toFixed(2)).join(',')} vx ${s?.linearVelocityBase[0].toFixed(2)} fallen ${s?.fallen}`);
-    });
-    rt.load({
-      sceneId: scene,
-      robotId: robot.id,
-      policy: { onnx: baseUrl(robot.policy.onnx), config: baseUrl(robot.policy.config) },
-      palette: { accent: 0x5eead4 },
-      background: SCENES[scene]?.background ?? 0x0d1117,
-      onProgress: setStatus,
-    }).then(() => setStatus('ready'), (e) => { console.error(e); setStatus(`error: ${e.message}`); });
-    return () => { unsub(); input.dispose(); rt.dispose(); };
+    (window as unknown as { playground: PlaygroundServices }).playground = services.current;
+    input.onAction = (a) => {
+      if (a === 'reset') rt.reset();
+      else if (a === 'pause') {
+        rt.setPaused(!rt.isPaused);
+        setPaused(rt.isPaused);
+      } else if (a === 'camera') {
+        setCamera((c) => {
+          const next: CameraMode = c === 'follow' ? 'orbit' : c === 'orbit' ? 'map' : 'follow';
+          rt.setCameraMode(next);
+          return next;
+        });
+      }
+    };
+    rt.onFrame = (dt) => {
+      const ctl = rt.controller;
+      if (!ctl) return;
+      const a = input.sample(dt);
+      const r = ROBOTS[ctl.robotId].maxSpeed;
+      const s = speedRef.current;
+      ctl.setVelocityCommand(a.forward * r.vx * s, a.left * r.vy * s, a.turn * r.wz * Math.max(s, 0.5));
+    };
+    const unsub = rt.subscribe(() => setTelemetry(rt.telemetry));
+    return () => {
+      unsub();
+      input.dispose();
+      rt.dispose();
+      rtRef.current = null;
+    };
   }, []);
+
+  // --- load robot + scene (lazy: only the selected pair is fetched) ------------
+  useEffect(() => {
+    const rt = rtRef.current;
+    if (!rt) return;
+    let cancelled = false;
+    const robot = ROBOTS[robotId];
+    const scene = SCENES[sceneId];
+    setLoading(`Loading ${robot.name}`);
+    setError(null);
+    const url = new URL(location.href);
+    url.searchParams.set('robot', robotId);
+    url.searchParams.set('scene', sceneId);
+    history.replaceState(null, '', url);
+    regionsRef.current = null;
+    setRegions(null);
+    rt.renderer.setRegions([], {});
+    Promise.all([
+      rt.load({
+        sceneId,
+        robotId,
+        policy: { onnx: baseUrl(robot.policy.onnx), config: baseUrl(robot.policy.config) },
+        palette: { accent: 0x5eead4 },
+        background: scene.background,
+        onProgress: (m) => !cancelled && setLoading(m),
+      }),
+      loadRegions(sceneId).catch(() => null),
+    ])
+      .then(([, doc]) => {
+        if (cancelled) return;
+        regionsRef.current = doc;
+        setRegions(doc);
+        rt.renderer.setMapExtent(scene.mapExtent);
+        if (doc) rt.renderer.setRegions(doc.regions, Object.fromEntries(doc.floors.map((f) => [f.id, f.z])));
+        rt.setCameraMode(camera);
+        setLoading(null);
+      })
+      .catch((e: Error) => {
+        if (cancelled) return;
+        console.error(e);
+        setError(e.message);
+        setLoading(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // camera intentionally not a dependency: switching camera must not reload
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [robotId, sceneId]);
+
+  // --- UI tick: robot state at 10 Hz, map labels, slow-device watchdog --------
+  useEffect(() => {
+    let slowFor = 0;
+    let degraded = 0;
+    const id = setInterval(() => {
+      const rt = rtRef.current;
+      const ctl = rt?.controller;
+      if (!rt || !ctl || !rt.isLoaded) return;
+      setState(ctl.getState());
+      setDevice(inputRef.current?.lastDevice ?? null);
+      const t = rt.telemetry;
+      if (!rt.isPaused && t.policyHz > 0 && (t.realtimeFactor < 0.85 || t.renderFps < 24)) slowFor += 0.1;
+      else slowFor = Math.max(0, slowFor - 0.05);
+      if (slowFor > 3 && degraded < 2) {
+        // Degrade gracefully: drop shadows, then resolution.
+        degraded++;
+        rt.renderer.setQuality(degraded === 1 ? { pixelRatio: 1, shadows: false, antialias: false } : { pixelRatio: 0.75, shadows: false, antialias: false });
+        slowFor = 0;
+      }
+      setSlowWarning(degraded >= 2 && slowFor > 2);
+      const doc = regionsRef.current;
+      if (doc && rt.renderer.getCameraMode() === 'map') {
+        const floor = floorAt(doc, ctl.getBasePose().position[2]);
+        rt.renderer.visibleFloor = floor.id;
+        const out: { id: string; label: string; x: number; y: number }[] = [];
+        for (const r of doc.regions) {
+          if (r.floor !== floor.id) continue;
+          const pt = rt.renderer.projectToScreen(r.waypoint.x, r.waypoint.y, floor.z);
+          if (pt) out.push({ id: r.id, label: r.label, ...pt });
+        }
+        setLabels(out);
+      } else setLabels((l) => (l.length ? [] : l));
+    }, 100);
+    return () => clearInterval(id);
+  }, []);
+
+  const onCamera = useCallback((m: CameraMode) => {
+    setCamera(m);
+    rtRef.current?.setCameraMode(m);
+  }, []);
+
+  const onRobot = (id: string) => {
+    if (id === robotId) return;
+    const r = ROBOTS[id];
+    setRobotId(id);
+    setSceneId(r.scenes.includes(sceneId) ? sceneId : r.defaultScene);
+  };
+
+  const onTeleport = (floorId: string) => {
+    const rt = rtRef.current;
+    const doc = regionsRef.current;
+    const ctl = rt?.controller;
+    if (!rt || !doc || !ctl) return;
+    // Arrive at the first region on that floor tagged as stairs, else the first region.
+    const onFloor = doc.regions.filter((r) => r.floor === floorId);
+    const target = onFloor.find((r) => r.tags.includes('stairs')) ?? onFloor[0];
+    const floor = doc.floors.find((f) => f.id === floorId)!;
+    const { x, y, yaw } = target.waypoint;
+    rt.teleport(x, y, ctl.getSpawnHeightNear([x, y, floor.z + 0.5]), yaw);
+  };
+
+  const region = useMemo(() => (state && regions ? services.current?.localization.getCurrentRegion() ?? null : null), [state, regions]);
+  const floor = state && regions ? floorAt(regions, state.pose.position[2]) : null;
+  const robot = ROBOTS[robotId];
+
   return (
-    <div className="fixed inset-0 bg-slate-950 text-slate-100">
-      <div ref={host} className="absolute inset-0" />
-      <div className="absolute left-2 top-2 font-mono text-xs bg-black/60 p-2 rounded" data-testid="status">{status} {tel}</div>
+    <div className="fixed inset-0 overflow-hidden bg-[#0b0e13] font-sans text-slate-100">
+      <main ref={host} className="absolute inset-0" aria-label={`${robot.name} simulation`} />
+
+      {/* region labels in map view */}
+      <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
+        {labels.map((l) => (
+          <span
+            key={l.id}
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-950/80 px-2 py-0.5 text-[11px] font-medium text-teal-100 ring-1 ring-teal-300/30"
+            style={{ left: l.x, top: l.y }}
+          >
+            {l.label}
+          </span>
+        ))}
+      </div>
+
+      <TopBar
+        robotId={robotId}
+        sceneId={sceneId}
+        loading={!!loading}
+        camera={camera}
+        telemetryOpen={telemetryOpen}
+        onRobot={onRobot}
+        onScene={setSceneId}
+        onCamera={onCamera}
+        onToggleTelemetry={() => setTelemetryOpen((o) => !o)}
+        onInfo={() => setInfo(true)}
+      />
+
+      {/* current region chip (LocalizationService) */}
+      {region && !loading && (
+        <div className="pointer-events-none absolute bottom-[11.5rem] left-1/2 z-10 -translate-x-1/2 sm:bottom-5">
+          <span className="rounded-full border border-white/10 bg-slate-950/70 px-3 py-1 text-xs text-slate-200 backdrop-blur-md">
+            <span className="text-slate-400">{floor && regions && regions.floors.length > 1 ? `${floor.label} · ` : ''}</span>
+            {region.label}
+          </span>
+        </div>
+      )}
+
+      {/* right column: telemetry */}
+      {telemetryOpen && (
+        <div className="pointer-events-none absolute right-3 top-[4.75rem] z-20 sm:right-4 sm:top-20">
+          <Telemetry state={state} telemetry={telemetry} policyLabel={robot.policy.label} regionLabel={region?.label ?? null} />
+        </div>
+      )}
+
+      {/* bottom-left: controls (+ joystick on touch) */}
+      <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-col items-start gap-3 sm:bottom-4 sm:left-4">
+        {touch && <Joystick onChange={(f, t) => inputRef.current?.setJoystick(f, 0, t)} />}
+        {controlsOpen ? (
+          <div className="relative">
+            <Controls
+              speed={speed}
+              onSpeed={setSpeed}
+              paused={paused}
+              onPause={() => {
+                const rt = rtRef.current!;
+                rt.setPaused(!rt.isPaused);
+                setPaused(rt.isPaused);
+              }}
+              onReset={() => rtRef.current?.reset()}
+              floors={regions && regions.floors.length > 1 ? regions.floors : []}
+              currentFloor={floor?.id ?? null}
+              onTeleport={onTeleport}
+              device={device}
+              touch={touch}
+            />
+            <button
+              type="button"
+              onClick={() => setControlsOpen(false)}
+              className="pointer-events-auto absolute -top-2 right-2 rounded-full border border-white/10 bg-slate-900 px-2 text-[10px] text-slate-400 hover:text-white sm:hidden"
+            >
+              hide
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setControlsOpen(true)}
+            className="pointer-events-auto rounded-full border border-white/10 bg-slate-950/70 px-4 py-2 text-sm text-slate-200 backdrop-blur-md"
+          >
+            Controls
+          </button>
+        )}
+      </div>
+
+      {/* bottom-right: agent placeholder */}
+      <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end sm:bottom-4 sm:right-4">
+        <AgentPanel />
+      </div>
+
+      {slowWarning && (
+        <div role="status" className="absolute left-1/2 top-32 z-30 -translate-x-1/2">
+          <Panel className="flex items-center gap-2 px-3 py-2 text-xs text-amber-100">
+            <TriangleAlert size={15} className="text-amber-300" />
+            This device can't keep up with real time. The simulation will run in slow motion.
+          </Panel>
+        </div>
+      )}
+
+      {(loading || error) && (
+        <div className="absolute inset-0 z-30 grid place-items-center bg-[#0b0e13]/70 backdrop-blur-sm" role="status" aria-live="polite">
+          <Panel className="w-[min(22rem,calc(100vw-2rem))] p-5 text-center">
+            {error ? (
+              <>
+                <p className="text-sm font-semibold text-rose-200">Couldn't start the simulation</p>
+                <p className="mt-2 break-words font-mono text-xs text-slate-400">{error}</p>
+                <p className="mt-3 text-xs text-slate-400">It needs WebAssembly and WebGL 2. Try a recent Chrome, Edge, Firefox or Safari.</p>
+              </>
+            ) : (
+              <>
+                <div className="mx-auto mb-4 h-1 w-40 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full w-1/3 rounded-full bg-teal-300 motion-safe:animate-[loadbar_1.2s_ease-in-out_infinite]" />
+                </div>
+                <p className="text-sm font-medium text-slate-100">{robot.name}</p>
+                <p className="mt-1 text-xs text-slate-400">{loading}</p>
+              </>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      <InfoDrawer open={info} onClose={() => setInfo(false)} />
     </div>
   );
 }

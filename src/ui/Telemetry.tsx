@@ -1,0 +1,129 @@
+import { useEffect, useRef } from 'react';
+import type { RobotState, SimTelemetry } from '../sim/types';
+import { Panel, SectionLabel, cx } from './primitives';
+
+interface Props {
+  state: RobotState | null;
+  telemetry: SimTelemetry;
+  policyLabel: string;
+  regionLabel: string | null;
+}
+
+const HISTORY = 240;
+
+/** Commanded (amber) vs measured (teal) forward speed over the last few seconds. */
+function Sparkline({ cmd, act }: { cmd: number[]; act: number[] }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const dpr = Math.min(devicePixelRatio, 2);
+    const w = c.clientWidth, h = c.clientHeight;
+    c.width = w * dpr;
+    c.height = h * dpr;
+    const g = c.getContext('2d')!;
+    g.scale(dpr, dpr);
+    g.clearRect(0, 0, w, h);
+    const all = [...cmd, ...act, 0.2, -0.2];
+    const lo = Math.min(...all), hi = Math.max(...all);
+    const y = (v: number) => h - 4 - ((v - lo) / (hi - lo || 1)) * (h - 8);
+    g.strokeStyle = 'rgba(148,163,184,0.25)';
+    g.setLineDash([3, 4]);
+    g.beginPath();
+    g.moveTo(0, y(0));
+    g.lineTo(w, y(0));
+    g.stroke();
+    g.setLineDash([]);
+    const line = (vals: number[], color: string) => {
+      g.strokeStyle = color;
+      g.lineWidth = 1.75;
+      g.beginPath();
+      vals.forEach((v, i) => {
+        const x = (i / (HISTORY - 1)) * w;
+        if (i === 0) g.moveTo(x, y(v));
+        else g.lineTo(x, y(v));
+      });
+      g.stroke();
+    };
+    line(cmd, '#fbbf24');
+    line(act, '#5eead4');
+  });
+  return <canvas ref={ref} className="h-16 w-full" aria-hidden="true" />;
+}
+
+function Row({ label, cmd, act, unit }: { label: string; cmd: number; act: number; unit: string }) {
+  return (
+    <div className="grid grid-cols-[3.5rem_1fr_1fr] items-baseline gap-2 font-mono text-xs tabular-nums">
+      <span className="font-sans text-slate-400">{label}</span>
+      <span className="text-amber-300">{cmd.toFixed(2)}</span>
+      <span className="text-teal-200">
+        {act.toFixed(2)} <span className="text-slate-500">{unit}</span>
+      </span>
+    </div>
+  );
+}
+
+function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div className="rounded-lg border border-white/5 bg-white/[0.03] px-2.5 py-1.5">
+      <div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div>
+      <div className={cx('font-mono text-sm tabular-nums', warn ? 'text-amber-300' : 'text-slate-100')}>{value}</div>
+    </div>
+  );
+}
+
+export function Telemetry({ state, telemetry, policyLabel, regionLabel }: Props) {
+  const hist = useRef<{ cmd: number[]; act: number[] }>({ cmd: Array(HISTORY).fill(0), act: Array(HISTORY).fill(0) });
+  if (state) {
+    const h = hist.current;
+    h.cmd.push(state.command.vx);
+    h.act.push(state.linearVelocityBase[0]);
+    if (h.cmd.length > HISTORY) h.cmd.shift();
+    if (h.act.length > HISTORY) h.act.shift();
+  }
+  const v = state?.linearVelocityBase ?? [0, 0, 0];
+  const w = state?.angularVelocityBase ?? [0, 0, 0];
+  const c = state?.command ?? { vx: 0, vy: 0, yawRate: 0 };
+  const p = state?.pose.position ?? [0, 0, 0];
+  return (
+    <Panel className="pointer-events-auto w-[min(19rem,calc(100vw-1.5rem))] space-y-3 p-3.5" aria-label="Telemetry" role="region">
+      <div className="flex items-center justify-between">
+        <SectionLabel>Telemetry</SectionLabel>
+        <span className="flex items-center gap-2 text-[10px] text-slate-400">
+          <span className="inline-block h-0.5 w-3 bg-amber-300" /> cmd
+          <span className="inline-block h-0.5 w-3 bg-teal-300" /> actual
+        </span>
+      </div>
+      <Sparkline cmd={hist.current.cmd} act={hist.current.act} />
+      <div className="space-y-1">
+        <div className="grid grid-cols-[3.5rem_1fr_1fr] gap-2 text-[10px] uppercase tracking-wider text-slate-500">
+          <span />
+          <span>cmd</span>
+          <span>actual</span>
+        </div>
+        <Row label="vx" cmd={c.vx} act={v[0]} unit="m/s" />
+        <Row label="vy" cmd={c.vy} act={v[1]} unit="m/s" />
+        <Row label="yaw" cmd={c.yawRate} act={w[2]} unit="rad/s" />
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <Stat label="Policy" value={`${telemetry.policyHz.toFixed(0)} Hz`} />
+        <Stat label="Inference" value={`${telemetry.inferenceMs.toFixed(2)} ms`} warn={telemetry.inferenceMs > 5} />
+        <Stat label="Physics" value={`${telemetry.simFps.toFixed(0)} Hz`} />
+        <Stat label="Real-time" value={`${(telemetry.realtimeFactor * 100).toFixed(0)}%`} warn={telemetry.realtimeFactor < 0.9} />
+        <Stat label="Render" value={`${telemetry.renderFps.toFixed(0)} fps`} warn={telemetry.renderFps < 30} />
+        <Stat label="Base z" value={`${p[2].toFixed(2)} m`} />
+      </div>
+      <div className="space-y-0.5 border-t border-white/5 pt-2 text-[11px] text-slate-400">
+        <div>
+          Region: <span className="text-slate-200">{regionLabel ?? '—'}</span>
+        </div>
+        <div>
+          Position: <span className="font-mono text-slate-200">{p[0].toFixed(2)}, {p[1].toFixed(2)}</span>
+        </div>
+        <div className="truncate">
+          Policy: <span className="text-slate-200">{policyLabel}</span>
+        </div>
+      </div>
+    </Panel>
+  );
+}

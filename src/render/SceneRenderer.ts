@@ -369,6 +369,36 @@ export class SceneRenderer {
     }
   }
 
+  private regionLines = new THREE.Group();
+  private regionFloor = new Map<THREE.Object3D, string>();
+  visibleFloor: string | null = null;
+
+  /** Outline named regions (map view only). `floors` maps floor id -> height. */
+  setRegions(regions: { id: string; floor: string; polygon: [number, number][] }[], floors: Record<string, number>): void {
+    this.root.remove(this.regionLines);
+    this.regionLines = new THREE.Group();
+    this.regionFloor.clear();
+    const mat = new THREE.LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.85, depthTest: false });
+    for (const r of regions) {
+      const z = (floors[r.floor] ?? 0) + 0.05;
+      const pts = r.polygon.map(([x, y]) => new THREE.Vector3(x, y, z));
+      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), mat);
+      line.renderOrder = 5;
+      this.regionLines.add(line);
+      this.regionFloor.set(line, r.floor);
+    }
+    this.regionLines.visible = false;
+    this.root.add(this.regionLines);
+  }
+
+  /** Project a MuJoCo world point to CSS pixels in the canvas; null when behind the camera. */
+  projectToScreen(x: number, y: number, z: number): { x: number; y: number } | null {
+    const v = mjToThree(x, y, z).project(this.activeCamera);
+    if (v.z > 1 || v.z < -1) return null;
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+  }
+
   /** Copy body poses from MuJoCo into the scene graph. */
   sync(data: MjData, full = false): void {
     const xpos = data.geom_xpos as Float64Array;
@@ -436,6 +466,10 @@ export class SceneRenderer {
     }
     if (this.mode !== 'map') this.controls.update();
     this.updateOcclusion(focus);
+    this.regionLines.visible = this.mode === 'map';
+    if (this.regionLines.visible) {
+      for (const l of this.regionLines.children) l.visible = !this.visibleFloor || this.regionFloor.get(l) === this.visibleFloor;
+    }
     this.sun.position.copy(focus).add(new THREE.Vector3(4, 9, 3));
     this.sun.target.position.copy(focus);
     if (drag) {

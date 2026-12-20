@@ -244,7 +244,11 @@ export class SimRuntime {
       dragging = true;
       anchorThree = hit.point;
       this.renderer.controls.enabled = false;
-      el.setPointerCapture(e.pointerId);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* pointer already gone (e.g. synthetic events); dragging still works via window move events */
+      }
       const world = threeToMj(hit.point);
       this.perturb = { body: hit.body, local: this.worldToBody(hit.body, world), target: world };
       this.emit();
@@ -261,7 +265,7 @@ export class SimRuntime {
       this.perturb = null;
       if (this.data) (this.data.xfrc_applied as Float64Array).fill(0);
       this.renderer.controls.enabled = this.renderer.getCameraMode() !== 'map';
-      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
       this.emit();
     };
     el.addEventListener('pointerup', end);
@@ -348,6 +352,7 @@ export class SimRuntime {
   }
 
   dispose(): void {
+    this.loadToken++; // abandon any in-flight load
     this.stop();
     this.disposeModel();
     this.renderer.dispose();
