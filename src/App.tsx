@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StubAgentBridge } from './agent/AgentBridge';
 import { ROBOTS, SCENES } from './config/catalog';
 import { InputManager } from './input/InputManager';
-import { GroundTruthLocalization } from './nav/LocalizationService';
+import { EstimatedLocalization, GroundTruthLocalization, type LocalizationService } from './nav/LocalizationService';
 import { StubNavigationService } from './nav/NavigationService';
 import { floorAt, loadRegions, type RegionsDoc } from './nav/regions';
 import type { CameraMode, RenderQuality } from './render/SceneRenderer';
@@ -13,6 +13,7 @@ import type { RobotState, SimTelemetry } from './sim/types';
 import { AgentPanel } from './ui/AgentPanel';
 import { Controls } from './ui/Controls';
 import { InfoDrawer } from './ui/InfoDrawer';
+import { Minimap } from './ui/Minimap';
 import { Joystick } from './ui/Joystick';
 import { Telemetry } from './ui/Telemetry';
 import { TopBar } from './ui/TopBar';
@@ -37,7 +38,10 @@ function readUrl(): { robot: string; scene: string } {
 /** Services the future agent / navigation phases plug into (exposed on window.playground for debugging). */
 export interface PlaygroundServices {
   runtime: SimRuntime;
-  localization: GroundTruthLocalization;
+  /** The robot's belief (navigation, agent). */
+  localization: LocalizationService;
+  /** Simulator truth: debug panels only. */
+  truth: GroundTruthLocalization;
   navigation: StubNavigationService;
   agent: StubAgentBridge;
   regions: () => RegionsDoc | null;
@@ -75,6 +79,7 @@ export default function App() {
   const [slowDismissed, setSlowDismissed] = useState(false);
   const [device, setDevice] = useState<'keyboard' | 'gamepad' | 'touch' | null>(null);
   const [small, setSmall] = useState(isSmall);
+  const [mapOpen, setMapOpen] = useState(() => !isSmall());
   const [labels, setLabels] = useState<{ id: string; label: string; x: number; y: number }[]>([]);
   const touch = useMemo(isTouch, []);
   const services = useRef<PlaygroundServices | null>(null);
@@ -91,7 +96,8 @@ export default function App() {
     const regionsGetter = () => regionsRef.current;
     services.current = {
       runtime: rt,
-      localization: new GroundTruthLocalization(robot, regionsGetter),
+      localization: new EstimatedLocalization(() => rt.perception, robot, regionsGetter),
+      truth: new GroundTruthLocalization(robot, regionsGetter),
       navigation: new StubNavigationService(robot, regionsGetter),
       agent: new StubAgentBridge(),
       regions: regionsGetter,
@@ -250,11 +256,13 @@ export default function App() {
     rt.teleport(x, y, ctl.getSpawnHeightNear([x, y, floor.z + 0.5]), yaw);
   };
 
-  const region = useMemo(() => (state && regions ? services.current?.localization.getCurrentRegion() ?? null : null), [state, regions]);
+  const region = useMemo(() => (state && regions ? services.current?.truth?.getCurrentRegion() ?? null : null), [state, regions]);
   const floor = state && regions ? floorAt(regions, state.pose.position[2]) : null;
   const robot = ROBOTS[robotId];
   // small screens: one panel at a time, and the open Controls sheet replaces joystick + agent pill
   const sheet = small && controlsOpen;
+  // re-evaluated on every render (the UI ticks at 10 Hz), so resizing moves the minimap
+  const wide = innerWidth >= 1024;
   const toggleTelemetry = () =>
     setTelemetryOpen((o) => {
       if (!o && small) setControlsOpen(false);
@@ -336,16 +344,6 @@ export default function App() {
         </div>
       )}
 
-      {/* current region chip (LocalizationService) */}
-      {region && !loading && !sheet && camera !== 'map' && (
-        <div className="pointer-events-none absolute bottom-[4.25rem] right-3 z-10 sm:bottom-[4.75rem] sm:right-4 lg:bottom-5 lg:left-1/2 lg:right-auto lg:-translate-x-1/2">
-          <span className="rounded-full border border-white/10 bg-slate-950/85 px-3 py-1 text-xs text-slate-200 backdrop-blur-md">
-            <span className="text-slate-300">{floor && regions && regions.floors.length > 1 ? `${floor.label} · ` : ''}</span>
-            {region.label}
-          </span>
-        </div>
-      )}
-
       {/* right column: telemetry */}
       {telemetryOpen && (
         <div className="pointer-events-none absolute right-3 top-[12.25rem] z-20 max-h-[calc(100dvh-25rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:right-4 sm:top-[6.25rem] sm:max-h-[calc(100dvh-7.5rem)]">
@@ -394,8 +392,16 @@ export default function App() {
         )}
       </div>
 
+      {/* the robot's minimap: bottom-centre on wide screens (clear of telemetry), else stacked over the agent pill */}
+      {wide && !loading && (
+        <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2">
+          <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} />
+        </div>
+      )}
+
       {/* bottom-right: agent placeholder */}
-      <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end sm:bottom-4 sm:right-4">
+      <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
+        {!wide && !sheet && !loading && <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} />}
         {!sheet && <AgentPanel />}
       </div>
 

@@ -204,7 +204,7 @@ export class OccupancyGrid {
   }
 
   /** Cropped grey image: 0 occupied, 254 free, 205 unknown (map_server colours). */
-  toImage(margin = 10): { pixels: Uint8ClampedArray; width: number; height: number; origin: [number, number] } {
+  toImage(margin = 10): { pixels: Uint8ClampedArray<ArrayBuffer>; width: number; height: number; origin: [number, number] } {
     const x0 = Math.max(0, this.minX - margin), y0 = Math.max(0, this.minY - margin);
     const x1 = Math.min(this.width - 1, this.maxX + margin), y1 = Math.min(this.height - 1, this.maxY + margin);
     const w = Math.max(1, x1 - x0 + 1), h = Math.max(1, y1 - y0 + 1);
