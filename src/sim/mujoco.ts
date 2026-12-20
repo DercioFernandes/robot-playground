@@ -33,6 +33,10 @@ export interface SceneManifest {
   props?: ScenePropConfig[];
   /** Region/waypoint file for navigation (see docs/ARCHITECTURE.md). */
   regions?: string;
+  /** Hide geoms named `${prefix}*` and props on `floor` while the robot is below `showAboveZ`. */
+  cutaway?: { prefix: string; floor: string; showAboveZ: number };
+  /** Follow-camera framing for this scene. */
+  camera?: { distance: number; height: number };
 }
 
 export interface ScenePropConfig {
@@ -40,6 +44,8 @@ export interface ScenePropConfig {
   pos: [number, number, number];
   yaw?: number;
   scale?: number;
+  /** Floor id (for the cutaway view). */
+  floor?: string;
 }
 
 export interface RobotManifest {

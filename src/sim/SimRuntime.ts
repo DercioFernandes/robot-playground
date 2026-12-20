@@ -97,9 +97,10 @@ export class SimRuntime {
     opts.onProgress?.('Building scene');
     this.renderer.build(mj, this.model, ctl.rootBodyId, opts.palette, opts.background);
     this.renderer.sync(this.data, true);
+    this.renderer.setCutawayRule(loaded.scene.cutaway ?? null);
     if (loaded.scene.props?.length) void this.renderer.loadProps(opts.sceneId, loaded.scene.props);
     const pose = ctl.getBasePose();
-    this.renderer.frameRobot(this.focusPoint(), pose.yaw);
+    this.frameRobot(pose.yaw);
     this.renderer.setCameraMode(this.renderer.getCameraMode(), this.focusPoint());
     this.start();
     this.emit();
@@ -113,7 +114,7 @@ export class SimRuntime {
 
   setCameraMode(mode: CameraMode): void {
     this.renderer.setCameraMode(mode, this.focusPoint());
-    if (mode !== 'map' && this.controller) this.renderer.frameRobot(this.focusPoint(), this.controller.getBasePose().yaw);
+    if (mode !== 'map' && this.controller) this.frameRobot(this.controller.getBasePose().yaw);
     this.emit();
   }
 
@@ -137,7 +138,13 @@ export class SimRuntime {
   teleport(x: number, y: number, z: number, yaw: number): void {
     this.controller?.reset({ position: [x, y, z], yaw });
     this.perturb = null;
-    if (this.controller) this.renderer.frameRobot(this.focusPoint(), yaw);
+    if (this.controller) this.frameRobot(yaw);
+  }
+
+  /** Put the camera behind the robot using the scene's framing. */
+  frameRobot(yaw: number): void {
+    const cam = this.scene?.camera;
+    this.renderer.frameRobot(this.focusPoint(), yaw, cam?.distance ?? 3.2, cam?.height ?? 1.3);
   }
 
   private start(): void {
@@ -184,6 +191,8 @@ export class SimRuntime {
       this.autoReset(wallDt);
     }
     this.renderer.sync(data);
+    const cut = this.scene?.cutaway;
+    if (cut) this.renderer.setCutawayHidden(controller.getBasePose().position[2] < cut.showAboveZ);
     const drag = this.perturb ? this.dragVisual() : null;
     this.renderer.render(this.focusPoint(), drag);
     this.stats.frames++;

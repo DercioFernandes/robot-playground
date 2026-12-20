@@ -1,0 +1,497 @@
+{
+ "id": "house",
+ "mjcf": "scene.xml",
+ "assets": [],
+ "regions": "regions.json",
+ "spawn": {
+  "g1": {
+   "pos": [
+    -4.6,
+    0.0,
+    0
+   ],
+   "yaw": 0.0
+  },
+  "go2": {
+   "pos": [
+    -4.6,
+    0.0,
+    0
+   ],
+   "yaw": 0.0
+  }
+ },
+ "cutaway": {
+  "prefix": "f2_",
+  "floor": "f2",
+  "showAboveZ": 2.5
+ },
+ "camera": {
+  "distance": 4.2,
+  "height": 5.2
+ },
+ "props": [
+  {
+   "url": "props/chair_stool_wood.gltf",
+   "pos": [
+    2.8,
+    -1.75,
+    0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/chair_stool_wood.gltf",
+   "pos": [
+    3.6,
+    -1.75,
+    0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/rug_rectangle_stripes_A.gltf",
+   "pos": [
+    -2.6,
+    -2.7,
+    0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/couch_pillows.gltf",
+   "pos": [
+    -2.6,
+    -3.962,
+    0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/table_low.gltf",
+   "pos": [
+    -2.6,
+    -2.75,
+    0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/armchair_pillows.gltf",
+   "pos": [
+    -4.862,
+    -2.6,
+    0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/lamp_standing.gltf",
+   "pos": [
+    -5.4,
+    -4.0,
+    0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/shelf_B_large_decorated.gltf",
+   "pos": [
+    -2.6,
+    -1.188,
+    0.975
+   ],
+   "yaw": 3.1416,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/cabinet_medium_decorated.gltf",
+   "pos": [
+    -0.184,
+    -1.201,
+    0.0
+   ],
+   "yaw": 3.1416,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/cactus_medium_A.gltf",
+   "pos": [
+    0.5,
+    -4.0,
+    -0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/pictureframe_large_B.gltf",
+   "pos": [
+    -2.6,
+    -4.265,
+    2.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/cabinet_small_decorated.gltf",
+   "pos": [
+    -5.361,
+    3.785,
+    0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/cactus_small_A.gltf",
+   "pos": [
+    -5.5,
+    1.3,
+    0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/rug_oval_A.gltf",
+   "pos": [
+    -4.0,
+    2.6,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/pictureframe_medium.gltf",
+   "pos": [
+    -5.765,
+    2.6,
+    1.938
+   ],
+   "yaw": -1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/table_medium_long.gltf",
+   "pos": [
+    4.5,
+    2.9,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/chair_A_wood.gltf",
+   "pos": [
+    3.814,
+    2.2,
+    0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/chair_A_wood.gltf",
+   "pos": [
+    3.814,
+    3.6,
+    0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/chair_A_wood.gltf",
+   "pos": [
+    5.186,
+    2.2,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/chair_A_wood.gltf",
+   "pos": [
+    5.186,
+    3.6,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/lamp_standing.gltf",
+   "pos": [
+    5.5,
+    1.3,
+    0.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f1"
+  },
+  {
+   "url": "props/table_medium.gltf",
+   "pos": [
+    -4.8,
+    -3.6,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/chair_C.gltf",
+   "pos": [
+    -4.8,
+    -2.63,
+    3.0
+   ],
+   "yaw": 3.1416,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/table_medium.gltf",
+   "pos": [
+    -2.4,
+    -3.6,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/chair_C.gltf",
+   "pos": [
+    -2.4,
+    -2.63,
+    3.0
+   ],
+   "yaw": 3.1416,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/shelf_B_large_decorated.gltf",
+   "pos": [
+    -0.212,
+    -2.6,
+    4.075
+   ],
+   "yaw": -1.5708,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/cabinet_medium.gltf",
+   "pos": [
+    -0.249,
+    -3.6,
+    3.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/cactus_medium_B.gltf",
+   "pos": [
+    -5.5,
+    -1.3,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/rug_rectangle_B.gltf",
+   "pos": [
+    3.6,
+    -2.4,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/bed_double_A.gltf",
+   "pos": [
+    3.6,
+    -3.3,
+    3.0
+   ],
+   "yaw": 3.1416,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/cabinet_small.gltf",
+   "pos": [
+    1.7,
+    -3.999,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/lamp_table.gltf",
+   "pos": [
+    1.7,
+    -4.0,
+    3.751
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/cabinet_small.gltf",
+   "pos": [
+    5.5,
+    -3.999,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/armchair.gltf",
+   "pos": [
+    5.2,
+    -1.538,
+    3.0
+   ],
+   "yaw": 3.1416,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/shelf_A_big.gltf",
+   "pos": [
+    -4.1,
+    4.408,
+    4.625
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/cabinet_medium_decorated.gltf",
+   "pos": [
+    -4.116,
+    4.051,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/armchair_pillows.gltf",
+   "pos": [
+    -4.6,
+    1.938,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/table_small.gltf",
+   "pos": [
+    -3.2,
+    1.8,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/couch.gltf",
+   "pos": [
+    4.6,
+    3.938,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/rug_oval_B.gltf",
+   "pos": [
+    4.6,
+    2.6,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/table_low.gltf",
+   "pos": [
+    4.6,
+    2.6,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  },
+  {
+   "url": "props/lamp_standing.gltf",
+   "pos": [
+    5.5,
+    1.3,
+    3.0
+   ],
+   "yaw": 0,
+   "scale": 0.75,
+   "floor": "f2"
+  }
+ ]
+}

@@ -46,6 +46,10 @@ export class SceneRenderer {
   private geoms: { mesh: THREE.Object3D; id: number }[] = [];
   private dynamicGeoms: { mesh: THREE.Object3D; id: number }[] = [];
   private robotMeshes: THREE.Object3D[] = [];
+  /** Walls that fade out when they stand between the camera and the robot. */
+  private occluders: THREE.Mesh[] = [];
+  private faded = new Set<THREE.Mesh>();
+  private fadeMats = new Map<THREE.Material, THREE.Material>();
   private sun: THREE.DirectionalLight;
   private mode: CameraMode = 'follow';
   private lastFocus = new THREE.Vector3();
@@ -225,11 +229,13 @@ export class SceneRenderer {
       mesh.matrixAutoUpdate = false;
       mesh.userData.body = bodyid[i];
       mesh.userData.geom = i;
+      mesh.userData.name = geomName;
       this.root.add(mesh);
       const entry = { mesh, id: i };
       this.geoms.push(entry);
       if (bodyid[i] !== 0) this.dynamicGeoms.push(entry);
       if (isRobot) this.robotMeshes.push(mesh);
+      if (/_wall|_rail/.test(geomName)) this.occluders.push(mesh);
     }
   }
 
@@ -294,6 +300,8 @@ export class SceneRenderer {
     this.geoms = [];
     this.dynamicGeoms = [];
     this.robotMeshes = [];
+    this.occluders = [];
+    this.faded.clear();
     this.clearProps();
   }
 
@@ -323,6 +331,8 @@ export class SceneRenderer {
         holder.position.set(p.pos[0], p.pos[1], p.pos[2]);
         holder.rotation.z = p.yaw ?? 0;
         holder.scale.setScalar(p.scale ?? 1);
+        holder.userData.floor = p.floor;
+        holder.visible = !(this.cutaway && p.floor === this.cutaway.floor && this.cutawayHidden);
         this.props.add(holder);
       }),
     );
@@ -331,6 +341,32 @@ export class SceneRenderer {
   private clearProps(): void {
     this.propToken++;
     this.props.clear();
+  }
+
+  private cutaway: { prefix: string; floor: string } | null = null;
+  private cutawayHidden = false;
+
+  setCutawayRule(rule: { prefix: string; floor: string } | null): void {
+    this.cutaway = rule;
+    this.cutawayHidden = false;
+    this.applyCutaway();
+  }
+
+  /** Hide (or show) the cut-away floor; cheap to call every frame. */
+  setCutawayHidden(hidden: boolean): void {
+    if (hidden === this.cutawayHidden) return;
+    this.cutawayHidden = hidden;
+    this.applyCutaway();
+  }
+
+  private applyCutaway(): void {
+    const rule = this.cutaway;
+    for (const { mesh } of this.geoms) {
+      mesh.visible = !(rule && this.cutawayHidden && String(mesh.userData.name).startsWith(rule.prefix));
+    }
+    for (const holder of this.props.children) {
+      holder.visible = !(rule && this.cutawayHidden && holder.userData.floor === rule.floor);
+    }
   }
 
   /** Copy body poses from MuJoCo into the scene graph. */
@@ -399,6 +435,7 @@ export class SceneRenderer {
       this.ortho.lookAt(focus.x, focus.y, focus.z);
     }
     if (this.mode !== 'map') this.controls.update();
+    this.updateOcclusion(focus);
     this.sun.position.copy(focus).add(new THREE.Vector3(4, 9, 3));
     this.sun.target.position.copy(focus);
     if (drag) {
@@ -410,6 +447,46 @@ export class SceneRenderer {
     }
     this.dragLine.visible = this.dragDot.visible = !!drag;
     this.renderer.render(this.scene, this.activeCamera);
+  }
+
+  private updateOcclusion(focus: THREE.Vector3): void {
+    if (!this.occluders.length) return;
+    const now = new Set<THREE.Mesh>();
+    if (this.mode !== 'map') {
+      const cam = this.perspective.position;
+      // Rays to the robot (feet, middle, head) and to the floor around it, so any wall
+      // hiding the robot or its immediate surroundings fades out.
+      const targets: THREE.Vector3[] = [0.1, 0.5, 1.0].map((dy) => focus.clone().add(new THREE.Vector3(0, dy - 0.5, 0)));
+      for (const [dx, dz] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        targets.push(focus.clone().add(new THREE.Vector3(dx, -0.4, dz)));
+      }
+      for (const target of targets) {
+        const dir = target.clone().sub(cam);
+        const dist = dir.length();
+        this.raycaster.set(cam, dir.normalize());
+        this.raycaster.far = dist;
+        for (const h of this.raycaster.intersectObjects(this.occluders, false)) if (h.object.visible) now.add(h.object as THREE.Mesh);
+      }
+      this.raycaster.far = Infinity;
+    }
+    for (const m of this.faded) {
+      if (!now.has(m)) m.material = m.userData.baseMaterial;
+    }
+    for (const m of now) {
+      if (this.faded.has(m)) continue;
+      const base = (m.userData.baseMaterial ??= m.material) as THREE.Material;
+      let f = this.fadeMats.get(base);
+      if (!f) {
+        f = base.clone();
+        f.transparent = true;
+        f.opacity = 0.14;
+        f.depthWrite = false;
+        this.fadeMats.set(base, f);
+      }
+      m.material = f;
+      m.castShadow = true;
+    }
+    this.faded = now;
   }
 
   /** Raycast the robot under a pointer; returns body id and world hit point (three frame). */

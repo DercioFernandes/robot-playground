@@ -1,0 +1,592 @@
+{
+  "format": "robot-playground/regions@1",
+  "scene": "house",
+  "frame": "world",
+  "units": "meters",
+  "floors": [
+    {
+      "id": "f1",
+      "label": "Ground floor",
+      "z": 0.0
+    },
+    {
+      "id": "f2",
+      "label": "Upper floor",
+      "z": 3.0
+    }
+  ],
+  "regions": [
+    {
+      "id": "entrance",
+      "label": "Entrance",
+      "floor": "f1",
+      "polygon": [
+        [
+          -6.0,
+          0.75
+        ],
+        [
+          -2.2,
+          0.75
+        ],
+        [
+          -2.2,
+          4.5
+        ],
+        [
+          -6.0,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": -4.0,
+        "y": 2.4,
+        "yaw": -1.5707963267948966
+      },
+      "tags": [
+        "room",
+        "entry"
+      ]
+    },
+    {
+      "id": "corridor",
+      "label": "Hallway",
+      "floor": "f1",
+      "polygon": [
+        [
+          -6.0,
+          -0.75
+        ],
+        [
+          6.0,
+          -0.75
+        ],
+        [
+          6.0,
+          0.75
+        ],
+        [
+          -6.0,
+          0.75
+        ]
+      ],
+      "waypoint": {
+        "x": 0.0,
+        "y": 0.0,
+        "yaw": 0.0
+      },
+      "tags": [
+        "corridor"
+      ]
+    },
+    {
+      "id": "living_room",
+      "label": "Living room",
+      "floor": "f1",
+      "polygon": [
+        [
+          -6.0,
+          -4.5
+        ],
+        [
+          1.0,
+          -4.5
+        ],
+        [
+          1.0,
+          -0.75
+        ],
+        [
+          -6.0,
+          -0.75
+        ]
+      ],
+      "waypoint": {
+        "x": -2.4,
+        "y": -1.8,
+        "yaw": -1.5707963267948966
+      },
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "floor": "f1",
+      "polygon": [
+        [
+          1.0,
+          -4.5
+        ],
+        [
+          6.0,
+          -4.5
+        ],
+        [
+          6.0,
+          -0.75
+        ],
+        [
+          1.0,
+          -0.75
+        ]
+      ],
+      "waypoint": {
+        "x": 3.2,
+        "y": -1.4,
+        "yaw": -1.5707963267948966
+      },
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "dining_room",
+      "label": "Dining room",
+      "floor": "f1",
+      "polygon": [
+        [
+          3.0,
+          0.75
+        ],
+        [
+          6.0,
+          0.75
+        ],
+        [
+          6.0,
+          4.5
+        ],
+        [
+          3.0,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": 4.5,
+        "y": 1.4,
+        "yaw": 1.5707963267948966
+      },
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "stairs_bottom",
+      "label": "Stairs (bottom)",
+      "floor": "f1",
+      "polygon": [
+        [
+          -2.2,
+          0.75
+        ],
+        [
+          -1.4,
+          0.75
+        ],
+        [
+          -1.4,
+          4.5
+        ],
+        [
+          -2.2,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": -1.85,
+        "y": 3.9,
+        "yaw": 0.0
+      },
+      "tags": [
+        "stairs"
+      ]
+    },
+    {
+      "id": "stairs_top",
+      "label": "Stairs (top)",
+      "floor": "f2",
+      "polygon": [
+        [
+          -2.2,
+          2.28
+        ],
+        [
+          -1.5,
+          2.28
+        ],
+        [
+          -1.5,
+          3.33
+        ],
+        [
+          -2.2,
+          3.33
+        ]
+      ],
+      "waypoint": {
+        "x": -1.9,
+        "y": 2.8,
+        "yaw": 3.141592653589793
+      },
+      "tags": [
+        "stairs"
+      ]
+    },
+    {
+      "id": "landing_floor2",
+      "label": "Upstairs landing",
+      "floor": "f2",
+      "polygon": [
+        [
+          -2.2,
+          0.75
+        ],
+        [
+          3.2,
+          0.75
+        ],
+        [
+          3.2,
+          2.2
+        ],
+        [
+          -2.2,
+          2.2
+        ]
+      ],
+      "waypoint": {
+        "x": 0.3,
+        "y": 1.5,
+        "yaw": 0.0
+      },
+      "tags": [
+        "corridor"
+      ]
+    },
+    {
+      "id": "corridor_floor2",
+      "label": "Upstairs hallway",
+      "floor": "f2",
+      "polygon": [
+        [
+          -6.0,
+          -0.75
+        ],
+        [
+          6.0,
+          -0.75
+        ],
+        [
+          6.0,
+          0.75
+        ],
+        [
+          -6.0,
+          0.75
+        ]
+      ],
+      "waypoint": {
+        "x": 0.0,
+        "y": 0.0,
+        "yaw": 0.0
+      },
+      "tags": [
+        "corridor"
+      ]
+    },
+    {
+      "id": "office_floor2",
+      "label": "Office",
+      "floor": "f2",
+      "polygon": [
+        [
+          -6.0,
+          -4.5
+        ],
+        [
+          1.0,
+          -4.5
+        ],
+        [
+          1.0,
+          -0.75
+        ],
+        [
+          -6.0,
+          -0.75
+        ]
+      ],
+      "waypoint": {
+        "x": -2.2,
+        "y": -1.8,
+        "yaw": -1.5707963267948966
+      },
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "bedroom_floor2",
+      "label": "Bedroom",
+      "floor": "f2",
+      "polygon": [
+        [
+          1.0,
+          -4.5
+        ],
+        [
+          6.0,
+          -4.5
+        ],
+        [
+          6.0,
+          -0.75
+        ],
+        [
+          1.0,
+          -0.75
+        ]
+      ],
+      "waypoint": {
+        "x": 3.6,
+        "y": -1.6,
+        "yaw": -1.5707963267948966
+      },
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "library_floor2",
+      "label": "Library",
+      "floor": "f2",
+      "polygon": [
+        [
+          -6.0,
+          0.75
+        ],
+        [
+          -2.2,
+          0.75
+        ],
+        [
+          -2.2,
+          4.5
+        ],
+        [
+          -6.0,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": -3.6,
+        "y": 2.8,
+        "yaw": 1.5707963267948966
+      },
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "lounge_floor2",
+      "label": "Lounge",
+      "floor": "f2",
+      "polygon": [
+        [
+          3.2,
+          0.75
+        ],
+        [
+          6.0,
+          0.75
+        ],
+        [
+          6.0,
+          4.5
+        ],
+        [
+          3.2,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": 4.6,
+        "y": 1.5,
+        "yaw": 1.5707963267948966
+      },
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "garden",
+      "label": "Front garden",
+      "floor": "f1",
+      "polygon": [
+        [
+          -8.0,
+          -9.0
+        ],
+        [
+          8.0,
+          -9.0
+        ],
+        [
+          8.0,
+          -4.5
+        ],
+        [
+          -8.0,
+          -4.5
+        ]
+      ],
+      "waypoint": {
+        "x": -4.0,
+        "y": -6.0,
+        "yaw": 1.5707963267948966
+      },
+      "tags": [
+        "outdoor"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "garden",
+      "to": "corridor",
+      "type": "door",
+      "point": [
+        -4.0,
+        -4.5
+      ],
+      "via": [
+        "living_room"
+      ],
+      "traversable": true,
+      "note": "front door opens into the living room"
+    },
+    {
+      "from": "living_room",
+      "to": "corridor",
+      "type": "door",
+      "point": [
+        -2.4,
+        -0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "kitchen",
+      "to": "corridor",
+      "type": "door",
+      "point": [
+        3.2,
+        -0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "entrance",
+      "to": "corridor",
+      "type": "door",
+      "point": [
+        -4.0,
+        0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "stairs_bottom",
+      "to": "corridor",
+      "type": "door",
+      "point": [
+        -0.3,
+        0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "dining_room",
+      "to": "corridor",
+      "type": "door",
+      "point": [
+        4.6,
+        0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "stairs_bottom",
+      "to": "stairs_top",
+      "type": "stairs",
+      "point": [
+        0.0,
+        3.0
+      ],
+      "traversable": false,
+      "note": "Placeholder policies cannot climb stairs; use the teleport action. TODO: stair-capable locomotion."
+    },
+    {
+      "from": "stairs_top",
+      "to": "landing_floor2",
+      "type": "open",
+      "point": [
+        -1.9,
+        2.2
+      ],
+      "traversable": true
+    },
+    {
+      "from": "landing_floor2",
+      "to": "corridor_floor2",
+      "type": "open",
+      "point": [
+        0.5,
+        0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "office_floor2",
+      "to": "corridor_floor2",
+      "type": "door",
+      "point": [
+        -2.2,
+        -0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "bedroom_floor2",
+      "to": "corridor_floor2",
+      "type": "door",
+      "point": [
+        3.6,
+        -0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "library_floor2",
+      "to": "corridor_floor2",
+      "type": "door",
+      "point": [
+        -3.6,
+        0.75
+      ],
+      "traversable": true
+    },
+    {
+      "from": "lounge_floor2",
+      "to": "corridor_floor2",
+      "type": "door",
+      "point": [
+        4.7,
+        0.75
+      ],
+      "traversable": true
+    }
+  ]
+}
