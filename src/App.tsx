@@ -18,7 +18,8 @@ import { Telemetry } from './ui/Telemetry';
 import { TopBar } from './ui/TopBar';
 import { Panel } from './ui/primitives';
 
-const isTouch = () => matchMedia('(pointer: coarse)').matches;
+const isTouch = () =>
+  matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
 const isSmall = () => innerWidth < 768;
 
 function initialQuality(): RenderQuality {
@@ -64,6 +65,7 @@ export default function App() {
   const [regions, setRegions] = useState<RegionsDoc | null>(null);
   const [slowWarning, setSlowWarning] = useState(false);
   const [device, setDevice] = useState<'keyboard' | 'gamepad' | 'touch' | null>(null);
+  const [small, setSmall] = useState(isSmall);
   const [labels, setLabels] = useState<{ id: string; label: string; x: number; y: number }[]>([]);
   const touch = useMemo(isTouch, []);
   const services = useRef<PlaygroundServices | null>(null);
@@ -229,6 +231,23 @@ export default function App() {
   const region = useMemo(() => (state && regions ? services.current?.localization.getCurrentRegion() ?? null : null), [state, regions]);
   const floor = state && regions ? floorAt(regions, state.pose.position[2]) : null;
   const robot = ROBOTS[robotId];
+  // small screens: one panel at a time, and the open Controls sheet replaces joystick + agent pill
+  const sheet = small && controlsOpen;
+  const toggleTelemetry = () =>
+    setTelemetryOpen((o) => {
+      if (!o && small) setControlsOpen(false);
+      return !o;
+    });
+  const openControls = () => {
+    if (small) setTelemetryOpen(false);
+    setControlsOpen(true);
+  };
+
+  useEffect(() => {
+    const onResize = () => setSmall(isSmall());
+    addEventListener('resize', onResize);
+    return () => removeEventListener('resize', onResize);
+  }, []);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#0b0e13] font-sans text-slate-100">
@@ -256,13 +275,13 @@ export default function App() {
         onRobot={onRobot}
         onScene={setSceneId}
         onCamera={onCamera}
-        onToggleTelemetry={() => setTelemetryOpen((o) => !o)}
+        onToggleTelemetry={toggleTelemetry}
         onInfo={() => setInfo(true)}
       />
 
       {/* current region chip (LocalizationService) */}
-      {region && !loading && (
-        <div className="pointer-events-none absolute bottom-[11.5rem] left-1/2 z-10 -translate-x-1/2 sm:bottom-5">
+      {region && !loading && !sheet && (
+        <div className="pointer-events-none absolute bottom-[14rem] left-1/2 z-10 -translate-x-1/2 sm:bottom-[4.75rem] sm:left-auto sm:right-4 sm:translate-x-0 lg:bottom-5 lg:left-1/2 lg:right-auto lg:-translate-x-1/2">
           <span className="rounded-full border border-white/10 bg-slate-950/70 px-3 py-1 text-xs text-slate-200 backdrop-blur-md">
             <span className="text-slate-400">{floor && regions && regions.floors.length > 1 ? `${floor.label} · ` : ''}</span>
             {region.label}
@@ -272,14 +291,14 @@ export default function App() {
 
       {/* right column: telemetry */}
       {telemetryOpen && (
-        <div className="pointer-events-none absolute right-3 top-[4.75rem] z-20 sm:right-4 sm:top-20">
+        <div className="pointer-events-none absolute right-3 top-[12.25rem] z-20 max-h-[calc(100dvh-25rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:right-4 sm:top-20 sm:max-h-[calc(100dvh-6rem)]">
           <Telemetry state={state} telemetry={telemetry} policyLabel={robot.policy.label} regionLabel={region?.label ?? null} />
         </div>
       )}
 
       {/* bottom-left: controls (+ joystick on touch) */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-col items-start gap-3 sm:bottom-4 sm:left-4">
-        {touch && <Joystick onChange={(f, t) => inputRef.current?.setJoystick(f, 0, t)} />}
+        {touch && !sheet && <Joystick onChange={(f, t) => inputRef.current?.setJoystick(f, 0, t)} />}
         {controlsOpen ? (
           <div className="relative">
             <Controls
@@ -309,7 +328,7 @@ export default function App() {
         ) : (
           <button
             type="button"
-            onClick={() => setControlsOpen(true)}
+            onClick={openControls}
             className="pointer-events-auto rounded-full border border-white/10 bg-slate-950/70 px-4 py-2 text-sm text-slate-200 backdrop-blur-md"
           >
             Controls
@@ -319,7 +338,7 @@ export default function App() {
 
       {/* bottom-right: agent placeholder */}
       <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end sm:bottom-4 sm:right-4">
-        <AgentPanel />
+        {!sheet && <AgentPanel />}
       </div>
 
       {slowWarning && (

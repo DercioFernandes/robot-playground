@@ -30,7 +30,11 @@ export function Joystick({ onChange }: { onChange: (forward: number, turn: numbe
       aria-label="Movement joystick"
       className="pointer-events-auto relative h-36 w-36 touch-none select-none rounded-full border border-white/15 bg-slate-950/50 backdrop-blur-md"
       onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* synthetic or already-released pointer */
+        }
         update(e.clientX, e.clientY);
       }}
       onPointerMove={(e) => knob.active && update(e.clientX, e.clientY)}
