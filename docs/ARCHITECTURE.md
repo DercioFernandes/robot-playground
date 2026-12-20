@@ -52,7 +52,8 @@ Each `requestAnimationFrame`:
    - `controller.physicsTick()` delivers queued targets whose latency has passed (per robot, default 1 step = 5 ms).
    - `mj_step`.
    - `controller.sensorStep()` takes one IMU sample. It runs the noise models, the attitude filter, encoder forward kinematics, the velocity estimator and odometry.
-3. The LiDAR fires the rays due in this frame's sim time (`mj_multiRay`, 128-ray chunks).
+   - Every 20 ms of sim time the LiDAR fires the rays due (`mj_multiRay`, 128-ray chunks). Each batch goes to `RobotPerception`, which places it in the odometry frame at once (de-skew). At the end of a sweep, the 2D scan updates SLAM or the particle filter.
+3. Copy the LiDAR display buffer to the point cloud. `timeScale` (default 1) lets operator mapping walks run faster than real time.
 4. Copy body poses into the three.js scene, update the camera, the cutaway and the occluder fade, then render. The eye view draws the onboard camera letterboxed to its real aspect.
 5. Every 0.5 s, publish telemetry: sim Hz, policy Hz, inference ms, real-time factor.
 
@@ -74,6 +75,19 @@ Exact state is still read in three places only:
 - rendering.
 
 Mount poses come from unitree_ros URDFs. Noise levels and their sources are in NOTES.md.
+
+## Perception (`src/nav/perception.ts` and friends)
+
+```
+LiDAR batch (sensor frame)
+  -> ScanProjector: mount in IMU frame (encoder FK) -> attitude -> odometry frame; height band above the foot-derived floor
+  -> end of sweep: Scan2D in the robot frame at the sweep-end odometry pose
+  -> mode 'mapping':    ScanMatchSlam (odometry prediction + correlative match, log-odds grid)
+     mode 'localizing': ParticleFilter on the saved map (odometry motion model, likelihood field, low-variance resampling)
+  -> map <- odometry correction; pose() = correction (+) current odometry
+```
+
+The floor comes from the operator's pose: odometry is re-initialised to it, and its height picks the floor. `SimRuntime.reset()` and `teleport()` count as operator poses. A self-recovery after a fall does not reset odometry. `EstimatedLocalization` exposes the belief through `LocalizationService`.
 
 A watchdog in the UI lowers render quality twice (pixel ratio, shadows) if the real-time factor stays below 0.85, or rendering stays below 24 fps. If that isn't enough, it shows the "slow motion" warning.
 
@@ -101,13 +115,13 @@ Commands are clamped to the policy's trained ranges.
 
 ```ts
 interface LocalizationService {
-  getPose(): LocalizationEstimate;      // { pose, positionStdDev, source: 'ground_truth' | 'estimator', timestamp }
+  getPose(): LocalizationEstimate;      // { pose, positionStdDev, source: 'estimator' | 'odometry' | 'ground_truth', timestamp }
   getCurrentRegion(): Region | null;    // point-in-polygon on the current floor
   getCurrentFloor(): Floor | null;
 }
 ```
 
-`GroundTruthLocalization` reads the MuJoCo pose. A future estimator can replace it behind the same interface, for example one that adds noise and drift, or visual odometry from a rendered camera.
+`EstimatedLocalization` is the one navigation and the agent get: the particle-filter pose on the saved map (or the SLAM pose while mapping), else odometry. `GroundTruthLocalization` reads the MuJoCo pose, for the telemetry panel only.
 
 ### NavigationService (`src/nav/NavigationService.ts`)
 

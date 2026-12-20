@@ -6,8 +6,9 @@ const STACK = [
   { k: 'Policy', v: 'A neural network trained with reinforcement learning (mjlab) runs at 50 Hz through ONNX Runtime Web, in about 0.2 ms per step.' },
   { k: 'Control', v: 'Your keys set a velocity command. The policy reads it with the robot\u2019s sensor readings, then outputs joint targets for PD motors, 5 ms later as on hardware.' },
   { k: 'Sensors', v: 'No ground truth reaches the robot: a noisy, biased IMU, an attitude filter, quantized encoders, a leg-odometry velocity estimate and a LiDAR (Livox MID-360 on G1, Unitree L1 on Go2) at the mounts in Unitree\u2019s robot descriptions.' },
+  { k: 'Maps', v: 'Each robot mapped the house with its own LiDAR (scan-matching SLAM) and now localizes on that map with a particle filter. The minimap shows what it believes: its map, live scan, particles and pose.' },
   { k: 'Rendering', v: 'three.js draws the exact geometry MuJoCo simulates. Furniture is decoration, and simple boxes do the colliding.' },
-  { k: 'Next', v: 'A navigation layer and a language-model agent will drive the same controller interface ("go to the kitchen").' },
+  { k: 'Next', v: 'Room-to-room navigation on these maps, and a language-model agent that drives the robot from its camera and LiDAR ("go to the kitchen").' },
 ];
 
 export function InfoDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {

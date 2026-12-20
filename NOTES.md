@@ -186,7 +186,42 @@ Run with `tools/estimator-eval.js`: the same scripted drive twice, once with the
 - **Meta:** OG/Twitter tags plus `public/og.png`. After deploying, set `og:image` to an absolute URL.
 - **Testing note:** a headed Playwright window that loses focus is throttled to 1 rAF per second. Call `page.bringToFront()` before measuring performance.
 
+## Milestone 2: robot-built maps, localization, minimap (2026-12-20)
+
+Pipeline and file map are in docs/ARCHITECTURE.md ("Perception"). Decisions:
+- **Map frame = scene frame**, anchored at the operator's initial pose. Room labels (regions.json) therefore line up without a separate annotation step. A real deployment would draw the rooms on the map after mapping.
+- **Operator mapping walk** (`tools/map-drive.js`) steers with truth: A* on an obstacle grid rasterised from scene boxes/cylinders, then pure pursuit. This stands in for a person with a joystick. The map comes only from the robot's SLAM. Upstairs is mapped by carrying the robot (teleport = operator pose).
+- **Two hits to mark a cell occupied**, rays integrated to 10 m only, and a small rising floor margin (1.5°, capped at 25 cm). Without these, attitude error at range painted the floor of the yard as obstacles.
+- **Go2 house maps cover the indoor rooms and porches.** In the open yard its LiDAR sees too little to match, and the first attempt drifted 8 m.
+- **No park map.** The Go2's L1 is mounted nearly upside down (165° pitch, per the URDF) to see terrain. In the open park only about 10 returns per sweep are in the band. 2D scan matching can't work there; a real Go2 would use 3D LiDAR-inertial odometry or GNSS. The park runs on odometry only, and the minimap says so.
+- The mapping-walk saver is a dev-only Vite middleware (`/__save-map`, `apply: 'serve'`). It isn't in the production build.
+
+Measured against truth (eval only, real GPU, operator walks at 3× time):
+
+| Run | Distance | Estimate error (mean / max) | Odometry alone (end) |
+|---|---|---|---|
+| G1 SLAM, house f1 incl. yards | 127 m | 0.07 / 0.49 m | 5.0 m |
+| G1 SLAM, house f2 | 62 m | 0.07 / 0.16 m | 1.1 m |
+| Go2 SLAM, house f1 indoor | 108 m | 0.05 / 0.40 m | 2.8 m |
+| Go2 SLAM, house f2 | 73 m | 0.07 / 0.19 m | 2.2 m |
+| G1 localization, f1 indoor | 69 m | 0.06 / 0.14 m | 2.3 m |
+| G1 localization, f1 incl. yards | 126 m | 0.11 / 0.44 m | 5.1 m |
+| Go2 localization, f1 indoor | 86 m | 0.055 / 0.13 m | 2.5 m |
+| Go2 localization, f2 (after floor switch) | 71 m | 0.08 / 0.22 m | 1.4 m |
+
+- The 0.44 m yard error is the map's own bend (the SLAM had no loop closure there). The filter's fit stayed at 0.98.
+- A 0.42 m / 10° wrong initial pose converges to 0.02 m in about 4 s of driving.
+- Cost: 1.4–1.8 ms per sweep for SLAM, 0.1 ms for localization. The LiDAR is unchanged at about 1 ms per frame.
+
 ## Known issues / limits
+
+- **Navigation limits (milestone 2):**
+  - No loop closure, so maps bend about 0.4 m across the house yards.
+  - No global relocalization: if the robot is moved without an operator pose, the filter doesn't recover (only small random-particle injection).
+  - The 2D map marks rising ground as an obstacle.
+  - The LiDAR still ignores the robot's own body (a real driver filters it).
+  - The fence is an invisible collider wall, which the LiDAR sees as a solid line.
+  - The operator autopilot gives up on a few targets (fireplace nook, driveway, side yard) where the G1 bumps furniture; their corners are mapped less fully.
 
 - **Stairs can't be climbed.** Both placeholder policies are flat-terrain blind policies.
   - The house stairs are marked `traversable: false`, and "Teleport to floor" (labelled temporary) stands in for them.
@@ -220,10 +255,9 @@ Run with `tools/estimator-eval.js`: the same scripted drive twice, once with the
 
 1. **Realistic nav stack** (owner approved the plan; no ground truth in the loop):
    - ~~**Milestone 1:** sensors, attitude filter, real camera mount, LiDAR, odometry~~: **done**, 2026-12-20.
-   - **Milestone 2:** a mapping drive with SLAM into an occupancy grid; rooms labelled on that map; particle-filter localization.
-     - **HUD minimap** (owner request): a live RViz-style view, drawn on a 2D canvas.
-       - Layers: the robot's own occupancy grid (fills in live while mapping); the current LiDAR scan on top (a misaligned scan means localization is lost); the particle cloud; the estimated pose and heading; in Classical mode, the path, goal and room labels; an optional truth ghost, off by default and labelled.
-       - Heading-up or north-up, tap to expand, collapsible on mobile.
+   - ~~**Milestone 2:** SLAM mapping walk, saved maps, particle-filter localization, HUD minimap~~: **done**, 2026-12-20. See "Milestone 2" above.
+     - Still to add to the minimap in milestone 3: Classical-mode path and goal.
+     - Possible later work: loop closure (pose graph), global relocalization, a park solution (3D LIO on the L1 cloud, or simulated GNSS).
    - **Milestone 3:** room-graph planner, a live obstacle layer, a path follower to `setVelocityCommand`, and the room picker, map tap, path drawing and status UI.
    - **Navigation modes** (owner, 2026-12-20): Manual, Classical, and Agent (marked "soon").
      - The Claude agent is a **separate, agentic way of navigating**, not a caller of the classical planner. Do **not** wire agent tools into the classical stack.

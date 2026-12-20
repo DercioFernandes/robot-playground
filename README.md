@@ -136,6 +136,26 @@ In the app:
 
 For comparison runs, `playground.runtime.controller.setSensorMode('truth')` feeds exact values. `tools/estimator-eval.js` runs a scripted drive on both. Numbers and assumptions are in NOTES.md ("Realism rule").
 
+### Maps and localization: what the robot believes
+
+The robot localizes itself on a map that it built with its own LiDAR (`src/nav/`):
+
+1. **2D scan** (`scan2d.ts`): every LiDAR return is placed in the odometry frame as it arrives. It uses the encoder-kinematics LiDAR mount, the attitude filter and the floor under the feet. Then it is cut to a height band above the floor.
+2. **SLAM** (`slam.ts`, `grid.ts`): odometry prediction plus correlative scan matching against a log-odds occupancy grid. There is no loop closure.
+3. **Saved maps**: `public/sim/scenes/<scene>/maps/<robot>-<floor>.png/.json` (map_server style), listed in `public/sim/maps.json`. They were built by an operator-driven mapping walk (below).
+4. **Localization** (`amcl.ts`): a 400-particle Monte Carlo filter on the saved map, started at the operator's pose. Being carried to another floor loads that floor's map.
+
+The minimap (bottom-centre on desktop, a pill on phones) shows the robot's map, its live scan, the particles and its pose estimate. **Re-map** builds a fresh map live as you drive. The eye toggle overlays the true pose, labelled as debug.
+
+**Rebuild the maps** (dev server only; the save endpoint doesn't exist in production builds). Open `/?robot=g1&scene=house`, load `/tools/nav-eval.js` and `/tools/map-drive.js` with script tags, then in the console:
+
+```js
+await __mapDrive.run({ floor: 'f1', timeScale: 3 });  // operator walks every room; SLAM maps
+await __mapDrive.save({ floor: 'f1', z: 0 });         // writes the PNG/JSON + maps.json
+```
+
+For the upper floor, put the robot upstairs with **Teleport to floor** first. The operator steers with the simulator's pose and geometry, like a person watching with a joystick. Only the robot's SLAM, which uses its sensors alone, makes the map. `__mapDrive.run({ startMapping: false })` repeats the walk while localizing and reports the error against truth.
+
 ### Observation terms implemented
 
 These are in `src/sim/observations.ts`. Aliases are in parentheses.
@@ -261,11 +281,13 @@ Material names and the decor schema are specified in [docs/SCENE_CONTRACT.md](do
 ```
 src/sim/       MuJoCo loading, RobotController, observation builder, ONNX policy, SimRuntime (frame loop)
 src/render/    three.js scene built from the compiled MjModel, cameras, materials
-src/nav/       regions, LocalizationService (ground truth), NavigationService (stub)
+src/nav/       2D scans, occupancy grid, SLAM, particle filter, saved maps, regions,
+               LocalizationService (robot estimate + debug truth), NavigationService (stub)
 src/agent/     AgentBridge tool schema + stub
 src/input/     keyboard, gamepad, joystick
 src/ui/        React UI
-public/sim/    robots, policies, scenes (static assets)
+public/sim/    robots, policies, scenes, robot-built maps (static assets)
+tools/         nav-eval.js, map-drive.js, estimator-eval.js (browser eval/operator scripts)
 tools/model-prep/  Python (uv) scripts that generate everything in public/sim/
 docs/ARCHITECTURE.md   layers and interfaces
 ATTRIBUTION.md         third-party assets and licenses
