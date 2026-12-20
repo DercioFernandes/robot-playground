@@ -481,6 +481,46 @@ export class SceneRenderer {
     this.applyCutaway();
   }
 
+  // --- LiDAR point cloud (RViz-style, coloured by height) ------------------------
+  private lidarPoints: THREE.Points | null = null;
+  lidarVisible = false;
+
+  /** Upload the LiDAR display buffer (MuJoCo world frame, xyz interleaved). */
+  setLidarCloud(buf: Float32Array, count: number): void {
+    if (!this.lidarVisible && !this.lidarPoints) return;
+    if (!this.lidarPoints || (this.lidarPoints.geometry.attributes.position.array as Float32Array).length !== buf.length) {
+      if (this.lidarPoints) {
+        this.root.remove(this.lidarPoints);
+        this.lidarPoints.geometry.dispose();
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.length), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(buf.length), 3));
+      const m = new THREE.PointsMaterial({ size: 2.5, sizeAttenuation: false, vertexColors: true, depthWrite: false, transparent: true, opacity: 0.9 });
+      this.lidarPoints = new THREE.Points(g, m);
+      this.lidarPoints.frustumCulled = false;
+      this.lidarPoints.renderOrder = 5;
+      this.root.add(this.lidarPoints);
+    }
+    const pts = this.lidarPoints;
+    pts.visible = this.lidarVisible && this.mode !== 'eye';
+    if (!pts.visible) return;
+    const pos = pts.geometry.attributes.position as THREE.BufferAttribute;
+    const col = pts.geometry.attributes.color as THREE.BufferAttribute;
+    const p = pos.array as Float32Array, c = col.array as Float32Array;
+    p.set(buf.subarray(0, count * 3));
+    const z0 = this.lastFocus.y - 1.0; // three y = MuJoCo z; colour band around the robot
+    for (let i = 0; i < count; i++) {
+      const t = Math.min(Math.max((p[i * 3 + 2] - z0) / 3.0, 0), 1);
+      // turbo-like ramp: blue -> cyan -> yellow -> red
+      c[i * 3] = Math.min(1, Math.max(0, 1.6 * t - 0.3));
+      c[i * 3 + 1] = Math.min(1, Math.max(0, 1.4 - Math.abs(2.6 * t - 1.3)));
+      c[i * 3 + 2] = Math.min(1, Math.max(0, 1.1 - 1.6 * t));
+    }
+    pos.needsUpdate = col.needsUpdate = true;
+    pts.geometry.setDrawRange(0, count);
+  }
+
   /** Hide (or show) the cut-away floor; cheap to call every frame. */
   setCutawayHidden(hidden: boolean): void {
     if (hidden === this.cutawayHidden) return;

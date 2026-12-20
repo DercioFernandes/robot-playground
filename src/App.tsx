@@ -58,6 +58,7 @@ export default function App() {
   const [speed, setSpeed] = useState(0.7);
   const [paused, setPaused] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(() => !isSmall());
+  const [lidarOn, setLidarOn] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(() => !isSmall());
   const [info, setInfo] = useState(false);
   const closeInfo = useCallback(() => setInfo(false), []);
@@ -152,6 +153,7 @@ export default function App() {
         background: scene.background,
         eye: robot.eye,
         estimator: robot.estimator,
+        lidar: robot.lidar,
         onProgress: (m) => !cancelled && setLoading(m),
       }),
       loadRegions(sceneId).catch(() => null),
@@ -289,6 +291,13 @@ export default function App() {
         loading={!!loading}
         camera={camera}
         telemetryOpen={telemetryOpen}
+        lidarOn={lidarOn}
+        onToggleLidar={() =>
+          setLidarOn((on) => {
+            if (rtRef.current) rtRef.current.renderer.lidarVisible = !on;
+            return !on;
+          })
+        }
         onRobot={onRobot}
         onScene={setSceneId}
         onCamera={onCamera}
@@ -303,6 +312,16 @@ export default function App() {
             <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-400 align-middle" aria-hidden="true" />
             {ROBOTS[robotId].eye.label} · {ROBOTS[robotId].eye.hfov}° HFOV
           </span>
+        </div>
+      )}
+
+      {/* LiDAR caption: which sensor and how faithful the simulation is */}
+      {lidarOn && camera !== 'eye' && !loading && (
+        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 sm:top-24">
+          <p className="rounded-xl border border-white/10 bg-slate-950/85 px-3 py-1.5 text-center text-[11px] leading-snug text-slate-200 backdrop-blur-md">
+            <span className="font-mono">{ROBOTS[robotId].lidar.label}</span>
+            <span className="block text-slate-300">{ROBOTS[robotId].lidar.note}</span>
+          </p>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { Activity, Crosshair, Eye, Info, Map as MapIcon, Orbit } from 'lucide-react';
+import { Activity, Crosshair, Eye, Info, Map as MapIcon, Orbit, Radar } from 'lucide-react';
 import { ROBOTS, SCENES } from '../config/catalog';
 import type { CameraMode } from '../render/SceneRenderer';
 import { IconButton, Panel, cx } from './primitives';
@@ -9,6 +9,8 @@ interface Props {
   loading: boolean;
   camera: CameraMode;
   telemetryOpen: boolean;
+  lidarOn: boolean;
+  onToggleLidar: () => void;
   onRobot: (id: string) => void;
   onScene: (id: string) => void;
   onCamera: (m: CameraMode) => void;
@@ -78,6 +80,9 @@ export function TopBar(p: Props) {
           ))}
         </div>
         <div className="mx-0.5 h-6 w-px bg-white/10" />
+        <IconButton label="LiDAR point cloud" active={p.lidarOn} onClick={p.onToggleLidar}>
+          <Radar size={18} />
+        </IconButton>
         <IconButton label="Telemetry" active={p.telemetryOpen} onClick={p.onToggleTelemetry}>
           <Activity size={18} />
         </IconButton>

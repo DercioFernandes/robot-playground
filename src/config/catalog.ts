@@ -4,6 +4,7 @@
  */
 import type { RobotId } from '../sim/types';
 import type { EstimatorConfig } from '../sim/estimation';
+import type { LidarSpec } from '../sim/lidar';
 
 export interface RobotEntry {
   id: RobotId;
@@ -19,6 +20,7 @@ export interface RobotEntry {
   eye: EyeMount;
   /** Base velocity estimator inputs (IMU site + foot sites); replaces the sim-only velocimeter. */
   estimator: EstimatorConfig;
+  lidar: LidarSpec;
 }
 
 export interface EyeMount {
@@ -63,6 +65,21 @@ export const ROBOTS: Record<string, RobotEntry> = {
     // xyz (0.0576235, 0.01753, 0.41987), rpy (0, 0.8307767, 0). RGB 69 x 42 deg, 16:9.
     eye: { label: 'Head camera · RealSense D435 RGB', body: 'torso_link', pos: [0.0576235, 0.01753, 0.41987], pitch: 0.8307767, hfov: 69, aspect: 16 / 9 },
     estimator: { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'] },
+    // Livox MID-360: unitree_ros g1_29dof.urdf mid360_joint on torso_link,
+    // xyz (0.0002835, 0.00003, 0.40618), rpy (0, 0.0401426, 0).
+    lidar: {
+      label: 'Head LiDAR · Livox MID-360',
+      body: 'torso_link',
+      pos: [0.0002835, 0.00003, 0.40618],
+      pitch: 0.0401426,
+      vfov: [-7, 52],
+      pointsPerSecond: 50000,
+      rate: 10,
+      range: [0.1, 40],
+      rangeNoise: 0.02,
+      dropout: 0.01,
+      note: 'Livox spec: 360° × 59° (−7° to 52°), 200k pts/s, 10 Hz, 0.1–40 m. Simulated at 50k pts/s to fit the browser budget.',
+    },
   },
   go2: {
     id: 'go2',
@@ -81,6 +98,21 @@ export const ROBOTS: Record<string, RobotEntry> = {
     // horizontal, 16:9 is an assumption.
     eye: { label: 'Front camera', body: 'base_link', pos: [0.32715, -0.00003, 0.04297], pitch: 0, hfov: 90, aspect: 16 / 9 },
     estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'] },
+    // Unitree 4D LiDAR L1 under the chin: go2_description.urdf radar_joint on base,
+    // xyz (0.28945, 0, -0.046825), rpy (0, 2.8782, 0) (mounted flipped).
+    lidar: {
+      label: 'Head LiDAR · Unitree L1',
+      body: 'base_link',
+      pos: [0.28945, 0, -0.046825],
+      pitch: 2.8782,
+      vfov: [0, 90],
+      pointsPerSecond: 21600,
+      rate: 11,
+      range: [0.05, 30],
+      rangeNoise: 0.02,
+      dropout: 0.02,
+      note: 'Unitree spec: 360° × 90°, 21,600 pts/s, 0.05–30 m. Simulated at the full rate.',
+    },
   },
 };
 

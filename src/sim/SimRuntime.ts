@@ -9,6 +9,7 @@ import { SceneRenderer, mjToThree, threeToMj, type CameraMode, type RenderQualit
 import type { ScenePalette } from '../render/materials';
 import type { EyeMount } from '../config/catalog';
 import type { EstimatorConfig } from './estimation';
+import { Lidar, type LidarSpec } from './lidar';
 import { getMujoco, loadSceneModel, type MjData, type MjModel, type Mujoco, type SceneManifest } from './mujoco';
 import { MujocoRobotController } from './RobotController';
 import type { RobotId, SimTelemetry } from './types';
@@ -22,6 +23,7 @@ export interface LoadOptions {
   /** Onboard camera mount for the "eye" camera mode. */
   eye?: EyeMount;
   estimator?: EstimatorConfig;
+  lidar?: LidarSpec;
   onProgress?: (msg: string) => void;
 }
 
@@ -51,6 +53,9 @@ export class SimRuntime {
   private fallenSince = -1;
   private loadToken = 0;
   private eye: { body: number; mount: EyeMount } | null = null;
+  /** Onboard LiDAR (null if the robot has none). */
+  lidar: Lidar | null = null;
+  private simTime = 0;
   /** Seconds the robot may lie fallen before auto-reset. 0 disables. */
   autoResetAfter = 2.5;
   private stats = { frames: 0, steps: 0, controls: 0, simTime: 0, inference: 0, t0: performance.now() };
@@ -107,6 +112,8 @@ export class SimRuntime {
       return;
     }
     this.controller = ctl;
+    this.lidar = opts.lidar ? new Lidar(mj, this.model, this.data, opts.lidar) : null;
+    this.simTime = 0;
     this.decimation = Math.max(1, Math.round(ctl.getPolicyConfig()!.control_dt / this.model.opt.timestep));
     opts.onProgress?.('Building scene');
     this.renderer.build(mj, this.model, ctl.rootBodyId, opts.palette, opts.background);
@@ -203,6 +210,7 @@ export class SimRuntime {
     this.lastWall = now;
     this.onFrame?.(wallDt);
     const dt = model.opt.timestep;
+    let frameSim = 0;
     if (!this.paused) {
       this.budget += wallDt;
       if (this.budget > MAX_SIM_PER_FRAME) this.budget = MAX_SIM_PER_FRAME; // drop time we can't simulate
@@ -219,9 +227,22 @@ export class SimRuntime {
         this.substep++;
         this.stats.steps++;
         this.stats.simTime += dt;
+        this.simTime += dt;
+        frameSim += dt;
         this.budget -= dt;
       }
       this.autoReset(wallDt);
+    }
+    if (this.lidar) {
+      try {
+        this.lidar.update(frameSim, this.simTime);
+        this.renderer.setLidarCloud(this.lidar.display, this.lidar.displayCount);
+      } catch (e) {
+        // A sensor fault must not stop the robot: drop the LiDAR, keep simulating.
+        console.error('LiDAR disabled:', e);
+        this.lidar.dispose();
+        this.lidar = null;
+      }
     }
     this.renderer.sync(data);
     const eyeView = this.renderer.getCameraMode() === 'eye';
@@ -399,6 +420,8 @@ export class SimRuntime {
   }
 
   private disposeModel() {
+    this.lidar?.dispose();
+    this.lidar = null;
     this.controller?.dispose();
     this.controller = null;
     this.data?.delete();
