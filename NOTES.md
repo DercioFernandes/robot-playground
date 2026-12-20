@@ -200,7 +200,11 @@ Run with `tools/estimator-eval.js`: the same scripted drive twice, once with the
 1. **Realistic nav stack** (owner approved the plan; no ground truth in the loop):
    - ~~**Milestone 1:** sensors, attitude filter, real camera mount, LiDAR, odometry~~: **done**, 2026-12-20.
    - **Milestone 2:** a mapping drive with SLAM into an occupancy grid; rooms labelled on that map; particle-filter localization.
-   - **Milestone 3:** room-graph planner, a live obstacle layer, a path follower to `setVelocityCommand`, and the `go_to`/`stop` tools.
+   - **Milestone 3:** room-graph planner, a live obstacle layer, a path follower to `setVelocityCommand`, and the room picker, map tap, path drawing and status UI.
+   - **Navigation modes** (owner, 2026-12-20): Manual, Classical, and Agent (marked "soon").
+     - The Claude agent is a **separate, agentic way of navigating**, not a caller of the classical planner. Do **not** wire agent tools into the classical stack.
+     - Agent mode needs only the robot interface: camera feed, LiDAR sweeps, IMU and odometry estimates, and `setVelocityCommand`. No ground truth.
+     - The owner builds the agent. The `go_to` entry in the `AGENT_TOOLS` stub (`src/agent/AgentBridge.ts`) assumes the classical planner; leave it for the owner to replace.
    - Stairs stay blocked; no teleporting.
 2. **Stair-capable locomotion:** add a `height_scan` observation term using `mj_ray` on a grid, and train or borrow a rough-terrain G1/Go2 policy. Then set the stair connections to traversable.
 3. **AgentBridge:** an LLM tool-use loop over `AGENT_TOOLS` and a chat panel, calling Claude through `src/agent/transport.ts` → `proxy/` (the key stays in the Worker; $10/month workspace cap). Setup in `docs/AGENT_PROXY.md`.
