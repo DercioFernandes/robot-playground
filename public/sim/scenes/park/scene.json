@@ -1,0 +1,29 @@
+{
+ "id": "park",
+ "mjcf": "scene.xml",
+ "assets": [],
+ "regions": "regions.json",
+ "spawn": {
+  "go2": {
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0
+  },
+  "g1": {
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0
+  }
+ },
+ "camera": {
+  "distance": 3.4,
+  "height": 1.6
+ },
+ "props": []
+}

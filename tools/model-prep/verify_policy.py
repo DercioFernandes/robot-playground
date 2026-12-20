@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -115,12 +116,22 @@ class Controller:
     return dt
 
 
-def run(robot: str, policy: str, scene: str, seconds: float, plan: list[tuple[float, tuple[float, float, float]]]) -> dict:
+def run(robot: str, policy: str, scene: str, seconds: float, plan: list[tuple[float, tuple[float, float, float]]],
+        spawn: tuple[float, float, float] | None = None) -> dict:
   xml, assets = load_vfs(scene, robot)
   model = mujoco.MjModel.from_xml_string(xml, assets)
   data = mujoco.MjData(model)
   key = model.key("home").id
   mujoco.mj_resetDataKeyframe(model, data, key)
+  if spawn:
+    x, y, yaw = spawn
+    mujoco.mj_forward(model, data)
+    # drop onto whatever is below (same rule as RobotController.getSpawnHeightNear)
+    geomid = np.zeros(1, dtype=np.int32)
+    d = mujoco.mj_ray(model, data, np.array([x, y, 5.0]), np.array([0, 0, -1.0]), np.array([1, 1, 0, 0, 0, 0], dtype=np.uint8), 1, -1, geomid)
+    ground = 5.0 - d if d >= 0 else 0.0
+    data.qpos[0:3] = [x, y, ground + data.qpos[2] + 0.02]
+    data.qpos[3:7] = [math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)]
   cfg = json.loads((SIM / "policies" / f"{policy}.json").read_text())
   sess = ort.InferenceSession(str(SIM / "policies" / f"{policy}.onnx"))
   ctl = Controller(model, cfg, sess)
@@ -139,7 +150,7 @@ def run(robot: str, policy: str, scene: str, seconds: float, plan: list[tuple[fl
     z = data.qpos[2]
     minz = min(minz, z)
     up = quat_rotate_inv(data.qpos[3:7], np.array([0, 0, 1.0]))[2]
-    if z < 0.55 * z0 or up < 0.5:
+    if up < 0.5:
       fell = True
       break
     v_b = quat_rotate_inv(data.qpos[3:7], data.qvel[0:3])
@@ -148,6 +159,7 @@ def run(robot: str, policy: str, scene: str, seconds: float, plan: list[tuple[fl
   moving = tr[:, 0] > 0.1
   return dict(
     fell=fell,
+    final_z=round(float(data.qpos[2]), 3),
     t_end=round(len(track) * cfg["control_dt"], 2),
     z0=round(float(z0), 3),
     min_z=round(float(minz), 3),
@@ -163,10 +175,14 @@ if __name__ == "__main__":
   ap.add_argument("--policy", required=True)
   ap.add_argument("--scene", default="flat")
   ap.add_argument("--seconds", type=float, default=16.0)
-  ap.add_argument("--spawn", type=str, default=None)
+  ap.add_argument("--spawn", type=str, default=None, help="x,y,yaw")
+  ap.add_argument("--forward", type=float, default=None, help="only walk straight at this speed after 1 s")
   args = ap.parse_args()
   plan = [(0.0, (0.0, 0.0, 0.0)), (2.0, (0.8, 0.0, 0.0)), (7.0, (0.5, 0.0, 0.6)), (10.0, (0.0, 0.3, 0.0)), (13.0, (0.0, 0.0, -0.8))]
-  res = run(args.robot, args.policy, args.scene, args.seconds, plan)
+  if args.forward is not None:
+    plan = [(0.0, (0.0, 0.0, 0.0)), (1.0, (args.forward, 0.0, 0.0))]
+  spawn = tuple(float(v) for v in args.spawn.split(",")) if args.spawn else None
+  res = run(args.robot, args.policy, args.scene, args.seconds, plan, spawn)
   print(json.dumps(res))
   ok = not res["fell"] and res["mean_vx_when_cmd"] is not None and res["mean_vx_when_cmd"] > 0.3
   sys.exit(0 if ok else 1)

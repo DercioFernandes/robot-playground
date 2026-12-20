@@ -148,12 +148,14 @@ export function materialFor(q: MaterialQuery): THREE.Material {
   const n = q.matName.toLowerCase();
 
   if (q.isRobot) {
-    const dark = c.r + c.g + c.b < 0.9;
+    // Keep the model's own colors; dark parts read as rubber/plastic, light parts as painted metal.
+    const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const dark = lum < 0.12;
     return cached(`robot:${c.getHexString()}`, () =>
       new THREE.MeshStandardMaterial({
-        color: dark ? new THREE.Color(0x1a1d23) : new THREE.Color(0xd5d9df),
-        roughness: dark ? 0.55 : 0.32,
-        metalness: dark ? 0.2 : 0.55,
+        color: dark ? new THREE.Color(0x15181d) : c.clone().lerp(new THREE.Color(0xe2e6ec), 0.25),
+        roughness: dark ? 0.6 : 0.35,
+        metalness: dark ? 0.15 : 0.45,
       }),
     );
   }

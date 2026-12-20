@@ -42,11 +42,11 @@
     <body name="base_link" childclass="go2" pos="0 0 0.445">
       <inertial pos="0.021112 0 -0.005366" quat="-0.000543471 0.713435 -0.00173769 0.700719" mass="6.921" diaginertia="0.107027 0.0980771 0.0244531"/>
       <joint name="floating_base_joint" type="free"/>
-      <geom class="visual" pos="-1.55431e-15 -1.46367e-18 3.33067e-16" quat="1 0 0 0" material="black" mesh="base_0"/>
-      <geom class="visual" pos="-1.55431e-15 8.67362e-18 3.19189e-16" quat="1 0 0 0" material="black" mesh="base_1"/>
+      <geom class="visual" pos="-1.55431e-15 1.30104e-18 3.40006e-16" quat="1 0 0 0" material="black" mesh="base_0"/>
+      <geom class="visual" pos="-1.66533e-15 1.27394e-18 3.40006e-16" quat="1 0 0 0" material="black" mesh="base_1"/>
       <geom class="visual" material="black" mesh="base_2"/>
-      <geom class="visual" pos="-2.63678e-16 -6.245e-17 -2.35922e-16" quat="1 0 0 0" material="white" mesh="base_3"/>
-      <geom class="visual" pos="-7.77156e-16 1.45283e-17 -8.67362e-17" quat="1 0 0 0" material="gray" mesh="base_4"/>
+      <geom class="visual" pos="-3.26128e-16 -6.15827e-17 -2.70617e-16" quat="1 0 0 0" material="white" mesh="base_3"/>
+      <geom class="visual" pos="-6.80012e-16 4.44523e-18 6.28837e-18" quat="1 0 0 0" material="gray" mesh="base_4"/>
       <geom name="base1_collision" class="collision" size="0.1881 0.04675 0.057" type="box" conaffinity="0" condim="1" priority="0"/>
       <geom name="base2_collision" class="collision" size="0.05 0.045" pos="0.285 0 0.01" type="cylinder" conaffinity="0" condim="1" priority="0"/>
       <geom name="base3_collision" class="collision" size="0.047" pos="0.293 0 -0.06" conaffinity="0" condim="1" priority="0"/>
@@ -66,8 +66,8 @@
           <body name="FL_calf" pos="0 0 -0.213">
             <inertial pos="0.00629595 -0.000622121 -0.141417" quat="0.710672 0.00154099 -0.00450087 0.703508" mass="0.241352" diaginertia="0.0014901 0.00146356 5.31397e-05"/>
             <joint name="FL_calf_joint" range="-2.7227 -0.83776" armature="0.02" axis="0 1 0"/>
-            <geom class="visual" pos="-3.1225e-17 1.21973e-19 5.27356e-16" quat="1 0 0 0" material="gray" mesh="calf_0"/>
-            <geom class="visual" pos="4.25007e-17 1.5992e-18 1.44329e-15" quat="1 0 0 0" material="black" mesh="calf_1"/>
+            <geom class="visual" pos="-2.34188e-17 2.98156e-19 3.88578e-16" quat="1 0 0 0" material="gray" mesh="calf_0"/>
+            <geom class="visual" pos="4.59702e-17 -1.70762e-18 1.83187e-15" quat="1 0 0 0" material="black" mesh="calf_1"/>
             <geom name="FL_calf1_collision" class="collision" size="0.012 0.06" pos="0.008 0 -0.06" quat="0.994493 0 -0.104807 0" type="cylinder" conaffinity="0" condim="1" priority="0"/>
             <geom name="FL_calf2_collision" class="collision" size="0.011 0.0325" pos="0.02 0 -0.148" quat="0.999688 0 0.0249974 0" type="cylinder" conaffinity="0" condim="1" priority="0"/>
             <geom class="visual" pos="0 0 -0.213" quat="1 0 0 0" material="black" mesh="foot"/>
@@ -91,8 +91,8 @@
           <body name="FR_calf" pos="0 0 -0.213">
             <inertial pos="0.00629595 0.000622121 -0.141417" quat="0.703508 -0.00450087 0.00154099 0.710672" mass="0.241352" diaginertia="0.0014901 0.00146356 5.31397e-05"/>
             <joint name="FR_calf_joint" range="-2.7227 -0.83776" armature="0.02" axis="0 1 0"/>
-            <geom class="visual" pos="-2.08167e-17 -1.35525e-19 3.33067e-16" quat="1 0 0 0" material="gray" mesh="calf_mirror_0"/>
-            <geom class="visual" pos="5.29091e-17 3.25261e-18 1.94289e-15" quat="1 0 0 0" material="black" mesh="calf_mirror_1"/>
+            <geom class="visual" pos="-2.68882e-17 -4.06576e-19 4.44089e-16" quat="1 0 0 0" material="gray" mesh="calf_mirror_0"/>
+            <geom class="visual" pos="5.11743e-17 1.84314e-18 2.02616e-15" quat="1 0 0 0" material="black" mesh="calf_mirror_1"/>
             <geom name="FR_calf1_collision" class="collision" size="0.013 0.06" pos="0.01 0 -0.06" quat="0.995004 0 -0.0998334 0" type="cylinder" conaffinity="0" condim="1" priority="0"/>
             <geom name="FR_calf2_collision" class="collision" size="0.011 0.0325" pos="0.02 0 -0.148" quat="0.999688 0 0.0249974 0" type="cylinder" conaffinity="0" condim="1" priority="0"/>
             <geom class="visual" pos="0 0 -0.213" quat="1 0 0 0" material="black" mesh="foot"/>
@@ -116,8 +116,8 @@
           <body name="RL_calf" pos="0 0 -0.213">
             <inertial pos="0.00629595 -0.000622121 -0.141417" quat="0.710672 0.00154099 -0.00450087 0.703508" mass="0.241352" diaginertia="0.0014901 0.00146356 5.31397e-05"/>
             <joint name="RL_calf_joint" range="-2.7227 -0.83776" armature="0.02" axis="0 1 0"/>
-            <geom class="visual" pos="-3.1225e-17 1.21973e-19 5.27356e-16" quat="1 0 0 0" material="gray" mesh="calf_0"/>
-            <geom class="visual" pos="4.25007e-17 1.5992e-18 1.44329e-15" quat="1 0 0 0" material="black" mesh="calf_1"/>
+            <geom class="visual" pos="-2.34188e-17 2.98156e-19 3.88578e-16" quat="1 0 0 0" material="gray" mesh="calf_0"/>
+            <geom class="visual" pos="4.59702e-17 -1.70762e-18 1.83187e-15" quat="1 0 0 0" material="black" mesh="calf_1"/>
             <geom name="RL_calf1_collision" class="collision" size="0.013 0.06" pos="0.01 0 -0.06" quat="0.995004 0 -0.0998334 0" type="cylinder" conaffinity="0" condim="1" priority="0"/>
             <geom name="RL_calf2_collision" class="collision" size="0.011 0.0325" pos="0.02 0 -0.148" quat="0.999688 0 0.0249974 0" type="cylinder" conaffinity="0" condim="1" priority="0"/>
             <geom class="visual" pos="0 0 -0.213" quat="1 0 0 0" material="black" mesh="foot"/>
@@ -141,8 +141,8 @@
           <body name="RR_calf" pos="0 0 -0.213">
             <inertial pos="0.00629595 0.000622121 -0.141417" quat="0.703508 -0.00450087 0.00154099 0.710672" mass="0.241352" diaginertia="0.0014901 0.00146356 5.31397e-05"/>
             <joint name="RR_calf_joint" range="-2.7227 -0.83776" armature="0.02" axis="0 1 0"/>
-            <geom class="visual" pos="-2.08167e-17 -1.35525e-19 3.33067e-16" quat="1 0 0 0" material="gray" mesh="calf_mirror_0"/>
-            <geom class="visual" pos="5.29091e-17 3.25261e-18 1.94289e-15" quat="1 0 0 0" material="black" mesh="calf_mirror_1"/>
+            <geom class="visual" pos="-2.68882e-17 -4.06576e-19 4.44089e-16" quat="1 0 0 0" material="gray" mesh="calf_mirror_0"/>
+            <geom class="visual" pos="5.11743e-17 1.84314e-18 2.02616e-15" quat="1 0 0 0" material="black" mesh="calf_mirror_1"/>
             <geom name="RR_calf1_collision" class="collision" size="0.013 0.06" pos="0.01 0 -0.06" quat="0.995004 0 -0.0998334 0" type="cylinder" conaffinity="0" condim="1" priority="0"/>
             <geom name="RR_calf2_collision" class="collision" size="0.011 0.0325" pos="0.02 0 -0.148" quat="0.999688 0 0.0249974 0" type="cylinder" conaffinity="0" condim="1" priority="0"/>
             <geom class="visual" pos="0 0 -0.213" quat="1 0 0 0" material="black" mesh="foot"/>

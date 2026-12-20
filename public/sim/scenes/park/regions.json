@@ -1,0 +1,399 @@
+{
+  "format": "robot-playground/regions@1",
+  "scene": "park",
+  "frame": "world",
+  "units": "meters",
+  "floors": [
+    {
+      "id": "ground",
+      "label": "Ground",
+      "z": 0.0
+    }
+  ],
+  "regions": [
+    {
+      "id": "lawn",
+      "label": "Central lawn",
+      "floor": "ground",
+      "polygon": [
+        [
+          3.5,
+          0.0
+        ],
+        [
+          3.03,
+          1.75
+        ],
+        [
+          1.75,
+          3.03
+        ],
+        [
+          0.0,
+          3.5
+        ],
+        [
+          -1.75,
+          3.03
+        ],
+        [
+          -3.03,
+          1.75
+        ],
+        [
+          -3.5,
+          0.0
+        ],
+        [
+          -3.03,
+          -1.75
+        ],
+        [
+          -1.75,
+          -3.03
+        ],
+        [
+          -0.0,
+          -3.5
+        ],
+        [
+          1.75,
+          -3.03
+        ],
+        [
+          3.03,
+          -1.75
+        ]
+      ],
+      "waypoint": {
+        "x": 0,
+        "y": 0,
+        "z": 0.0,
+        "yaw": 0.0
+      },
+      "tags": [
+        "open"
+      ]
+    },
+    {
+      "id": "hill",
+      "label": "Big hill",
+      "floor": "ground",
+      "polygon": [
+        [
+          13.0,
+          9.0
+        ],
+        [
+          12.46,
+          11.0
+        ],
+        [
+          11.0,
+          12.46
+        ],
+        [
+          9.0,
+          13.0
+        ],
+        [
+          7.0,
+          12.46
+        ],
+        [
+          5.54,
+          11.0
+        ],
+        [
+          5.0,
+          9.0
+        ],
+        [
+          5.54,
+          7.0
+        ],
+        [
+          7.0,
+          5.54
+        ],
+        [
+          9.0,
+          5.0
+        ],
+        [
+          11.0,
+          5.54
+        ],
+        [
+          12.46,
+          7.0
+        ]
+      ],
+      "waypoint": {
+        "x": 9,
+        "y": 9,
+        "z": 0.822,
+        "yaw": 0.7853981633974483
+      },
+      "tags": [
+        "slope"
+      ]
+    },
+    {
+      "id": "mound",
+      "label": "Small mound",
+      "floor": "ground",
+      "polygon": [
+        [
+          -7.5,
+          7.0
+        ],
+        [
+          -7.83,
+          8.25
+        ],
+        [
+          -8.75,
+          9.17
+        ],
+        [
+          -10.0,
+          9.5
+        ],
+        [
+          -11.25,
+          9.17
+        ],
+        [
+          -12.17,
+          8.25
+        ],
+        [
+          -12.5,
+          7.0
+        ],
+        [
+          -12.17,
+          5.75
+        ],
+        [
+          -11.25,
+          4.83
+        ],
+        [
+          -10.0,
+          4.5
+        ],
+        [
+          -8.75,
+          4.83
+        ],
+        [
+          -7.83,
+          5.75
+        ]
+      ],
+      "waypoint": {
+        "x": -10,
+        "y": 7,
+        "z": 0.297,
+        "yaw": 0.0
+      },
+      "tags": [
+        "slope"
+      ]
+    },
+    {
+      "id": "ramp_bottom",
+      "label": "Ramp (bottom)",
+      "floor": "ground",
+      "polygon": [
+        [
+          5,
+          -9
+        ],
+        [
+          6.5,
+          -9
+        ],
+        [
+          6.5,
+          -4
+        ],
+        [
+          5,
+          -4
+        ]
+      ],
+      "waypoint": {
+        "x": 5.6,
+        "y": -6.5,
+        "z": 0.037,
+        "yaw": 0.0
+      },
+      "tags": [
+        "slope"
+      ]
+    },
+    {
+      "id": "plateau",
+      "label": "Plateau",
+      "floor": "ground",
+      "polygon": [
+        [
+          10.5,
+          -9
+        ],
+        [
+          13,
+          -9
+        ],
+        [
+          13,
+          -4
+        ],
+        [
+          10.5,
+          -4
+        ]
+      ],
+      "waypoint": {
+        "x": 11.6,
+        "y": -6.5,
+        "z": 0.8,
+        "yaw": 3.141592653589793
+      },
+      "tags": [
+        "open"
+      ]
+    },
+    {
+      "id": "steps",
+      "label": "Step platform",
+      "floor": "ground",
+      "polygon": [
+        [
+          -10.5,
+          -8.5
+        ],
+        [
+          -5.5,
+          -8.5
+        ],
+        [
+          -5.5,
+          -5.5
+        ],
+        [
+          -10.5,
+          -5.5
+        ]
+      ],
+      "waypoint": {
+        "x": -11.2,
+        "y": -7.0,
+        "z": 0.0,
+        "yaw": 0.0
+      },
+      "tags": [
+        "steps"
+      ]
+    },
+    {
+      "id": "rubble",
+      "label": "Rubble field",
+      "floor": "ground",
+      "polygon": [
+        [
+          -3.2,
+          -13.8
+        ],
+        [
+          3.2,
+          -13.8
+        ],
+        [
+          3.2,
+          -8.2
+        ],
+        [
+          -3.2,
+          -8.2
+        ]
+      ],
+      "waypoint": {
+        "x": 0,
+        "y": -7.6,
+        "z": 0.0,
+        "yaw": -1.5707963267948966
+      },
+      "tags": [
+        "rough"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "lawn",
+      "to": "ramp_bottom",
+      "type": "open",
+      "point": [
+        3.5,
+        -3.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "ramp_bottom",
+      "to": "plateau",
+      "type": "slope",
+      "point": [
+        8.3,
+        -6.5
+      ],
+      "traversable": true,
+      "note": "10 degree ramp"
+    },
+    {
+      "from": "lawn",
+      "to": "rubble",
+      "type": "open",
+      "point": [
+        0,
+        -6.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "lawn",
+      "to": "steps",
+      "type": "steps",
+      "point": [
+        -5.0,
+        -4.5
+      ],
+      "traversable": false,
+      "note": "3.5 cm steps stop the blind flat-terrain placeholder policy. TODO: rough-terrain / perceptive policy."
+    },
+    {
+      "from": "lawn",
+      "to": "hill",
+      "type": "slope",
+      "point": [
+        5.0,
+        5.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "lawn",
+      "to": "mound",
+      "type": "open",
+      "point": [
+        -5.0,
+        4.0
+      ],
+      "traversable": true
+    }
+  ]
+}

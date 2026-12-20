@@ -144,7 +144,7 @@ def robot_defs(src_root: Path) -> dict[str, RobotDef]:
       init_pos=(0.0, 0.0, 0.32),
       init_joint_pos={r".*thigh_joint": 0.9, r".*calf_joint": -1.8, r".*R_hip_joint": 0.1, r".*L_hip_joint": -0.1},
       root_body="base_link",
-      mesh_keep=0.3,
+      mesh_keep=0.45,
     ),
   }
 
@@ -178,7 +178,11 @@ def _read_mesh(path: Path) -> tuple[np.ndarray, np.ndarray]:
         idx = [i - 1 if i > 0 else len(vs) + i for i in idx]
         for k in range(1, len(idx) - 1):
           fs.append([idx[0], idx[k], idx[k + 1]])
-    return np.asarray(vs, dtype=np.float32), np.asarray(fs, dtype=np.int64)
+    v = np.asarray(vs, dtype=np.float32)
+    f = np.asarray(fs, dtype=np.int64)
+    # weld duplicates (OBJ splits vertices on UV/normal seams), else simplification cracks
+    uniq, inv = np.unique(np.round(v, 6), axis=0, return_inverse=True)
+    return uniq.astype(np.float32), inv.reshape(-1)[f]
   raise ValueError(f"unsupported mesh {path}")
 
 
