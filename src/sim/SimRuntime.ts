@@ -66,12 +66,15 @@ export class SimRuntime {
     for (const l of this.listeners) l();
   }
 
+  /** True once a robot + scene pair is fully loaded and running; false while a load is in flight. */
   get isLoaded(): boolean {
-    return !!this.model;
+    return this.ready && !!this.model;
   }
+  private ready = false;
 
   async load(opts: LoadOptions): Promise<void> {
     const token = ++this.loadToken;
+    this.ready = false;
     this.stop();
     const mj = (this.mj ??= await getMujoco());
     const loaded = await loadSceneModel(mj, opts.sceneId, opts.robotId, opts.onProgress);
@@ -98,10 +101,16 @@ export class SimRuntime {
     this.renderer.build(mj, this.model, ctl.rootBodyId, opts.palette, opts.background);
     this.renderer.sync(this.data, true);
     this.renderer.setCutawayRule(loaded.scene.cutaway ?? null);
-    if (loaded.scene.props?.length) void this.renderer.loadProps(opts.sceneId, loaded.scene.props);
+    if (loaded.scene.props?.length) {
+      opts.onProgress?.('Placing furniture');
+      // props are decoration: a failed glTF must not block the sim
+      await this.renderer.loadProps(opts.sceneId, loaded.scene.props).catch((e) => console.warn('props', e));
+      if (token !== this.loadToken) return;
+    }
     const pose = ctl.getBasePose();
     this.frameRobot(pose.yaw);
     this.renderer.setCameraMode(this.renderer.getCameraMode(), this.focusPoint());
+    this.ready = true;
     this.start();
     this.emit();
   }

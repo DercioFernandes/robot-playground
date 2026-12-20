@@ -58,6 +58,8 @@ export class SceneRenderer {
   private resizeObs: ResizeObserver;
   private raycaster = new THREE.Raycaster();
   private mapExtent = 12;
+  /** Map view tracks the robot (large scenes) or stays centred on the world origin (scenes that fit). */
+  private mapFollow = true;
   private props = new THREE.Group();
   private propToken = 0;
   overlay: THREE.Group = new THREE.Group();
@@ -92,7 +94,7 @@ export class SceneRenderer {
     this.ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
     this.ortho.up.set(0, 0, -1);
     this.controls = new OrbitControls(this.perspective, this.renderer.domElement);
-    this.controls.enableDamping = true;
+    this.controls.enableDamping = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.controls.dampingFactor = 0.08;
     this.controls.maxPolarAngle = Math.PI * 0.495;
     this.controls.minDistance = 0.8;
@@ -142,6 +144,9 @@ export class SceneRenderer {
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.perspective.aspect = w / h;
+    // tall phone screens: shift the view so the robot sits below the top-of-screen panels
+    if (h / w > 1.3) this.perspective.setViewOffset(w, h, 0, -h * 0.12, w, h);
+    else this.perspective.clearViewOffset();
     this.perspective.updateProjectionMatrix();
     this.updateOrtho();
   }
@@ -423,8 +428,7 @@ export class SceneRenderer {
     this.mode = mode;
     this.controls.enabled = mode !== 'map';
     if (mode === 'map') {
-      this.ortho.position.set(focus.x, focus.y + 50, focus.z);
-      this.ortho.lookAt(focus.x, focus.y, focus.z);
+      this.placeMap(focus);
     } else {
       this.controls.target.copy(focus);
       this.lastFocus.copy(focus);
@@ -435,9 +439,17 @@ export class SceneRenderer {
     return this.mode;
   }
 
-  setMapExtent(e: number): void {
+  setMapExtent(e: number, follow = true): void {
     this.mapExtent = e;
+    this.mapFollow = follow;
     this.updateOrtho();
+  }
+
+  private placeMap(focus: THREE.Vector3): void {
+    const x = this.mapFollow ? focus.x : 0;
+    const z = this.mapFollow ? focus.z : 0;
+    this.ortho.position.set(x, focus.y + 50, z);
+    this.ortho.lookAt(x, focus.y, z);
   }
 
   /** Place the orbit camera behind the robot heading. */
@@ -461,8 +473,7 @@ export class SceneRenderer {
       this.controls.target.add(delta);
       this.lastFocus.copy(focus);
     } else if (this.mode === 'map') {
-      this.ortho.position.set(focus.x, focus.y + 50, focus.z);
-      this.ortho.lookAt(focus.x, focus.y, focus.z);
+      this.placeMap(focus);
     }
     if (this.mode !== 'map') this.controls.update();
     this.updateOcclusion(focus);

@@ -64,6 +64,22 @@ The pieces it would have saved take about 150 lines here (`observations.ts`), ch
   - The production build under `/robot-playground/` loads with no console errors, and the lazy switch to the other robot takes about 3.4 s.
 - **Screenshots** at 375, 768 and 1440 are in `websites/.shots/`.
 
+## QA pass (web-qa subagent) — fixed
+
+- **Keyboard:** the scene select is now keyboard-operable. Robot shortcuts ignore form controls and any open modal.
+- **How it works drawer:** traps focus, makes the app inert behind it, and returns focus to its opener.
+- **Agent panel:** Esc closes it, it has `aria-expanded`, and focus moves into it and back to the pill.
+- **Robot and scene switching:** uses `aria-disabled`, so focus stays put.
+- **Slow-motion warning:** can be dismissed, and no longer blocks controls on mobile.
+- **Mobile telemetry:** compact. Portrait screens shift the camera view so the robot stays visible.
+- **Layout:** the map centres on the whole house. Telemetry and header no longer overlap at 768. The hide-controls button is 32 px.
+- **Pause:** shows a chip and drops held keys.
+- **Loading:** props load before the overlay clears, and `isLoaded` is false while loading.
+- **Contrast:** small text raised to slate-300, and panels raised to 85% opacity.
+- **Reduced motion:** orbit damping is off when reduced motion is requested.
+- **Meta:** OG/Twitter tags plus `public/og.png`. After deploying, set `og:image` to an absolute URL.
+- **Testing note:** a headed Playwright window that loses focus is throttled to 1 rAF per second. Call `page.bringToFront()` before measuring performance.
+
 ## Known issues / limits
 
 - **Stairs can't be climbed.** Both placeholder policies are flat-terrain blind policies.

@@ -32,9 +32,9 @@ export function Controls(p: Props) {
       <label className="block">
         <span className="mb-1.5 flex items-center justify-between text-xs text-slate-300">
           <span className="flex items-center gap-1.5">
-            <Gauge size={14} className="text-slate-400" /> Speed
+            <Gauge size={14} className="text-slate-300" /> Speed
           </span>
-          <span className="font-mono tabular-nums text-slate-400">{Math.round(p.speed * 100)}%</span>
+          <span className="font-mono tabular-nums text-slate-300">{Math.round(p.speed * 100)}%</span>
         </span>
         <input
           type="range"
@@ -49,7 +49,7 @@ export function Controls(p: Props) {
       </label>
 
       {!p.touch && (
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-400">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-300">
           <span className="flex gap-1">
             <Kbd>W</Kbd>
             <Kbd>S</Kbd>
@@ -72,7 +72,7 @@ export function Controls(p: Props) {
           <span>reset · camera</span>
         </div>
       )}
-      <p className="text-[11px] leading-snug text-slate-400">
+      <p className="text-[11px] leading-snug text-slate-300">
         {p.device === 'gamepad'
           ? 'Gamepad: left stick moves, right stick turns, Y resets.'
           : p.touch
@@ -83,7 +83,7 @@ export function Controls(p: Props) {
       {p.floors.length > 1 && (
         <div className="space-y-1.5 border-t border-white/5 pt-3">
           <div className="flex items-center gap-1.5 text-xs text-slate-300">
-            <Layers size={14} className="text-slate-400" /> Teleport to floor
+            <Layers size={14} className="text-slate-300" /> Teleport to floor
             <span className="ml-auto rounded bg-amber-300/10 px-1.5 py-0.5 text-[10px] text-amber-200">temporary</span>
           </div>
           <div className="flex gap-1.5">
@@ -99,7 +99,7 @@ export function Controls(p: Props) {
               </button>
             ))}
           </div>
-          <p className="text-[10px] leading-snug text-slate-500">The placeholder policy can't climb stairs yet.</p>
+          <p className="text-[10px] leading-snug text-slate-300">The placeholder policy can't climb stairs yet.</p>
         </div>
       )}
     </Panel>

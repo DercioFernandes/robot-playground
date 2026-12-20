@@ -11,17 +11,41 @@ const STACK = [
 
 export function InfoDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    // everything behind the drawer becomes inert: no focus, no clicks, hidden from AT
+    const app = document.getElementById('app-shell');
+    app?.setAttribute('inert', '');
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'Tab') {
+        const items = panelRef.current?.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])');
+        if (!items?.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      app?.removeAttribute('inert');
+      opener?.focus?.();
+    };
   }, [open, onClose]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/40 backdrop-blur-[2px]" onClick={onClose}>
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="info-title"
@@ -35,7 +59,7 @@ export function InfoDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               A robot simulation with no server
             </h2>
           </div>
-          <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">
+          <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white">
             <X size={18} />
           </button>
         </div>
@@ -45,12 +69,12 @@ export function InfoDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               <span className="grid h-7 w-7 place-items-center rounded-full border border-teal-300/30 font-mono text-xs text-teal-200">{i + 1}</span>
               <div>
                 <h3 className="text-sm font-semibold text-slate-100">{s.k}</h3>
-                <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{s.v}</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-slate-300">{s.v}</p>
               </div>
             </li>
           ))}
         </ol>
-        <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-slate-400">
+        <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-slate-300">
           <p className="font-semibold text-slate-300">Layers</p>
           <p className="mt-1 font-mono text-[11px] text-slate-300">UI → AgentBridge → Navigation / Localization → RobotController → ONNX policy → MuJoCo</p>
           <p className="mt-3">

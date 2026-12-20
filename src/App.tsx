@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react';
+import { TriangleAlert, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StubAgentBridge } from './agent/AgentBridge';
 import { ROBOTS, SCENES } from './config/catalog';
@@ -60,10 +60,18 @@ export default function App() {
   const [telemetryOpen, setTelemetryOpen] = useState(() => !isSmall());
   const [controlsOpen, setControlsOpen] = useState(() => !isSmall());
   const [info, setInfo] = useState(false);
+  const closeInfo = useCallback(() => setInfo(false), []);
+  const controlsOpenRef = useRef(controlsOpen);
+  useEffect(() => {
+    controlsOpenRef.current = controlsOpen;
+  }, [controlsOpen]);
+  // pausing drops held keys so the robot doesn't lurch on resume
+  useEffect(() => inputRef.current?.setEnabled(!paused), [paused]);
   const [state, setState] = useState<RobotState | null>(null);
   const [telemetry, setTelemetry] = useState<SimTelemetry>({ simFps: 0, renderFps: 0, realtimeFactor: 1, inferenceMs: 0, policyHz: 0 });
   const [regions, setRegions] = useState<RegionsDoc | null>(null);
   const [slowWarning, setSlowWarning] = useState(false);
+  const [slowDismissed, setSlowDismissed] = useState(false);
   const [device, setDevice] = useState<'keyboard' | 'gamepad' | 'touch' | null>(null);
   const [small, setSmall] = useState(isSmall);
   const [labels, setLabels] = useState<{ id: string; label: string; x: number; y: number }[]>([]);
@@ -149,7 +157,7 @@ export default function App() {
         if (cancelled) return;
         regionsRef.current = doc;
         setRegions(doc);
-        rt.renderer.setMapExtent(scene.mapExtent);
+        rt.renderer.setMapExtent(scene.mapExtent, scene.mapFollow ?? false);
         if (doc) rt.renderer.setRegions(doc.regions, Object.fromEntries(doc.floors.map((f) => [f.id, f.z])));
         rt.setCameraMode(camera);
         setLoading(null);
@@ -244,13 +252,19 @@ export default function App() {
   };
 
   useEffect(() => {
-    const onResize = () => setSmall(isSmall());
+    const onResize = () => {
+      const s = isSmall();
+      setSmall(s);
+      // entering small layout with both panels open: keep Controls, close Telemetry
+      if (s) setTelemetryOpen((t) => (controlsOpenRef.current ? false : t));
+    };
     addEventListener('resize', onResize);
     return () => removeEventListener('resize', onResize);
   }, []);
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#0b0e13] font-sans text-slate-100">
+    <>
+    <div id="app-shell" className="fixed inset-0 overflow-hidden bg-[#0b0e13] font-sans text-slate-100">
       <main ref={host} className="absolute inset-0" aria-label={`${robot.name} simulation`} />
 
       {/* region labels in map view */}
@@ -280,10 +294,10 @@ export default function App() {
       />
 
       {/* current region chip (LocalizationService) */}
-      {region && !loading && !sheet && (
-        <div className="pointer-events-none absolute bottom-[14rem] left-1/2 z-10 -translate-x-1/2 sm:bottom-[4.75rem] sm:left-auto sm:right-4 sm:translate-x-0 lg:bottom-5 lg:left-1/2 lg:right-auto lg:-translate-x-1/2">
-          <span className="rounded-full border border-white/10 bg-slate-950/70 px-3 py-1 text-xs text-slate-200 backdrop-blur-md">
-            <span className="text-slate-400">{floor && regions && regions.floors.length > 1 ? `${floor.label} · ` : ''}</span>
+      {region && !loading && !sheet && camera !== 'map' && (
+        <div className="pointer-events-none absolute bottom-[4.25rem] right-3 z-10 sm:bottom-[4.75rem] sm:right-4 lg:bottom-5 lg:left-1/2 lg:right-auto lg:-translate-x-1/2">
+          <span className="rounded-full border border-white/10 bg-slate-950/85 px-3 py-1 text-xs text-slate-200 backdrop-blur-md">
+            <span className="text-slate-300">{floor && regions && regions.floors.length > 1 ? `${floor.label} · ` : ''}</span>
             {region.label}
           </span>
         </div>
@@ -291,8 +305,8 @@ export default function App() {
 
       {/* right column: telemetry */}
       {telemetryOpen && (
-        <div className="pointer-events-none absolute right-3 top-[12.25rem] z-20 max-h-[calc(100dvh-25rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:right-4 sm:top-20 sm:max-h-[calc(100dvh-6rem)]">
-          <Telemetry state={state} telemetry={telemetry} policyLabel={robot.policy.label} regionLabel={region?.label ?? null} />
+        <div className="pointer-events-none absolute right-3 top-[12.25rem] z-20 max-h-[calc(100dvh-25rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:right-4 sm:top-[6.25rem] sm:max-h-[calc(100dvh-7.5rem)]">
+          <Telemetry state={state} telemetry={telemetry} policyLabel={robot.policy.label} regionLabel={region?.label ?? null} compact={small} paused={paused} />
         </div>
       )}
 
@@ -319,17 +333,18 @@ export default function App() {
             />
             <button
               type="button"
+              aria-label="Hide controls"
               onClick={() => setControlsOpen(false)}
-              className="pointer-events-auto absolute -top-2 right-2 rounded-full border border-white/10 bg-slate-900 px-2 text-[10px] text-slate-400 hover:text-white sm:hidden"
+              className="pointer-events-auto absolute -top-3 right-2 grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-slate-900 text-slate-200 hover:text-white sm:hidden"
             >
-              hide
+              <X size={16} />
             </button>
           </div>
         ) : (
           <button
             type="button"
             onClick={openControls}
-            className="pointer-events-auto rounded-full border border-white/10 bg-slate-950/70 px-4 py-2 text-sm text-slate-200 backdrop-blur-md"
+            className="pointer-events-auto rounded-full border border-white/10 bg-slate-950/85 px-4 py-2 text-sm text-slate-200 backdrop-blur-md"
           >
             Controls
           </button>
@@ -341,12 +356,28 @@ export default function App() {
         {!sheet && <AgentPanel />}
       </div>
 
-      {slowWarning && (
-        <div role="status" className="absolute left-1/2 top-32 z-30 -translate-x-1/2">
-          <Panel className="flex items-center gap-2 px-3 py-2 text-xs text-amber-100">
-            <TriangleAlert size={15} className="text-amber-300" />
-            This device can't keep up with real time. The simulation will run in slow motion.
+      {slowWarning && !slowDismissed && (
+        <div role="status" className="pointer-events-none absolute inset-x-3 top-[12.25rem] z-30 flex justify-center sm:inset-x-auto sm:left-1/2 sm:top-32 sm:-translate-x-1/2">
+          <Panel className="pointer-events-auto flex max-w-sm items-center gap-2 py-1.5 pl-3 pr-1.5 text-xs text-amber-100">
+            <TriangleAlert size={15} className="shrink-0 text-amber-300" />
+            This device can't keep up with real time, so the simulation runs in slow motion.
+            <button
+              type="button"
+              aria-label="Dismiss warning"
+              onClick={() => setSlowDismissed(true)}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-amber-200 hover:bg-white/10"
+            >
+              <X size={15} />
+            </button>
           </Panel>
+        </div>
+      )}
+
+      {paused && !loading && (
+        <div role="status" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+          <span className="rounded-full border border-white/15 bg-slate-950/85 px-4 py-1.5 text-sm font-medium text-slate-100">
+            Paused
+          </span>
         </div>
       )}
 
@@ -356,23 +387,24 @@ export default function App() {
             {error ? (
               <>
                 <p className="text-sm font-semibold text-rose-200">Couldn't start the simulation</p>
-                <p className="mt-2 break-words font-mono text-xs text-slate-400">{error}</p>
-                <p className="mt-3 text-xs text-slate-400">It needs WebAssembly and WebGL 2. Try a recent Chrome, Edge, Firefox or Safari.</p>
+                <p className="mt-2 break-words font-mono text-xs text-slate-300">{error}</p>
+                <p className="mt-3 text-xs text-slate-300">It needs WebAssembly and WebGL 2. Try a recent Chrome, Edge, Firefox or Safari.</p>
               </>
             ) : (
               <>
                 <div className="mx-auto mb-4 h-1 w-40 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full w-1/3 rounded-full bg-teal-300 motion-safe:animate-[loadbar_1.2s_ease-in-out_infinite]" />
+                  <div className="h-full w-1/3 rounded-full bg-teal-300 motion-reduce:w-full motion-reduce:opacity-70 motion-safe:animate-[loadbar_1.2s_ease-in-out_infinite]" />
                 </div>
                 <p className="text-sm font-medium text-slate-100">{robot.name}</p>
-                <p className="mt-1 text-xs text-slate-400">{loading}</p>
+                <p className="mt-1 text-xs text-slate-300">{loading}</p>
               </>
             )}
           </Panel>
         </div>
       )}
 
-      <InfoDrawer open={info} onClose={() => setInfo(false)} />
     </div>
+    <InfoDrawer open={info} onClose={closeInfo} />
+    </>
   );
 }

@@ -21,8 +21,10 @@ export interface SceneEntry {
   name: string;
   description: string;
   background: number;
-  /** Half-width (m) of the top-down map view. */
+  /** Half-width (m) of the top-down map view, fitted to the narrower screen side. */
   mapExtent: number;
+  /** Map view follows the robot instead of showing the whole scene (scenes larger than the map). */
+  mapFollow?: boolean;
 }
 
 export const ROBOTS: Record<string, RobotEntry> = {
@@ -57,5 +59,5 @@ export const ROBOTS: Record<string, RobotEntry> = {
 export const SCENES: Record<string, SceneEntry> = {
   flat: { id: 'flat', name: 'Test floor', description: 'Flat ground plane', background: 0x0d1117, mapExtent: 8 },
   house: { id: 'house', name: 'Two-floor house', description: 'Kitchen, living room, office, bedroom, stairs', background: 0x0d1117, mapExtent: 9 },
-  park: { id: 'park', name: 'Park terrain', description: 'Hills, slopes, steps and rubble', background: 0x9fb8cf, mapExtent: 16 },
+  park: { id: 'park', name: 'Park terrain', description: 'Hills, slopes, steps and rubble', background: 0x9fb8cf, mapExtent: 16, mapFollow: true },
 };

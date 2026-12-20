@@ -54,10 +54,10 @@ function Sparkline({ cmd, act }: { cmd: number[]; act: number[] }) {
 function Row({ label, cmd, act, unit }: { label: string; cmd: number; act: number; unit: string }) {
   return (
     <div className="grid grid-cols-[3.5rem_1fr_1fr] items-baseline gap-2 font-mono text-xs tabular-nums">
-      <span className="font-sans text-slate-400">{label}</span>
+      <span className="font-sans text-slate-300">{label}</span>
       <span className="text-amber-300">{cmd.toFixed(2)}</span>
       <span className="text-teal-200">
-        {act.toFixed(2)} <span className="text-slate-500">{unit}</span>
+        {act.toFixed(2)} <span className="text-slate-300">{unit}</span>
       </span>
     </div>
   );
@@ -66,13 +66,14 @@ function Row({ label, cmd, act, unit }: { label: string; cmd: number; act: numbe
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <div className="rounded-lg border border-white/5 bg-white/[0.03] px-2.5 py-1.5">
-      <div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div>
+      <div className="text-[10px] uppercase tracking-wider text-slate-300">{label}</div>
       <div className={cx('font-mono text-sm tabular-nums', warn ? 'text-amber-300' : 'text-slate-100')}>{value}</div>
     </div>
   );
 }
 
-export function Telemetry({ state, telemetry, policyLabel, regionLabel }: Props) {
+/** `compact` (small screens) keeps the cmd/actual table and three key stats so the robot stays visible. */
+export function Telemetry({ state, telemetry, policyLabel, regionLabel, compact = false, paused = false }: Props & { compact?: boolean; paused?: boolean }) {
   const hist = useRef<{ cmd: number[]; act: number[] }>({ cmd: Array(HISTORY).fill(0), act: Array(HISTORY).fill(0) });
   if (state) {
     const h = hist.current;
@@ -89,31 +90,35 @@ export function Telemetry({ state, telemetry, policyLabel, regionLabel }: Props)
     <Panel className="pointer-events-auto w-[min(19rem,calc(100vw-1.5rem))] space-y-3 p-3.5" aria-label="Telemetry" role="region">
       <div className="flex items-center justify-between">
         <SectionLabel>Telemetry</SectionLabel>
-        <span className="flex items-center gap-2 text-[10px] text-slate-400">
+        <span className="flex items-center gap-2 text-[10px] text-slate-300">
           <span className="inline-block h-0.5 w-3 bg-amber-300" /> cmd
           <span className="inline-block h-0.5 w-3 bg-teal-300" /> actual
         </span>
       </div>
-      <Sparkline cmd={hist.current.cmd} act={hist.current.act} />
+      {!compact && <Sparkline cmd={hist.current.cmd} act={hist.current.act} />}
       <div className="space-y-1">
-        <div className="grid grid-cols-[3.5rem_1fr_1fr] gap-2 text-[10px] uppercase tracking-wider text-slate-500">
+        <div className="grid grid-cols-[3.5rem_1fr_1fr] gap-2 text-[10px] uppercase tracking-wider text-slate-300">
           <span />
           <span>cmd</span>
           <span>actual</span>
         </div>
         <Row label="vx" cmd={c.vx} act={v[0]} unit="m/s" />
-        <Row label="vy" cmd={c.vy} act={v[1]} unit="m/s" />
+        {!compact && <Row label="vy" cmd={c.vy} act={v[1]} unit="m/s" />}
         <Row label="yaw" cmd={c.yawRate} act={w[2]} unit="rad/s" />
       </div>
-      <div className="grid grid-cols-2 gap-1.5">
-        <Stat label="Policy" value={`${telemetry.policyHz.toFixed(0)} Hz`} />
+      <div className={cx('grid gap-1.5', compact ? 'grid-cols-3' : 'grid-cols-2')}>
+        <Stat label="Policy" value={paused ? 'paused' : `${telemetry.policyHz.toFixed(0)} Hz`} />
         <Stat label="Inference" value={`${telemetry.inferenceMs.toFixed(2)} ms`} warn={telemetry.inferenceMs > 5} />
-        <Stat label="Physics" value={`${telemetry.simFps.toFixed(0)} Hz`} />
-        <Stat label="Real-time" value={`${(telemetry.realtimeFactor * 100).toFixed(0)}%`} warn={telemetry.realtimeFactor < 0.9} />
-        <Stat label="Render" value={`${telemetry.renderFps.toFixed(0)} fps`} warn={telemetry.renderFps < 30} />
-        <Stat label="Base z" value={`${p[2].toFixed(2)} m`} />
+        {!compact && <Stat label="Physics" value={paused ? '—' : `${telemetry.simFps.toFixed(0)} Hz`} />}
+        <Stat
+          label="Real-time"
+          value={paused ? '—' : `${(telemetry.realtimeFactor * 100).toFixed(0)}%`}
+          warn={!paused && telemetry.realtimeFactor < 0.9}
+        />
+        {!compact && <Stat label="Render" value={`${telemetry.renderFps.toFixed(0)} fps`} warn={telemetry.renderFps < 30} />}
+        {!compact && <Stat label="Base z" value={`${p[2].toFixed(2)} m`} />}
       </div>
-      <div className="space-y-0.5 border-t border-white/5 pt-2 text-[11px] text-slate-400">
+      {!compact && <div className="space-y-0.5 border-t border-white/5 pt-2 text-[11px] text-slate-300">
         <div>
           Region: <span className="text-slate-200">{regionLabel ?? '—'}</span>
         </div>
@@ -123,7 +128,7 @@ export function Telemetry({ state, telemetry, policyLabel, regionLabel }: Props)
         <div className="truncate">
           Policy: <span className="text-slate-200">{policyLabel}</span>
         </div>
-      </div>
+      </div>}
     </Panel>
   );
 }

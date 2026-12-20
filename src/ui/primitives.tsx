@@ -9,7 +9,7 @@ export function Panel({ className, children, ...rest }: { className?: string; ch
   return (
     <div
       className={cx(
-        'rounded-2xl border border-white/10 bg-slate-950/70 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md',
+        'rounded-2xl border border-white/10 bg-slate-950/85 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md',
         className,
       )}
       {...rest}
@@ -56,5 +56,5 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{children}</div>;
+  return <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">{children}</div>;
 }

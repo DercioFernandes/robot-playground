@@ -38,20 +38,33 @@ export class InputManager {
     window.addEventListener('gamepaddisconnected', this.pad);
   }
 
+  /** Keys belong to the focused control (form fields, selects) or to an open modal, not the robot. */
   private isTyping(e: KeyboardEvent) {
     const t = e.target as HTMLElement | null;
-    return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    if (document.querySelector('[aria-modal="true"]')) return true;
+    return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   }
+
+  /** While paused, hold no keys so the robot doesn't lurch on resume. */
+  setEnabled(on: boolean) {
+    this.enabled = on;
+    if (!on) {
+      this.pressed.clear();
+      this.smoothed = { forward: 0, left: 0, turn: 0 };
+    }
+  }
+  private enabled = true;
 
   private down = (e: KeyboardEvent) => {
     if (this.isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (KEYS[e.code]) {
+      if (!this.enabled) return;
       this.pressed.add(e.code);
       this.lastDevice = 'keyboard';
       if (e.code.startsWith('Arrow')) e.preventDefault();
     } else if (e.code === 'KeyR' && !e.repeat) this.onAction?.('reset');
     else if (e.code === 'KeyC' && !e.repeat) this.onAction?.('camera');
-    else if (e.code === 'Space' && !e.repeat && (e.target as HTMLElement)?.tagName !== 'BUTTON') {
+    else if (e.code === 'Space' && !e.repeat && !(e.target as HTMLElement)?.closest?.('button, a, [role="radio"], [role="slider"]')) {
       e.preventDefault();
       this.onAction?.('pause');
     }

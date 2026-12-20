@@ -41,7 +41,7 @@ export function Joystick({ onChange }: { onChange: (forward: number, turn: numbe
       onPointerUp={end}
       onPointerCancel={end}
     >
-      <div className="absolute inset-0 grid place-items-center text-[10px] font-semibold tracking-widest text-slate-500">
+      <div className="absolute inset-0 grid place-items-center text-[10px] font-semibold tracking-widest text-slate-300">
         <span className="absolute top-2">FWD</span>
         <span className="absolute bottom-2">BACK</span>
       </div>

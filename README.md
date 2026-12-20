@@ -52,7 +52,7 @@ URL parameters:
 
 1. Run `npm run build`. It should exit 0.
 2. Run `npm run dev` and open the page. The G1 should stand in the house hallway. Hold W: it walks, and the Telemetry panel shows actual `vx` tracking the commanded value. Policy should read 50 Hz and Real-time about 100%.
-3. Switch to Go2. The park scene loads lazily, and Go2 walks on the lawn.
+3. Switch to Go2. It loads lazily and keeps the current scene when it supports it. Pick "Park terrain" to walk it on uneven ground.
 4. Optionally run the headless Python reference, which uses the same observation pipeline as the browser:
    ```bash
    cd tools/model-prep && uv sync
