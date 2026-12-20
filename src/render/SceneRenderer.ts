@@ -16,7 +16,7 @@ import { baseUrl } from '../sim/mujoco';
 import { buildDecor, type DecorHandle, type DecorItem } from './decor';
 import { isOutdoorMaterial, materialFor, type ScenePalette } from './materials';
 
-export type CameraMode = 'orbit' | 'follow' | 'map';
+export type CameraMode = 'orbit' | 'follow' | 'map' | 'eye';
 
 export interface RenderQuality {
   pixelRatio: number;
@@ -44,6 +44,8 @@ export class SceneRenderer {
   readonly root = new THREE.Group();
   readonly perspective: THREE.PerspectiveCamera;
   readonly ortho: THREE.OrthographicCamera;
+  /** Onboard robot camera ("eye" mode), posed each frame by SimRuntime.setEyePose. */
+  readonly eye = new THREE.PerspectiveCamera(58, 1, 0.03, 300);
   readonly controls: OrbitControls;
   private geoms: { mesh: THREE.Object3D; id: number }[] = [];
   private dynamicGeoms: { mesh: THREE.Object3D; id: number }[] = [];
@@ -178,6 +180,8 @@ export class SceneRenderer {
     if (h / w > 1.3) this.perspective.setViewOffset(w, h, 0, -h * 0.12, w, h);
     else this.perspective.clearViewOffset();
     this.perspective.updateProjectionMatrix();
+    this.eye.aspect = w / h;
+    this.eye.updateProjectionMatrix();
     this.updateOrtho();
   }
 
@@ -548,7 +552,7 @@ export class SceneRenderer {
 
   setCameraMode(mode: CameraMode, focus: THREE.Vector3): void {
     this.mode = mode;
-    this.controls.enabled = mode !== 'map';
+    this.controls.enabled = this.usesOrbitControls;
     if (mode === 'map') {
       this.placeMap(focus);
     } else {
@@ -559,6 +563,23 @@ export class SceneRenderer {
 
   getCameraMode(): CameraMode {
     return this.mode;
+  }
+
+  /** Follow and orbit views are steered by OrbitControls; map and eye are not. */
+  get usesOrbitControls(): boolean {
+    return this.mode === 'follow' || this.mode === 'orbit';
+  }
+
+  /** Pose the onboard camera (three.js world frame). */
+  setEyePose(pos: THREE.Vector3, forward: THREE.Vector3, up: THREE.Vector3, fov: number): void {
+    const cam = this.eye;
+    if (cam.fov !== fov) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    cam.position.copy(pos);
+    cam.up.copy(up);
+    cam.lookAt(pos.add(forward));
   }
 
   setMapExtent(e: number, follow = true): void {
@@ -584,7 +605,7 @@ export class SceneRenderer {
   }
 
   get activeCamera(): THREE.Camera {
-    return this.mode === 'map' ? this.ortho : this.perspective;
+    return this.mode === 'map' ? this.ortho : this.mode === 'eye' ? this.eye : this.perspective;
   }
 
   /** Per-frame: follow the robot, move the shadow frustum, draw. */
@@ -598,7 +619,7 @@ export class SceneRenderer {
     } else if (this.mode === 'map') {
       this.placeMap(focus);
     }
-    if (this.mode !== 'map') this.controls.update();
+    if (this.usesOrbitControls) this.controls.update();
     this.updateOcclusion(focus);
     this.regionLines.visible = this.mode === 'map';
     if (this.regionLines.visible) {
@@ -620,7 +641,7 @@ export class SceneRenderer {
   private updateOcclusion(focus: THREE.Vector3): void {
     if (!this.occluders.length) return;
     const now = new Set<THREE.Mesh>();
-    if (this.mode !== 'map') {
+    if (this.usesOrbitControls) {
       const cam = this.perspective.position;
       // Rays to the robot (feet, middle, head) and to the floor around it, so any wall
       // hiding the robot or its immediate surroundings fades out.

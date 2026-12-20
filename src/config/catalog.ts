@@ -14,6 +14,18 @@ export interface RobotEntry {
   maxSpeed: { vx: number; vy: number; wz: number };
   scenes: string[];
   defaultScene: string;
+  /** Onboard camera for the "Robot eye" view, mounted on a body (frame: x forward, z up). */
+  eye: EyeMount;
+}
+
+export interface EyeMount {
+  body: string;
+  /** Offset from the body origin in the body frame (m). */
+  pos: [number, number, number];
+  /** Downward tilt (rad). */
+  pitch: number;
+  /** Vertical field of view (deg). */
+  fov: number;
 }
 
 export interface SceneEntry {
@@ -40,6 +52,9 @@ export const ROBOTS: Record<string, RobotEntry> = {
     maxSpeed: { vx: 1.0, vy: 0.5, wz: 1.0 },
     scenes: ['house', 'flat'],
     defaultScene: 'house',
+    // Head depth camera. Unitree's URDF puts the D435 at ~(0.058, 0.018, 0.430) on
+    // torso_link, tilted ~48 deg down; tilted less here so the view shows the room.
+    eye: { body: 'torso_link', pos: [0.1, 0.0, 0.43], pitch: 0.3, fov: 58 },
   },
   go2: {
     id: 'go2',
@@ -53,6 +68,8 @@ export const ROBOTS: Record<string, RobotEntry> = {
     maxSpeed: { vx: 1.2, vy: 0.6, wz: 1.0 },
     scenes: ['park', 'house', 'flat'],
     defaultScene: 'park',
+    // Front camera in the head, ~(0.327, 0, 0.043) on base_link.
+    eye: { body: 'base_link', pos: [0.34, 0.0, 0.045], pitch: 0.08, fov: 62 },
   },
 };
 

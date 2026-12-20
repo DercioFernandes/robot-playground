@@ -103,7 +103,8 @@ export default function App() {
         setPaused(rt.isPaused);
       } else if (a === 'camera') {
         setCamera((c) => {
-          const next: CameraMode = c === 'follow' ? 'orbit' : c === 'orbit' ? 'map' : 'follow';
+          const order: CameraMode[] = ['follow', 'orbit', 'map', 'eye'];
+          const next = order[(order.indexOf(c) + 1) % order.length];
           rt.setCameraMode(next);
           return next;
         });
@@ -149,6 +150,7 @@ export default function App() {
         policy: { onnx: baseUrl(robot.policy.onnx), config: baseUrl(robot.policy.config) },
         palette: { accent: 0x5eead4 },
         background: scene.background,
+        eye: robot.eye,
         onProgress: (m) => !cancelled && setLoading(m),
       }),
       loadRegions(sceneId).catch(() => null),

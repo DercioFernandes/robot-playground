@@ -43,7 +43,7 @@ URL parameters:
 | A / D or ← / → | turn |
 | Q / E | side-step |
 | R | reset |
-| C | cycle camera (follow, orbit, map) |
+| C | cycle camera (follow, orbit, map, robot eye) |
 | Space | pause |
 | Mouse drag on the robot | push it (spring force) |
 | Gamepad | left stick moves, right stick turns, Y resets, X changes camera |

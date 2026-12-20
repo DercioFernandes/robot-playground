@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { SceneRenderer, mjToThree, threeToMj, type CameraMode, type RenderQuality } from '../render/SceneRenderer';
 import type { ScenePalette } from '../render/materials';
+import type { EyeMount } from '../config/catalog';
 import { getMujoco, loadSceneModel, type MjData, type MjModel, type Mujoco, type SceneManifest } from './mujoco';
 import { MujocoRobotController } from './RobotController';
 import type { RobotId, SimTelemetry } from './types';
@@ -17,6 +18,8 @@ export interface LoadOptions {
   policy: { onnx: string; config: string };
   palette: ScenePalette;
   background: number;
+  /** Onboard camera mount for the "eye" camera mode. */
+  eye?: EyeMount;
   onProgress?: (msg: string) => void;
 }
 
@@ -45,6 +48,7 @@ export class SimRuntime {
   private perturb: Perturb | null = null;
   private fallenSince = -1;
   private loadToken = 0;
+  private eye: { body: number; mount: EyeMount } | null = null;
   /** Seconds the robot may lie fallen before auto-reset. 0 disables. */
   autoResetAfter = 2.5;
   private stats = { frames: 0, steps: 0, controls: 0, simTime: 0, inference: 0, t0: performance.now() };
@@ -103,6 +107,9 @@ export class SimRuntime {
     this.decimation = Math.max(1, Math.round(ctl.getPolicyConfig()!.control_dt / this.model.opt.timestep));
     opts.onProgress?.('Building scene');
     this.renderer.build(mj, this.model, ctl.rootBodyId, opts.palette, opts.background);
+    const eyeBody = opts.eye ? mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.eye.body) : -1;
+    this.eye = opts.eye && eyeBody >= 0 ? { body: eyeBody, mount: opts.eye } : null;
+    if (opts.eye && eyeBody < 0) console.warn(`eye camera body "${opts.eye.body}" not found`);
     this.renderer.sync(this.data, true);
     this.renderer.setCutawayRule(loaded.scene.cutaway ?? null);
     if (loaded.scene.props?.length) {
@@ -134,7 +141,8 @@ export class SimRuntime {
 
   setCameraMode(mode: CameraMode): void {
     this.renderer.setCameraMode(mode, this.focusPoint());
-    if (mode !== 'map' && this.controller) this.frameRobot(this.controller.getBasePose().yaw);
+    if ((mode === 'follow' || mode === 'orbit') && this.controller) this.frameRobot(this.controller.getBasePose().yaw);
+    if (mode === 'eye') this.updateEye();
     this.emit();
   }
 
@@ -211,12 +219,40 @@ export class SimRuntime {
       this.autoReset(wallDt);
     }
     this.renderer.sync(data);
+    const eyeView = this.renderer.getCameraMode() === 'eye';
+    if (eyeView) this.updateEye();
     const cut = this.scene?.cutaway;
-    if (cut) this.renderer.setCutawayHidden(controller.getBasePose().position[2] < cut.showAboveZ);
+    // The onboard camera sees the real ceiling, so no cut-away in the eye view.
+    if (cut) this.renderer.setCutawayHidden(!eyeView && controller.getBasePose().position[2] < cut.showAboveZ);
     const drag = this.perturb ? this.dragVisual() : null;
     this.renderer.render(this.focusPoint(), drag);
     this.stats.frames++;
     this.updateTelemetry(now);
+  }
+
+  /** Place the onboard camera from the mount body's current pose. */
+  private updateEye(): void {
+    if (!this.eye || !this.data) return;
+    const { body, mount } = this.eye;
+    const pos = this.bodyToWorld(body, mount.pos);
+    const c = Math.cos(mount.pitch), s = Math.sin(mount.pitch);
+    const fwd = this.bodyDirToWorld(body, [c, 0, -s]);
+    const up = this.bodyDirToWorld(body, [s, 0, c]);
+    this.renderer.setEyePose(mjToThree(...pos), mjToThree(...fwd), mjToThree(...up), mount.fov);
+  }
+
+  private bodyDirToWorld(body: number, d: [number, number, number]): [number, number, number] {
+    const xmat = this.data!.xmat as Float64Array;
+    const r = body * 9;
+    return [
+      xmat[r] * d[0] + xmat[r + 1] * d[1] + xmat[r + 2] * d[2],
+      xmat[r + 3] * d[0] + xmat[r + 4] * d[1] + xmat[r + 5] * d[2],
+      xmat[r + 6] * d[0] + xmat[r + 7] * d[1] + xmat[r + 8] * d[2],
+    ];
+  }
+
+  get hasEye(): boolean {
+    return !!this.eye;
   }
 
   private autoReset(wallDt: number) {
@@ -284,7 +320,7 @@ export class SimRuntime {
       dragging = false;
       this.perturb = null;
       if (this.data) (this.data.xfrc_applied as Float64Array).fill(0);
-      this.renderer.controls.enabled = this.renderer.getCameraMode() !== 'map';
+      this.renderer.controls.enabled = this.renderer.usesOrbitControls;
       if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
       this.emit();
     };
