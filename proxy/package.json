@@ -1,0 +1,18 @@
+{
+  "name": "robot-playground-agent-proxy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "wrangler": "4.172.1"
+  }
+}

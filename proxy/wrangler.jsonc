@@ -1,0 +1,31 @@
+{
+  // Agent proxy for robot-playground. Holds the Anthropic API key as a secret.
+  // Secrets are NOT in this file: run `npx wrangler secret put ANTHROPIC_API_KEY`.
+  // Local dev reads secrets from proxy/.dev.vars (gitignored).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "robot-playground-agent-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  "vars": {
+    // Your GitHub Pages origin goes here (scheme + host, no path), plus local dev.
+    "ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173",
+    // Default per the project's Claude API guidance. claude-haiku-5-5 is ~40x cheaper.
+    "MODEL": "claude-opus-5-5",
+    "MAX_TOKENS": "1024",
+    // Soft daily cap, only enforced if the BUDGET KV binding below is enabled.
+    "DAILY_BUDGET_USD": "0.50"
+  },
+
+  // Per-IP limit: 10 requests per 60 s per Cloudflare location.
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "4201", "simple": { "limit": 10, "period": 60 } }
+  ]
+
+  // Optional daily budget counter. Create it with
+  //   npx wrangler kv namespace create BUDGET
+  // then uncomment and paste the id it prints (the id is not a secret):
+  // ,"kv_namespaces": [ { "binding": "BUDGET", "id": "<id>" } ]
+}

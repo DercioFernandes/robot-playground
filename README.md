@@ -68,6 +68,10 @@ One-time setup: in the repo, go to Settings → Pages → Source and choose **Gi
 
 The site is about 35 MB on disk. A first visit downloads roughly 10–15 MB gzipped: the ORT and MuJoCo wasm files plus one robot and one scene. The second robot and scene load only when selected.
 
+## Agent proxy (Claude API, capped at $10/month)
+
+The agent brain is not built yet, but the plumbing is in place: `proxy/` is a Cloudflare Worker that holds the Anthropic API key as a secret and enforces a model allowlist, token cap, rate limit and optional daily budget. The hard cap is a dedicated Claude Console workspace with a $10 monthly spend limit. The browser side is `src/agent/transport.ts`, which reads the public `VITE_AGENT_PROXY_URL`. Setup steps: [docs/AGENT_PROXY.md](docs/AGENT_PROXY.md). Never put the key in the site or the repo.
+
 ## Swap in your own policy (e.g. SuperMimic)
 
 The browser reproduces mjlab's observation and action pipeline. A policy trained in mjlab on these robot models drops in without code changes, as long as its observation terms are ones the browser already implements.
