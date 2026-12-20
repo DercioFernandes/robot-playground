@@ -1,32 +1,250 @@
-# React + TypeScript + Vite
+# Physical AI Playground
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A Unitree **G1** humanoid and **Go2** quadruped walking under trained RL policies, entirely in the browser.
 
-Currently, two official plugins are available:
+- **Physics:** MuJoCo 4.2, compiled to WebAssembly, at 200 Hz.
+- **Policies:** ONNX models run at 50 Hz in ONNX Runtime Web.
+- **Rendering:** three.js.
+- **Hosting:** a static site (GitHub Pages) with no backend.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+You drive the robot with the keyboard, a gamepad or a touch joystick, and you can push it with the mouse. Two scenes are included: a two-floor house and a park with uneven terrain.
 
-## React Compiler
+This is phase 1: simulation, robots, scenes and UI. The navigation, localization and LLM-agent layers have interfaces and stubs only. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run it
 
-## Expanding the Oxlint configuration
+Requires Node 22+.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Type-check, then build into `dist/` |
+| `npm run preview` | Serve `dist/` locally |
+| `BASE_PATH=/repo-name/ npm run build` | Build for a GitHub Pages project subpath |
+
+In Git Bash on Windows, prefix the subpath build with `MSYS_NO_PATHCONV=1`. Otherwise Git Bash rewrites `/repo-name/` into a Windows path.
+
+URL parameters:
+- `?robot=g1|go2&scene=house|park|flat` picks the robot and scene. The URL updates when you switch.
+- `&touch` forces the on-screen joystick on a desktop browser.
+
+`window.playground` exposes `{ runtime, localization, navigation, agent, regions }` for debugging from the console.
+
+### Controls
+
+| Input | Action |
+|---|---|
+| W / S or ↑ / ↓ | forward / back |
+| A / D or ← / → | turn |
+| Q / E | side-step |
+| R | reset |
+| C | cycle camera (follow, orbit, map) |
+| Space | pause |
+| Mouse drag on the robot | push it (spring force) |
+| Gamepad | left stick moves, right stick turns, Y resets, X changes camera |
+
+### Verify it works
+
+1. Run `npm run build`. It should exit 0.
+2. Run `npm run dev` and open the page. The G1 should stand in the house hallway. Hold W: it walks, and the Telemetry panel shows actual `vx` tracking the commanded value. Policy should read 50 Hz and Real-time about 100%.
+3. Switch to Go2. The park scene loads lazily, and Go2 walks on the lawn.
+4. Optionally run the headless Python reference, which uses the same observation pipeline as the browser:
+   ```bash
+   cd tools/model-prep && uv sync
+   uv run python verify_policy.py --robot g1 --policy ../../public/sim/policies/g1/mjlab_velocity_flat --scene flat
+   ```
+   It exits 0 if the robot did not fall and tracked the forward command.
+
+## Deploy to GitHub Pages
+
+`.github/workflows/deploy.yml` runs on every push to `main` or `master`. It builds with `BASE_PATH=/<repo>/` and publishes `dist/` through `actions/deploy-pages`.
+
+One-time setup: in the repo, go to Settings → Pages → Source and choose **GitHub Actions**.
+
+The site is about 35 MB on disk. A first visit downloads roughly 10–15 MB gzipped: the ORT and MuJoCo wasm files plus one robot and one scene. The second robot and scene load only when selected.
+
+## Swap in your own policy (e.g. SuperMimic)
+
+The browser reproduces mjlab's observation and action pipeline. A policy trained in mjlab on these robot models drops in without code changes, as long as its observation terms are ones the browser already implements.
+
+### 1. Export ONNX from mjlab
+
+mjlab's exporter (`mjlab.rl.exporter_utils.attach_metadata_to_onnx`) writes the policy contract into the ONNX `metadata_props`: joint names, default pose, action scale, observation names, scales, history and clip. ONNX Runtime Web can't read metadata, so step 2 copies it into a JSON sidecar.
+
+### 2. Generate the sidecar
+
+```bash
+cd tools/model-prep && uv sync
+uv run python policy_config.py path/to/policy.onnx --robot g1 \
+  --out ../../public/sim/policies/g1/my_policy \
+  --command-ranges '{"vx":[-1,1.5],"vy":[-0.5,0.5],"wz":[-1,1]}'
+```
+
+This writes `my_policy.onnx` (external weights merged into one file) and `my_policy.json`.
+
+### 3. Point the site at it
+
+Edit `src/config/catalog.ts`:
+
+```ts
+policy: { onnx: 'sim/policies/g1/my_policy.onnx', config: 'sim/policies/g1/my_policy.json', label: 'SuperMimic' },
+```
+
+Or load it at runtime without a rebuild. The policy must use the same `control_dt`, because decimation is fixed at scene load:
+
+```js
+await playground.runtime.controller.loadPolicy('sim/policies/g1/my_policy.onnx', 'sim/policies/g1/my_policy.json')
+```
+
+### Policy JSON (`robot-playground/policy@1`)
+
+| Field | Meaning |
+|---|---|
+| `onnx`, `input_name`, `output_name` | Model file and tensor names (input `[1, obs_dim]` float32, output `[1, action_dim]`) |
+| `obs_dim`, `action_dim` | Checked at load; a mismatch is an error, not a silent misbehaviour |
+| `control_dt` | Policy period (0.02 s = 50 Hz). Physics runs at 0.005 s, so decimation is 4. |
+| `joint_names` | **Policy joint order.** Actions and joint observations use this order. It is mapped to MJCF joints by name, so it doesn't need to match the MJCF order. |
+| `default_joint_pos` | Per joint; used by `joint_pos_rel` and the action offset |
+| `action_scale` | Per joint (or a scalar). PD target = `default_joint_pos + action_scale * action` |
+| `stiffness`, `damping` | Optional per-joint kp/kd. When present, they overwrite the actuator gains. When null, the gains baked into `robot.xml` (from mjlab's constants) are used. |
+| `observations[]` | Ordered terms `{name, scale, clip, history}`. Each term is computed, scaled, clipped, then stacked oldest → newest when `history > 0`. |
+| `command.name`, `command.ranges` | Command term name and the UI's speed limits |
+
+### Observation terms implemented
+
+These are in `src/sim/observations.ts`. Aliases are in parentheses.
+
+| Term | Value |
+|---|---|
+| `base_lin_vel` | `imu_lin_vel` sensor (base frame) |
+| `base_ang_vel` | `imu_ang_vel` sensor (base frame) |
+| `projected_gravity` | `R(q)^T · [0, 0, -1]` |
+| `joint_pos` (`joint_pos_rel`) | `q - default_joint_pos`, policy order |
+| `joint_vel` (`joint_vel_rel`) | `qd`, policy order |
+| `actions` (`last_action`) | Previous raw policy output |
+| `command` (`velocity_commands`, `generated_commands`, `twist`) | `[vx, vy, yaw_rate]` |
+
+For a policy with a new term, such as a motion-reference phase or target keypoints for SuperMimic, register it before loading:
+
+```ts
+import { registerObservationTerm } from './sim/observations';
+registerObservationTerm('motion_phase', (ctx) => [Math.sin(phase), Math.cos(phase)]);
+```
+
+`ctx` gives you `model`, `data`, the policy config, joint addresses, `lastAction`, `command` and sensor addresses. Mirror the same term in `tools/model-prep/verify_policy.py`, then check the policy there before debugging it in the browser.
+
+### Checklist when a policy falls over
+
+- **Joint order:** `joint_names` must match the order the network was trained with.
+- **Gains and armature:** the robot model comes from mjlab's asset zoo (G1) and from `unitree_rl_mjlab` (Go2). If you trained on a different MJCF, rebuild it with `tools/model-prep/robots.py`.
+- **Sim settings:** timestep 0.005, `implicitfast`, pyramidal cone, 10 iterations and 20 line-search iterations, matching mjlab. These are set in each scene's `<option>` tag. Decimation is `control_dt / timestep`, computed when the scene loads.
+- **Run the Python reference** (`verify_policy.py`). If the policy walks there but not in the browser, the browser code has a bug. If it falls in both, the problem is the policy or its config.
+
+## Add a scene
+
+Each scene lives in `public/sim/scenes/<id>/`:
+
+```
+scene.xml      MJCF world; must contain <include file="robot.xml"/>
+scene.json     manifest (below)
+regions.json   named places for navigation (optional but recommended)
+props/         decorative glTF files (optional)
+```
+
+The included scenes are generated by `tools/model-prep/scenes.py`, which is a good template. It shows the conventions used:
+
+- Collision uses plain boxes, planes and a heightfield.
+- Furniture glTFs are visual only, each with an invisible box collider. Colliders go in geom group 1 with an alpha-0 material.
+- Geoms named `*_wall` / `*_rail` fade out when they block the camera.
+- Geoms prefixed `f2_` (the cutaway prefix) hide while the robot is downstairs.
+- Material names drive the renderer's look: `wood*`, `tile*`, `carpet*`, `concrete*`, `stone*`, `wall*`, `grass*`, `glass*`, `metal*`, `glow*`.
+
+`scene.json`:
 
 ```json
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  "id": "park",
+  "mjcf": "scene.xml",
+  "assets": [],
+  "regions": "regions.json",
+  "spawn": { "go2": { "pos": [0, 0, 0], "yaw": 0 }, "g1": { "pos": [0, 0, 0], "yaw": 0 } },
+  "camera": { "distance": 3.4, "height": 1.6 },
+  "cutaway": { "prefix": "f2_", "floor": "f2", "showAboveZ": 2.5 },
+  "props": [{ "url": "props/chair.gltf", "pos": [1, 2, 0], "yaw": 1.57, "scale": 0.75, "floor": "ground" }]
 }
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+- `assets`: extra files (meshes, textures) that `scene.xml` references; they are loaded into MuJoCo's virtual file system.
+- `spawn.z`: ignored. The robot is placed on the ground found by a downward ray.
+- `cutaway`: only for multi-floor scenes.
+
+Then register the scene in `src/config/catalog.ts` (`SCENES`, and in each robot's `scenes` list).
+
+### Regions and waypoints (`regions.json`)
+
+```json
+{
+  "format": "robot-playground/regions@1",
+  "scene": "house", "frame": "world", "units": "meters",
+  "floors": [{ "id": "ground", "label": "Ground floor", "z": 0 }, { "id": "f2", "label": "Upper floor", "z": 3.0 }],
+  "regions": [{
+    "id": "kitchen", "label": "Kitchen", "floor": "ground",
+    "polygon": [[x, y], ...],
+    "waypoint": { "x": 3.2, "y": -2.0, "z": 0, "yaw": 1.57 },
+    "tags": ["room"]
+  }],
+  "connections": [{ "from": "corridor", "to": "kitchen", "type": "door", "point": [2.0, -0.75], "traversable": true }]
+}
+```
+
+- `polygon`: a 2D outline in world x/y. `LocalizationService.getCurrentRegion()` uses point-in-polygon, restricted to the current floor.
+- `waypoint`: where `go_to(region)` should end up.
+- `connections`: a graph a planner can search. `traversable: false` marks edges the current policy can't handle, such as the stairs. Connection `type` values are `door`, `open` and `stairs`.
+
+Region outlines and labels show in the map camera (press C twice).
+
+## Rebuild the robot models
+
+The robot models are already committed in `public/sim/robots/`. Rebuild them only to change robot models or gains.
+
+```bash
+cd tools/model-prep && uv sync
+git clone https://github.com/mujocolab/mjlab.git              src/mjlab              # used: 447b0ed
+git clone https://github.com/unitreerobotics/unitree_rl_mjlab.git src/unitree_rl_mjlab   # used: 9a8e131
+uv run python robots.py --src src --out ../../public/sim/robots
+```
+
+`robots.py` does the following:
+- copies mjlab's actuator gains and armature, and its collision rules;
+- adds the IMU sensors and a home keyframe;
+- simplifies the meshes (G1: 393k → 138k triangles);
+- writes `robot.xml` plus the STL files.
+
+`scenes.py` regenerates the house and park scenes. It needs [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) for the house props:
+
+```bash
+uv run python scenes.py --kaykit <path>/addons/kaykit_furniture_bits/Assets/gltf
+```
+
+`go2_policy_config.py` writes the Go2 policy JSON by hand. That checkpoint has no mjlab metadata, so the values come from its `deploy.yaml`.
+
+## Project layout
+
+```
+src/sim/       MuJoCo loading, RobotController, observation builder, ONNX policy, SimRuntime (frame loop)
+src/render/    three.js scene built from the compiled MjModel, cameras, materials
+src/nav/       regions, LocalizationService (ground truth), NavigationService (stub)
+src/agent/     AgentBridge tool schema + stub
+src/input/     keyboard, gamepad, joystick
+src/ui/        React UI
+public/sim/    robots, policies, scenes (static assets)
+tools/model-prep/  Python (uv) scripts that generate everything in public/sim/
+docs/ARCHITECTURE.md   layers and interfaces
+ATTRIBUTION.md         third-party assets and licenses
+NOTES.md               decisions, known issues, next steps
+```

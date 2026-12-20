@@ -1,0 +1,87 @@
+# NOTES: decisions, status, next steps
+
+## Goal
+
+Portfolio demo for a Physical AI engineer: Unitree G1 and Go2 walking under RL policies, fully client-side and hosted on GitHub Pages.
+
+Phase 1 is sim, robots, scenes and UI. Navigation, localization and the LLM agent get interfaces only.
+
+- **Audience:** recruiters and robotics engineers. It should feel like a real tool, not a toy.
+- **Visual direction:** dark glass panels (slate-950 at 70% with blur), a teal accent (#5eead4) and amber for commanded values. Mono numerals in telemetry. Warm, lit 3D scenes contrast with the cool UI.
+
+## Stack and why
+
+- **Vite + React 19 + TypeScript + Tailwind 4.** It's an interactive SPA, which is the workspace default.
+- **`@mujoco/mujoco` 4.2.0**, the official WASM bindings, single-threaded. Full `mjModel`/`mjData` access. It's single-threaded so GitHub Pages needs no COOP/COEP headers.
+- **`onnxruntime-web` 1.31.1**, wasm backend, `numThreads=1` for the same header reason. Inference takes about 0.2 ms, so WebGPU isn't worth it for these MLPs.
+- **three 0.187** for rendering. Geometry is built from the compiled MjModel.
+- **Python tooling (uv) in `tools/model-prep`** generates everything in `public/sim/`. It is the only build-time Python. The site itself builds with Node alone.
+
+### mjswan: evaluated, rejected
+
+mjswan v0.14.0 is Apache-2.0. Its public `createEngine` API exposes no qpos, qvel or body poses, no state writes (needed for teleport and reset-at-pose) and no inference timing. It also needs Python, mjlab and torch tracing at build time, Node ≥ 24.19, and a forked MuJoCo.
+
+The pieces it would have saved take about 150 lines here (`observations.ts`), checked against a Python reference.
+
+## Key decisions
+
+- **mjlab conventions are mirrored exactly:**
+  - sim: 5 ms timestep, decimation 4, implicitfast, pyramidal cone, 10 iterations, 20 line-search iterations;
+  - actuators: position-style, kp/kd from armature (G1) or the Go2 constants;
+  - action: `default + scale·a`;
+  - observations: the same term names, plus scale, clip and history.
+
+  That's what lets SuperMimic checkpoints drop in.
+- **The policy JSON sidecar comes from ONNX metadata,** because ORT-web can't read `metadata_props`.
+- **Placeholder policies:**
+  - G1: the mjlab flat velocity policy from the mjswan HF repo (Apache-2.0).
+  - Go2: diasAiMaster/unitree-go2-velocity-flat (BSD-3 per its model card).
+  - A Go1 fallback wasn't needed.
+- **Scenes are procedural (`scenes.py`).** Simple box, plane and heightfield collisions. KayKit CC0 furniture is visual only, with invisible box colliders.
+- **House interior floors are visual-only thin slabs.** The ground plane does the colliding, which avoids z-fighting and robot snags.
+- **Heightfield fix:** MuJoCo normalizes `elevation` to [0,1] and reads row 0 as +y. The generator pre-normalizes, sets size[2] = true max, and flips the rows. The renderer reads the internal `hfield_data`, where row 0 = −y.
+- **Cutaway:** `f2_*` geoms hide while the robot is downstairs.
+- **Occluder fade:** `*_wall` / `*_rail` geoms fade when they block the camera.
+- **Mobile:**
+  - lower initial quality, plus a watchdog that degrades and then warns;
+  - one panel at a time under 768 px;
+  - the Controls sheet replaces the joystick while it's open.
+- **`?touch` URL flag** forces the joystick, for testing on desktop.
+
+## Verified (this session)
+
+- **Headless Python** (MuJoCo 4.2.0), using `verify_policy.py`:
+  - G1 flat: 16 s, no fall, vx 0.63 at a command of 0.69.
+  - Go2 flat: 0.81 at a command of 0.69.
+  - Go2 park: lawn, 10° ramp, hill, mound and rubble all pass. The 3.5 cm steps fail.
+- **Browser** (Playwright, Chromium):
+  - G1 walks at 0.94 m/s with a command of 1.0.
+  - Go2 walks at 1.41 m/s with a command of 1.2.
+  - Physics 200 Hz, policy 50 Hz, real-time factor 1.00, inference about 0.12–0.28 ms.
+  - The house corridor walk and teleport upstairs work.
+  - A drag push of 0.67 m is recovered.
+  - The touch joystick drives the Go2.
+  - The production build under `/robot-playground/` loads with no console errors, and the lazy switch to the other robot takes about 3.4 s.
+- **Screenshots** at 375, 768 and 1440 are in `websites/.shots/`.
+
+## Known issues / limits
+
+- **Stairs can't be climbed.** Both placeholder policies are flat-terrain blind policies.
+  - The house stairs are marked `traversable: false`, and "Teleport to floor" (labelled temporary) stands in for them.
+  - The park steps (3.5 cm rise) stop the Go2. The rubble is reduced to 1–2.4 cm slabs, which it handles.
+  - Fix: a rough-terrain policy with a height-scan observation term.
+- **The G1 rough policy isn't used:** it needs a height scan, which needs a ray-cast observation term.
+- **The Go2 policy license** is stated on the HF model card only; the repo has no LICENSE file. Swap it for your own checkpoint before any commercial use.
+- **First load** is about 10–15 MB gzipped: ORT wasm 3.9 MB, MuJoCo wasm 1.8 MB, JS 310 KB, plus robot meshes (G1 6.7 MB raw) and the scene. Meshes are STL and could become Draco/meshopt glTF for the visuals.
+- **Vite warns "module externalized for browser compatibility"** from mujoco.js's Node branch. This is harmless.
+- **On a slow device the sim runs in slow motion** (real-time factor < 1) rather than skipping policy steps, which keeps the policy stable. The UI warns when this happens.
+- **Git Bash rewrites `/robot-playground/`** in `BASE_PATH`. Use `MSYS_NO_PATHCONV=1` locally. CI is unaffected.
+
+## Next steps
+
+1. **NavigationService:** A* over `regions.json` connections, then pure pursuit to `setVelocityCommand`. Wire up the `go_to` and `stop` tools.
+2. **Stair-capable locomotion:** add a `height_scan` observation term using `mj_ray` on a grid, and train or borrow a rough-terrain G1/Go2 policy. Then set the stair connections to traversable.
+3. **AgentBridge:** an LLM with tool use, a key kept in the browser, and a chat panel using `AGENT_TOOLS`.
+4. **Drop in SuperMimic:** run `policy_config.py`, register any new observation terms, and add a `set_style` switch.
+5. **GEAR-SONIC style mode** (G1): encoder + decoder ONNX (about 90 MB, opt-in) driven by precomputed motion clips. See ARCHITECTURE.md.
+6. **Visual polish:** Gaussian splat "HD" house (Spark), and meshopt-compressed robot visuals.

@@ -1,0 +1,199 @@
+# Architecture
+
+Everything runs in one browser tab. There is no server, so every layer below is TypeScript in `src/`.
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ UI (React)            src/ui, src/App.tsx, src/input         │
+│  keyboard · gamepad · joystick · telemetry · agent chat      │
+└───────────────┬──────────────────────────────┬───────────────┘
+                │ chat (phase 2)               │ manual drive
+┌───────────────▼──────────────┐               │
+│ AgentBridge                  │ src/agent     │
+│  LLM tool calls → services   │ (stub)        │
+└───────────────┬──────────────┘               │
+┌───────────────▼──────────────┐ ┌─────────────▼──────────────┐
+│ NavigationService  (stub)    │ │ LocalizationService        │
+│  goToRegion · followPath     │ │  getPose · getCurrentRegion│
+│  stop · getStatus            │ │  (ground truth for now)    │
+└───────────────┬──────────────┘ └─────────────┬──────────────┘
+                │ setVelocityCommand            │ getBasePose
+┌───────────────▼───────────────────────────────▼──────────────┐
+│ RobotController            src/sim/RobotController.ts        │
+│  setVelocityCommand · reset · getBasePose · getState         │
+│  loadPolicy(onnxUrl, config)                                 │
+└───────────────┬──────────────────────────────────────────────┘
+                │ obs (ObservationBuilder) → action → PD targets
+┌───────────────▼──────────────┐
+│ Policy (ONNX Runtime Web)    │ src/sim/policy.ts, observations.ts
+│  50 Hz, wasm, single thread  │
+└───────────────┬──────────────┘
+┌───────────────▼──────────────┐       ┌───────────────────────┐
+│ MuJoCo 4.2 (WASM)            │──────▶│ SceneRenderer (three) │
+│  200 Hz, SimRuntime loop     │ poses │ src/render            │
+└──────────────────────────────┘       └───────────────────────┘
+```
+
+**Rule:** each layer talks only to the layer below it, through the interface named in the box. The agent never sets joint targets, and navigation never touches MuJoCo. A planner that drives `setVelocityCommand` works for both robots and any future policy.
+
+## Frame loop (`src/sim/SimRuntime.ts`)
+
+Each `requestAnimationFrame`:
+
+1. Add the elapsed wall time to a physics budget, capped at 50 ms so a background tab doesn't cause a catch-up spiral.
+2. While the budget allows, run `mj_step`. Every `decimation` steps (control_dt / timestep = 4), run `controller.controlStep()`:
+   - build the observation;
+   - run ONNX;
+   - write `ctrl = default + scale·action`.
+   Inference is awaited, but ORT wasm runs synchronously, so this takes about 0.2 ms.
+3. Apply the mouse spring force through `xfrc_applied`.
+4. Copy body poses into the three.js scene, update the camera, the cutaway and the occluder fade, then render.
+5. Every 0.5 s, publish telemetry: sim Hz, policy Hz, inference ms, real-time factor.
+
+A watchdog in the UI lowers render quality twice (pixel ratio, shadows) if the real-time factor stays below 0.85, or rendering stays below 24 fps. If that isn't enough, it shows the "slow motion" warning.
+
+## Interfaces
+
+### RobotController (`src/sim/RobotController.ts`)
+
+```ts
+interface RobotController {
+  readonly robotId: RobotId;
+  setVelocityCommand(vx: number, vy: number, yawRate: number): void; // base frame, m/s and rad/s
+  getVelocityCommand(): VelocityCommand;
+  reset(pose?: { position?: [number, number, number]; yaw?: number }): void;
+  getBasePose(): BasePose;   // position, quaternion (w,x,y,z), yaw
+  getState(): RobotState;    // pose, base-frame lin/ang velocity, command, joint names/q/qd, fallen, simTime
+  loadPolicy(onnxUrl: string, config: PolicyConfig | string): Promise<void>;
+  getPolicyConfig(): PolicyConfig | null;
+  getCommandRanges(): { vx: [number, number]; vy: [number, number]; wz: [number, number] };
+}
+```
+
+Commands are clamped to the policy's trained ranges.
+
+### LocalizationService (`src/nav/LocalizationService.ts`)
+
+```ts
+interface LocalizationService {
+  getPose(): LocalizationEstimate;      // { pose, positionStdDev, source: 'ground_truth' | 'estimator', timestamp }
+  getCurrentRegion(): Region | null;    // point-in-polygon on the current floor
+  getCurrentFloor(): Floor | null;
+}
+```
+
+`GroundTruthLocalization` reads the MuJoCo pose. A future estimator can replace it behind the same interface, for example one that adds noise and drift, or visual odometry from a rendered camera.
+
+### NavigationService (`src/nav/NavigationService.ts`)
+
+```ts
+type NavState = 'idle' | 'planning' | 'following' | 'arrived' | 'failed' | 'unavailable';
+interface NavigationService {
+  goToRegion(regionId: string): Promise<NavStatus>;
+  followPath(points: [number, number][]): Promise<NavStatus>;
+  stop(): void;
+  getStatus(): NavStatus;
+  onStatus(listener: (s: NavStatus) => void): () => void;
+}
+```
+
+`StubNavigationService` answers `unavailable`. A real implementation would work like this:
+
+1. Plan over `regions.json`: A* on the `connections` graph between regions, then a grid or visibility path inside each region.
+2. Track the path with a pure-pursuit controller that outputs `setVelocityCommand`.
+3. Refuse edges marked `traversable: false` until a stair-capable policy exists.
+
+### AgentBridge (`src/agent/AgentBridge.ts`)
+
+```ts
+interface AgentBridge {
+  readonly enabled: boolean;
+  readonly tools: ToolDefinition[];             // JSON-schema tool definitions
+  execute(call: { name: string; input: object }): Promise<{ ok: boolean; content: unknown; error?: string }>;
+}
+```
+
+#### Agent tool schema (`AGENT_TOOLS`)
+
+| Tool | Input | Maps to |
+|---|---|---|
+| `list_regions` | none | `regions.json` (ids, labels, floors, connections) |
+| `get_status` | none | `LocalizationService.getPose/getCurrentRegion` + `RobotController.getState` + `NavigationService.getStatus` |
+| `go_to` | `{ region: string }` | `NavigationService.goToRegion` |
+| `stop` | none | `NavigationService.stop` + `setVelocityCommand(0,0,0)` |
+| `set_speed` | `{ scale: 0.1–1.0 }` | Speed scale applied to navigation and manual commands |
+| `set_style` | `{ style: string }` | `RobotController.loadPolicy` with a style-specific checkpoint (walk, march, dance, SONIC…) |
+| `look_at` | `{ region?: string, heading_deg?: number }` | Turn-in-place controller over `setVelocityCommand` |
+
+The definitions use the `{ name, description, input_schema }` shape that Claude and most tool-use APIs accept.
+
+There is no backend, so the LLM call needs one of the following:
+- a user-supplied API key kept only in the browser;
+- a small serverless proxy (out of scope for "no backend");
+- an in-browser model (WebLLM). That is feasible for tool routing, but heavy on download and VRAM.
+
+The agent should observe before it acts: call `list_regions`/`get_status`, then `go_to`, then poll `get_status`.
+
+## Data files
+
+| File | Format id | Read by |
+|---|---|---|
+| `public/sim/policies/<robot>/<name>.json` | `robot-playground/policy@1` | `RobotController.loadPolicy`, `ObservationBuilder` |
+| `public/sim/scenes/<id>/scene.json` | (manifest) | `loadSceneModel`, `SceneRenderer` |
+| `public/sim/scenes/<id>/regions.json` | `robot-playground/regions@1` | Localization, Navigation, map labels, teleport |
+| `public/sim/robots/<id>/manifest.json` | (mesh list) | `loadSceneModel` (virtual file system) |
+
+Both formats are described in detail in the README.
+
+## Scene loading
+
+`loadSceneModel` fetches these files into a MuJoCo `MjVFS` and compiles them with `MjModel.from_xml_string`:
+- `scene.xml`, which includes `robot.xml`;
+- `robot.xml`;
+- the robot meshes;
+- the scene assets.
+
+`SceneRenderer` builds three.js meshes from the **compiled** model, so what you see is the geometry MuJoCo collides with:
+- primitives;
+- meshes, from `mesh_vert` / `mesh_face`;
+- heightfields, from `hfield_data`.
+
+Decorative glTF props come on top of that. Collider-only geoms (group 1, alpha 0) are not drawn.
+
+The second robot and scene are fetched only when selected. The ORT and MuJoCo wasm files are loaded once and cached.
+
+## Why the official MuJoCo bindings, not mjswan
+
+mjswan (v0.14) is a good fit for showing a fixed set of policies, but its public engine API doesn't expose what this project needs:
+- **Missing state access:** no access to `qpos`, `qvel` or body poses, needed for localization and teleport.
+- **No state writes:** needed for reset at an arbitrary pose.
+- **No inference timing:** needed for telemetry.
+- **No custom observation terms:** needed for SuperMimic.
+- **Heavy build:** needs Python, mjlab and torch at build time, Node ≥ 24.19, and a forked MuJoCo.
+
+The official `@mujoco/mujoco` bindings expose the full `mjModel`/`mjData`, and the mjlab observation pipeline takes about 150 lines to reproduce (`observations.ts`). `tools/model-prep/verify_policy.py` checks it against the same pipeline in Python.
+
+## GEAR-SONIC in the browser (assessment, not implemented)
+
+| Part | Size | Browser? |
+|---|---|---|
+| Encoder | ~50 MB ONNX | Feasible. Estimated 2–8 ms per step in WASM SIMD (not benchmarked). WebGPU would help. |
+| Decoder (policy) | ~41 MB ONNX | Feasible, same estimate |
+| Kinematic planner | ~774 MB, ~4000 nodes | Not practical: download size, and memory beyond a mobile tab |
+
+SONIC needs a stream of reference motion: target poses from a planner, mocap or teleop.
+
+The path that works in a browser is to precompute motion clips offline and ship them as small binary files. The encoder and decoder would then run in the browser as a `set_style` mode (G1 only), while velocity walking stays on the mjlab policy. That needs:
+- a SONIC-specific observation term (`registerObservationTerm`);
+- the SONIC joint order and gains in the policy JSON.
+
+The ~90 MB download should be opt-in. The checkpoints use the NVIDIA Open Model License, which must be carried into ATTRIBUTION.md.
+
+## Gaussian splats (options, not implemented)
+
+To make the house photoreal, you could replace the visuals with a Gaussian splat and keep the box colliders for physics:
+
+- **[Spark](https://github.com/sparkjsdev/spark)** (`@sparkjsdev/spark`, MIT) is the preferred option. It is three.js-native, so splats mix with the robot meshes in one scene and sort correctly with depth, and it handles `.ply`, `.spz` and `.splat`.
+- Alternatives: `@mkkellogg/gaussian-splats-3d` (MIT, three.js) or a custom WebGPU renderer.
+- **Content:** capture your own space with a phone (Polycam, Luma or Scaniverse, then export `.ply` or `.spz`) to avoid licensing problems. Then align it to the MJCF frame and hand-fit box colliders, or generate them from a mesh extracted from the splat.
+- **Cost:** 20–100 MB per scene, and heavy GPU sorting on mobile. Offer it as an "HD" toggle with the current primitive scene as the fallback.
