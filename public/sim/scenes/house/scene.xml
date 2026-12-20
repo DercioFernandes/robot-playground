@@ -5,137 +5,1175 @@
   <size memory="96M"/>
   <include file="robot.xml"/>
   <asset>
-    <material name="grass_lawn" rgba="0.36 0.5 0.28 1"/>
-    <material name="wood_floor" rgba="0.92 0.85 0.78 1"/>
-    <material name="tile_kitchen" rgba="0.95 0.95 0.95 1"/>
-    <material name="carpet_office" rgba="0.75 0.8 0.95 1"/>
-    <material name="wall_white" rgba="0.93 0.92 0.89 1"/>
-    <material name="wall_accent" rgba="0.34 0.47 0.56 1"/>
-    <material name="concrete_stairs" rgba="0.75 0.74 0.72 1"/>
-    <material name="metal_rail" rgba="0.22 0.24 0.27 1"/>
-    <material name="stone_counter" rgba="0.16 0.17 0.19 1"/>
-    <material name="cabinet_white" rgba="0.9 0.9 0.88 1"/>
-    <material name="metal_steel" rgba="0.75 0.77 0.8 1"/>
-    <material name="glow_screen" rgba="0.35 0.85 0.8 1"/>
+    <material name="grass" rgba="0.62 0.72 0.5 1"/>
+    <material name="wood_floor" rgba="0.93 0.86 0.76 1"/>
+    <material name="wood_floor_hall" rgba="0.86 0.76 0.64 1"/>
+    <material name="tile_floor" rgba="0.93 0.92 0.9 1"/>
+    <material name="tile_floor_sun" rgba="0.92 0.7 0.58 1"/>
+    <material name="tile_floor_bath" rgba="0.9 0.92 0.94 1"/>
+    <material name="carpet" rgba="0.86 0.83 0.77 1"/>
+    <material name="carpet_blue" rgba="0.72 0.78 0.86 1"/>
+    <material name="carpet_sage" rgba="0.78 0.83 0.74 1"/>
+    <material name="facade" rgba="0.97 0.96 0.92 1"/>
+    <material name="facade_trim" rgba="1 1 0.98 1"/>
+    <material name="wall_paint" rgba="0.95 0.93 0.88 1"/>
+    <material name="wall_paint_sage" rgba="0.8 0.85 0.76 1"/>
+    <material name="wall_paint_blue" rgba="0.8 0.86 0.92 1"/>
+    <material name="wall_paint_rose" rgba="0.94 0.85 0.8 1"/>
+    <material name="wall_brick" rgba="0.85 0.62 0.52 1"/>
+    <material name="tile_wall" rgba="0.96 0.97 0.97 1"/>
+    <material name="cabinet_trim" rgba="0.98 0.98 0.96 1"/>
+    <material name="glass" rgba="0.75 0.86 0.92 0.3"/>
+    <material name="glass_mirror" rgba="0.85 0.9 0.95 0.9"/>
+    <material name="wood_dark" rgba="0.62 0.46 0.34 1"/>
+    <material name="wood_dark_kick" rgba="0.3 0.24 0.2 1"/>
+    <material name="cabinet" rgba="0.88 0.9 0.86 1"/>
+    <material name="cabinet_vanity" rgba="0.55 0.62 0.68 1"/>
+    <material name="marble" rgba="0.95 0.94 0.92 1"/>
+    <material name="marble_white" rgba="1 1 1 1"/>
+    <material name="metal_steel" rgba="0.85 0.86 0.88 1"/>
+    <material name="metal_dark" rgba="0.12 0.12 0.13 1"/>
+    <material name="fabric_white" rgba="0.97 0.96 0.94 1"/>
+    <material name="fabric_duvet" rgba="0.62 0.7 0.78 1"/>
+    <material name="fabric_duvet_sage" rgba="0.68 0.75 0.62 1"/>
+    <material name="fabric_duvet_rose" rgba="0.86 0.68 0.64 1"/>
+    <material name="fabric_rug" rgba="0.72 0.55 0.45 1"/>
+    <material name="fabric_rug_blue" rgba="0.45 0.55 0.66 1"/>
+    <material name="fabric_rug_cream" rgba="0.9 0.86 0.78 1"/>
+    <material name="fabric_rug_green" rgba="0.56 0.64 0.5 1"/>
+    <material name="water" rgba="0.7 0.85 0.95 0.6"/>
+    <material name="concrete" rgba="0.86 0.85 0.82 1"/>
+    <material name="paving" rgba="0.82 0.78 0.72 1"/>
+    <material name="gravel" rgba="0.85 0.82 0.76 1"/>
+    <material name="asphalt" rgba="0.4 0.4 0.42 1"/>
+    <material name="deck_wood" rgba="0.75 0.62 0.5 1"/>
+    <material name="dirt" rgba="0.55 0.45 0.36 1"/>
+    <material name="stone" rgba="0.7 0.68 0.64 1"/>
+    <material name="cabinet_fence" rgba="0.98 0.98 0.96 1"/>
     <material name="collider" rgba="0 0 0 0"/>
-    <material name="path_stone" rgba="0.55 0.54 0.5 1"/>
   </asset>
   <worldbody>
     <light name="sun" pos="0 0 12" dir="0.3 0.4 -1" directional="true"/>
-    <geom name="ground" type="plane" size="40 40 0.1" material="grass_lawn" group="0"/>
-    <geom name="f1_floor_1" type="box" pos="0.000 0.000 0.002" size="6.000 4.500 0.002" material="wood_floor" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_floor_kitchen_2" type="box" pos="3.500 -2.625 0.005" size="2.500 1.875 0.002" material="tile_kitchen" group="0" contype="0" conaffinity="0"/>
-    <geom name="path_3" type="box" pos="-4.000 -5.750 0.002" size="0.600 1.250 0.002" material="path_stone" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_wall_4" type="box" pos="-5.250 -4.500 1.300" size="0.750 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_5" type="box" pos="1.250 -4.500 1.300" size="4.750 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_6" type="box" pos="-4.000 -4.500 2.375" size="0.500 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f1_wall_7" type="box" pos="0.000 4.500 1.300" size="6.000 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_8" type="box" pos="-6.000 0.000 1.300" size="0.080 4.500 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_9" type="box" pos="6.000 0.000 1.300" size="0.080 4.500 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_10" type="box" pos="-4.500 -0.750 1.300" size="1.500 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_11" type="box" pos="0.400 -0.750 1.300" size="2.200 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_12" type="box" pos="4.900 -0.750 1.300" size="1.100 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_13" type="box" pos="-2.400 -0.750 2.375" size="0.600 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f1_wall_14" type="box" pos="3.200 -0.750 2.375" size="0.600 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f1_wall_15" type="box" pos="-5.300 0.750 1.300" size="0.700 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_16" type="box" pos="-2.150 0.750 1.300" size="1.250 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_17" type="box" pos="2.150 0.750 1.300" size="1.850 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_18" type="box" pos="5.600 0.750 1.300" size="0.400 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_19" type="box" pos="-4.000 0.750 2.375" size="0.600 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f1_wall_20" type="box" pos="-0.300 0.750 2.375" size="0.600 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f1_wall_21" type="box" pos="4.600 0.750 2.375" size="0.600 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f1_wall_22" type="box" pos="1.000 -2.625 1.300" size="0.080 1.875 1.300" material="wall_accent" group="0"/>
-    <geom name="f1_wall_23" type="box" pos="-2.200 2.625 1.300" size="0.080 1.875 1.300" material="wall_white" group="0"/>
-    <geom name="f1_wall_24" type="box" pos="3.000 2.625 1.300" size="0.080 1.875 1.300" material="wall_white" group="0"/>
-    <geom name="stairs_25" type="box" pos="-1.350 3.895 0.075" size="0.150 0.525 0.075" material="concrete_stairs" group="0"/>
-    <geom name="stairs_26" type="box" pos="-1.050 3.895 0.150" size="0.150 0.525 0.150" material="concrete_stairs" group="0"/>
-    <geom name="stairs_27" type="box" pos="-0.750 3.895 0.225" size="0.150 0.525 0.225" material="concrete_stairs" group="0"/>
-    <geom name="stairs_28" type="box" pos="-0.450 3.895 0.300" size="0.150 0.525 0.300" material="concrete_stairs" group="0"/>
-    <geom name="stairs_29" type="box" pos="-0.150 3.895 0.375" size="0.150 0.525 0.375" material="concrete_stairs" group="0"/>
-    <geom name="stairs_30" type="box" pos="0.150 3.895 0.450" size="0.150 0.525 0.450" material="concrete_stairs" group="0"/>
-    <geom name="stairs_31" type="box" pos="0.450 3.895 0.525" size="0.150 0.525 0.525" material="concrete_stairs" group="0"/>
-    <geom name="stairs_32" type="box" pos="0.750 3.895 0.600" size="0.150 0.525 0.600" material="concrete_stairs" group="0"/>
-    <geom name="stairs_33" type="box" pos="1.050 3.895 0.675" size="0.150 0.525 0.675" material="concrete_stairs" group="0"/>
-    <geom name="stairs_34" type="box" pos="1.350 3.895 0.750" size="0.150 0.525 0.750" material="concrete_stairs" group="0"/>
-    <geom name="stairs_landing_35" type="box" pos="2.210 3.350 0.750" size="0.710 1.070 0.750" material="concrete_stairs" group="0"/>
-    <geom name="stairs_36" type="box" pos="1.350 2.805 1.575" size="0.150 0.525 0.075" material="concrete_stairs" group="0"/>
-    <geom name="stairs_37" type="box" pos="1.050 2.805 1.650" size="0.150 0.525 0.150" material="concrete_stairs" group="0"/>
-    <geom name="stairs_38" type="box" pos="0.750 2.805 1.725" size="0.150 0.525 0.225" material="concrete_stairs" group="0"/>
-    <geom name="stairs_39" type="box" pos="0.450 2.805 1.800" size="0.150 0.525 0.300" material="concrete_stairs" group="0"/>
-    <geom name="stairs_40" type="box" pos="0.150 2.805 1.875" size="0.150 0.525 0.375" material="concrete_stairs" group="0"/>
-    <geom name="stairs_41" type="box" pos="-0.150 2.805 1.950" size="0.150 0.525 0.450" material="concrete_stairs" group="0"/>
-    <geom name="stairs_42" type="box" pos="-0.450 2.805 2.025" size="0.150 0.525 0.525" material="concrete_stairs" group="0"/>
-    <geom name="stairs_43" type="box" pos="-0.750 2.805 2.100" size="0.150 0.525 0.600" material="concrete_stairs" group="0"/>
-    <geom name="stairs_44" type="box" pos="-1.050 2.805 2.175" size="0.150 0.525 0.675" material="concrete_stairs" group="0"/>
-    <geom name="stairs_45" type="box" pos="-1.350 2.805 2.250" size="0.150 0.525 0.750" material="concrete_stairs" group="0"/>
-    <geom name="stairs_rail_46" type="box" pos="0.150 3.350 1.950" size="1.350 0.020 1.950" material="metal_rail" group="0"/>
-    <geom name="f2_floor_47" type="box" pos="0.000 -1.150 2.900" size="6.000 3.350 0.100" material="carpet_office" group="0"/>
-    <geom name="f2_floor_48" type="box" pos="-3.750 3.350 2.900" size="2.250 1.150 0.100" material="wood_floor" group="0"/>
-    <geom name="f2_floor_49" type="box" pos="4.460 3.350 2.900" size="1.540 1.150 0.100" material="wood_floor" group="0"/>
-    <geom name="f2_rail_50" type="box" pos="0.710 2.200 3.500" size="2.210 0.030 0.500" material="metal_rail" group="0"/>
-    <geom name="f2_rail_51" type="box" pos="2.920 3.350 3.500" size="0.030 1.150 0.500" material="metal_rail" group="0"/>
-    <geom name="f2_rail_52" type="box" pos="-1.500 3.935 3.500" size="0.030 0.565 0.500" material="metal_rail" group="0"/>
-    <geom name="f2_wall_53" type="box" pos="0.000 -4.500 4.300" size="6.000 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_54" type="box" pos="0.000 4.500 4.300" size="6.000 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_55" type="box" pos="-6.000 0.000 4.300" size="0.080 4.500 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_56" type="box" pos="6.000 0.000 4.300" size="0.080 4.500 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_57" type="box" pos="-4.400 -0.750 4.300" size="1.600 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_58" type="box" pos="0.700 -0.750 4.300" size="2.300 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_59" type="box" pos="5.100 -0.750 4.300" size="0.900 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_60" type="box" pos="-2.200 -0.750 5.375" size="0.600 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f2_wall_61" type="box" pos="3.600 -0.750 5.375" size="0.600 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f2_wall_62" type="box" pos="-5.100 0.750 4.300" size="0.900 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_63" type="box" pos="-2.600 0.750 4.300" size="0.400 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_64" type="box" pos="-3.600 0.750 5.375" size="0.600 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f2_wall_65" type="box" pos="3.700 0.750 4.300" size="0.500 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_66" type="box" pos="5.600 0.750 4.300" size="0.400 0.080 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_67" type="box" pos="4.700 0.750 5.375" size="0.500 0.080 0.225" material="wall_white" group="0"/>
-    <geom name="f2_wall_68" type="box" pos="1.000 -2.625 4.300" size="0.080 1.875 1.300" material="wall_accent" group="0"/>
-    <geom name="f2_wall_69" type="box" pos="-2.200 2.625 4.300" size="0.080 1.875 1.300" material="wall_white" group="0"/>
-    <geom name="f2_wall_70" type="box" pos="3.200 2.625 4.300" size="0.080 1.875 1.300" material="wall_white" group="0"/>
-    <geom name="f1_kitchen_71" type="box" pos="3.560 -4.110 0.430" size="2.360 0.310 0.430" material="cabinet_white" group="0"/>
-    <geom name="f1_kitchen_72" type="box" pos="3.550 -4.100 0.880" size="2.370 0.320 0.020" material="stone_counter" group="0"/>
-    <geom name="f1_kitchen_73" type="box" pos="5.610 -2.850 0.430" size="0.310 0.950 0.430" material="cabinet_white" group="0"/>
-    <geom name="f1_kitchen_74" type="box" pos="5.600 -2.850 0.880" size="0.320 0.950 0.020" material="stone_counter" group="0"/>
-    <geom name="f1_kitchen_75" type="box" pos="3.200 -2.400 0.440" size="0.800 0.350 0.440" material="cabinet_white" group="0"/>
-    <geom name="f1_kitchen_76" type="box" pos="3.200 -2.400 0.900" size="0.850 0.400 0.020" material="stone_counter" group="0"/>
-    <geom name="f1_kitchen_77" type="box" pos="1.575 -4.085 0.975" size="0.375 0.335 0.975" material="metal_steel" group="0"/>
-    <geom name="f1_kitchen_78" type="box" pos="3.825 -4.235 1.775" size="1.425 0.185 0.325" material="cabinet_white" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_prop_79" type="box" pos="2.800 -1.750 0.188" size="0.259 0.259 0.188" material="collider" group="1"/>
-    <geom name="f1_prop_80" type="box" pos="3.600 -1.750 0.188" size="0.259 0.259 0.188" material="collider" group="1"/>
-    <geom name="f1_prop_81" type="box" pos="-2.600 -4.000 0.459" size="1.035 0.552 0.459" material="collider" group="1"/>
-    <geom name="f1_prop_82" type="box" pos="-2.600 -2.750 0.188" size="0.828 0.518 0.188" material="collider" group="1"/>
-    <geom name="f1_prop_83" type="box" pos="-4.900 -2.600 0.459" size="0.621 0.552 0.459" euler="0 0 -1.5708" material="collider" group="1"/>
-    <geom name="f1_prop_84" type="box" pos="-5.400 -4.000 0.945" size="0.345 0.345 0.945" material="collider" group="1"/>
-    <geom name="f1_prop_85" type="box" pos="-0.200 -1.200 0.685" size="0.704 0.346 0.685" euler="0 0 3.1416" material="collider" group="1"/>
-    <geom name="f1_prop_86" type="box" pos="0.500 -4.000 0.310" size="0.304 0.289 0.310" material="collider" group="1"/>
-    <geom name="f1_prop_87" type="box" pos="-5.400 3.800 0.607" size="0.361 0.381 0.607" euler="0 0 -1.5708" material="collider" group="1"/>
-    <geom name="f1_prop_88" type="box" pos="-5.500 1.300 0.207" size="0.173 0.173 0.207" material="collider" group="1"/>
-    <geom name="f1_prop_89" type="box" pos="4.500 2.900 0.375" size="1.035 0.690 0.375" euler="0 0 1.5708" material="collider" group="1"/>
-    <geom name="f1_prop_90" type="box" pos="3.850 2.200 0.250" size="0.259 0.292 0.250" euler="0 0 -1.5708" material="collider" group="1"/>
-    <geom name="f1_prop_91" type="box" pos="3.850 3.600 0.250" size="0.259 0.292 0.250" euler="0 0 -1.5708" material="collider" group="1"/>
-    <geom name="f1_prop_92" type="box" pos="5.150 2.200 0.250" size="0.259 0.292 0.250" euler="0 0 1.5708" material="collider" group="1"/>
-    <geom name="f1_prop_93" type="box" pos="5.150 3.600 0.250" size="0.259 0.292 0.250" euler="0 0 1.5708" material="collider" group="1"/>
-    <geom name="f1_prop_94" type="box" pos="5.500 1.300 0.945" size="0.345 0.345 0.945" material="collider" group="1"/>
-    <geom name="f2_prop_95" type="box" pos="-4.800 -3.600 3.375" size="0.690 0.690 0.375" material="collider" group="1"/>
-    <geom name="f2_monitor_96" type="box" pos="-4.800 -3.850 3.980" size="0.320 0.020 0.200" material="stone_counter" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_monitor_97" type="box" pos="-4.800 -3.830 3.980" size="0.300 0.005 0.180" material="glow_screen" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_prop_98" type="box" pos="-4.800 -2.700 3.250" size="0.259 0.323 0.250" euler="0 0 3.1416" material="collider" group="1"/>
-    <geom name="f2_prop_99" type="box" pos="-2.400 -3.600 3.375" size="0.690 0.690 0.375" material="collider" group="1"/>
-    <geom name="f2_monitor_100" type="box" pos="-2.400 -3.850 3.980" size="0.320 0.020 0.200" material="stone_counter" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_monitor_101" type="box" pos="-2.400 -3.830 3.980" size="0.300 0.005 0.180" material="glow_screen" group="0" contype="0" conaffinity="0"/>
-    <geom name="f2_prop_102" type="box" pos="-2.400 -2.700 3.250" size="0.259 0.323 0.250" euler="0 0 3.1416" material="collider" group="1"/>
-    <geom name="f2_prop_103" type="box" pos="-0.250 -3.600 3.375" size="0.690 0.346 0.375" euler="0 0 -1.5708" material="collider" group="1"/>
-    <geom name="f2_prop_104" type="box" pos="-5.500 -1.300 3.310" size="0.304 0.289 0.310" material="collider" group="1"/>
-    <geom name="f2_prop_105" type="box" pos="3.600 -3.300 3.375" size="1.069 1.035 0.375" euler="0 0 3.1416" material="collider" group="1"/>
-    <geom name="f2_prop_106" type="box" pos="1.700 -4.000 3.375" size="0.345 0.346 0.375" material="collider" group="1"/>
-    <geom name="f2_prop_107" type="box" pos="5.500 -4.000 3.375" size="0.345 0.346 0.375" material="collider" group="1"/>
-    <geom name="f2_prop_108" type="box" pos="5.200 -1.500 3.459" size="0.621 0.552 0.459" euler="0 0 3.1416" material="collider" group="1"/>
-    <geom name="f2_prop_109" type="box" pos="-4.100 4.050 3.685" size="0.704 0.346 0.685" material="collider" group="1"/>
-    <geom name="f2_prop_110" type="box" pos="-4.600 1.900 3.459" size="0.621 0.552 0.459" material="collider" group="1"/>
-    <geom name="f2_prop_111" type="box" pos="-3.200 1.800 3.375" size="0.345 0.345 0.375" material="collider" group="1"/>
-    <geom name="f2_prop_112" type="box" pos="4.600 3.900 3.459" size="1.035 0.552 0.459" material="collider" group="1"/>
-    <geom name="f2_prop_113" type="box" pos="4.600 2.600 3.188" size="0.828 0.518 0.188" material="collider" group="1"/>
-    <geom name="f2_prop_114" type="box" pos="5.500 1.300 3.945" size="0.345 0.345 0.945" material="collider" group="1"/>
+    <geom name="ground" type="plane" size="60 60 0.1" material="grass" group="0"/>
+    <geom name="f1_floor_1" type="box" pos="-1.100 0.700 0.002" size="6.100 5.500 0.002" material="wood_floor" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_2" type="box" pos="-4.975 2.700 0.002" size="2.125 3.400 0.002" material="tile_floor" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_3" type="box" pos="-0.800 5.500 0.002" size="0.800 0.700 0.002" material="tile_floor_bath" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_4" type="box" pos="-1.425 2.050 0.002" size="1.425 2.750 0.002" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_5" type="box" pos="-1.125 -2.750 0.002" size="1.125 2.050 0.002" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_floor_6" type="box" pos="6.525 -2.000 0.002" size="1.525 2.200 0.002" material="tile_floor_sun" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_7" type="box" pos="-1.100 -6.350 0.010" size="6.200 1.450 0.010" material="concrete" group="0"/>
+    <geom name="f1_floor_8" type="box" pos="-1.100 -4.845 0.002" size="6.100 0.055 0.002" material="wood_floor_hall" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_floor_9" type="box" pos="-1.425 -6.325 0.022" size="1.125 1.425 0.002" material="paving" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_10" type="box" pos="-2.225 5.800 0.010" size="0.625 1.000 0.010" material="concrete" group="0"/>
+    <geom name="f1_wall_11" type="box" pos="-6.800 -4.850 1.300" size="0.500 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_12" type="box" pos="-5.700 -4.850 2.350" size="0.600 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_13" type="box" pos="-5.700 -4.850 0.450" size="0.600 0.050 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_14" type="box" pos="-4.750 -4.850 1.300" size="0.350 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_15" type="box" pos="-3.800 -4.850 2.350" size="0.600 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_16" type="box" pos="-3.800 -4.850 0.450" size="0.600 0.050 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_17" type="box" pos="-2.425 -4.850 1.300" size="0.775 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_18" type="box" pos="-1.125 -4.850 2.350" size="0.525 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_19" type="box" pos="0.200 -4.850 1.300" size="0.800 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_20" type="box" pos="1.600 -4.850 2.350" size="0.600 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_21" type="box" pos="1.600 -4.850 0.450" size="0.600 0.050 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_22" type="box" pos="2.550 -4.850 1.300" size="0.350 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_23" type="box" pos="3.500 -4.850 2.350" size="0.600 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_24" type="box" pos="3.500 -4.850 0.450" size="0.600 0.050 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_25" type="box" pos="4.600 -4.850 1.300" size="0.500 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_26" type="box" pos="-6.800 -4.750 1.300" size="0.500 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_27" type="box" pos="-5.700 -4.750 2.350" size="0.600 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_28" type="box" pos="-5.700 -4.750 0.450" size="0.600 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_29" type="box" pos="-4.750 -4.750 1.300" size="0.350 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_30" type="box" pos="-3.800 -4.750 2.350" size="0.600 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_31" type="box" pos="-3.800 -4.750 0.450" size="0.600 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_32" type="box" pos="-2.425 -4.750 1.300" size="0.775 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_33" type="box" pos="-1.125 -4.750 2.350" size="0.525 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_34" type="box" pos="0.200 -4.750 1.300" size="0.800 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_35" type="box" pos="1.600 -4.750 2.350" size="0.600 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_36" type="box" pos="1.600 -4.750 0.450" size="0.600 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_37" type="box" pos="2.550 -4.750 1.300" size="0.350 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_38" type="box" pos="3.500 -4.750 2.350" size="0.600 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_39" type="box" pos="3.500 -4.750 0.450" size="0.600 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_40" type="box" pos="4.600 -4.750 1.300" size="0.500 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_win_41" type="box" pos="-5.700 -4.800 0.880" size="0.650 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_42" type="box" pos="-5.700 -4.800 1.500" size="0.600 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_43" type="box" pos="-5.700 -4.800 1.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_44" type="box" pos="-5.700 -4.800 1.716" size="0.600 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_45" type="box" pos="-6.275 -4.800 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_46" type="box" pos="-5.125 -4.800 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_47" type="box" pos="-5.700 -4.800 2.075" size="0.600 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_48" type="box" pos="-3.800 -4.800 0.880" size="0.650 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_49" type="box" pos="-3.800 -4.800 1.500" size="0.600 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_50" type="box" pos="-3.800 -4.800 1.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_51" type="box" pos="-3.800 -4.800 1.716" size="0.600 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_52" type="box" pos="-4.375 -4.800 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_53" type="box" pos="-3.225 -4.800 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_54" type="box" pos="-3.800 -4.800 2.075" size="0.600 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_55" type="box" pos="1.600 -4.800 0.880" size="0.650 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_56" type="box" pos="1.600 -4.800 1.500" size="0.600 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_57" type="box" pos="1.600 -4.800 1.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_58" type="box" pos="1.600 -4.800 1.716" size="0.600 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_59" type="box" pos="1.025 -4.800 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_60" type="box" pos="2.175 -4.800 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_61" type="box" pos="1.600 -4.800 2.075" size="0.600 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_62" type="box" pos="3.500 -4.800 0.880" size="0.650 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_63" type="box" pos="3.500 -4.800 1.500" size="0.600 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_64" type="box" pos="3.500 -4.800 1.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_65" type="box" pos="3.500 -4.800 1.716" size="0.600 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_66" type="box" pos="2.925 -4.800 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_67" type="box" pos="4.075 -4.800 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_68" type="box" pos="3.500 -4.800 2.075" size="0.600 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_wall_69" type="box" pos="-7.250 -4.475 1.300" size="0.050 0.225 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_70" type="box" pos="-7.250 -3.850 2.350" size="0.050 0.400 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_71" type="box" pos="-7.250 -3.850 0.450" size="0.050 0.400 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_72" type="box" pos="-7.250 -2.700 1.300" size="0.050 0.750 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_73" type="box" pos="-7.250 -1.550 2.350" size="0.050 0.400 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_74" type="box" pos="-7.250 -1.550 0.450" size="0.050 0.400 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_75" type="box" pos="-7.250 1.100 1.300" size="0.050 2.250 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_76" type="box" pos="-7.250 3.825 2.350" size="0.050 0.475 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_77" type="box" pos="-7.250 3.825 0.450" size="0.050 0.475 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_78" type="box" pos="-7.250 5.200 1.300" size="0.050 0.900 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_79" type="box" pos="-7.150 -4.475 1.300" size="0.050 0.225 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_80" type="box" pos="-7.150 -3.850 2.350" size="0.050 0.400 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_81" type="box" pos="-7.150 -3.850 0.450" size="0.050 0.400 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_82" type="box" pos="-7.150 -2.700 1.300" size="0.050 0.750 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_83" type="box" pos="-7.150 -1.550 2.350" size="0.050 0.400 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_84" type="box" pos="-7.150 -1.550 0.450" size="0.050 0.400 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_85" type="box" pos="-7.150 1.100 1.300" size="0.050 2.250 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_86" type="box" pos="-7.150 3.825 2.350" size="0.050 0.475 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_87" type="box" pos="-7.150 3.825 0.450" size="0.050 0.475 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_88" type="box" pos="-7.150 5.200 1.300" size="0.050 0.900 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_win_89" type="box" pos="-7.200 -3.850 0.880" size="0.140 0.450 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_90" type="box" pos="-7.200 -3.850 1.500" size="0.010 0.400 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_91" type="box" pos="-7.200 -3.850 1.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_92" type="box" pos="-7.200 -3.850 1.716" size="0.030 0.400 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_93" type="box" pos="-7.200 -4.225 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_94" type="box" pos="-7.200 -3.475 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_95" type="box" pos="-7.200 -3.850 2.075" size="0.035 0.400 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_96" type="box" pos="-7.200 -1.550 0.880" size="0.140 0.450 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_97" type="box" pos="-7.200 -1.550 1.500" size="0.010 0.400 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_98" type="box" pos="-7.200 -1.550 1.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_99" type="box" pos="-7.200 -1.550 1.716" size="0.030 0.400 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_100" type="box" pos="-7.200 -1.925 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_101" type="box" pos="-7.200 -1.175 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_102" type="box" pos="-7.200 -1.550 2.075" size="0.035 0.400 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_103" type="box" pos="-7.200 3.825 0.880" size="0.140 0.525 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_104" type="box" pos="-7.200 3.825 1.500" size="0.010 0.475 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_105" type="box" pos="-7.200 3.825 1.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_106" type="box" pos="-7.200 3.825 1.716" size="0.030 0.475 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_107" type="box" pos="-7.200 3.375 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_108" type="box" pos="-7.200 4.275 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_109" type="box" pos="-7.200 3.825 2.075" size="0.035 0.475 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_wall_110" type="box" pos="-6.925 6.250 1.300" size="0.375 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_111" type="box" pos="-6.100 6.250 2.350" size="0.450 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_112" type="box" pos="-6.100 6.250 0.450" size="0.450 0.050 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_113" type="box" pos="-5.025 6.250 1.300" size="0.625 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_114" type="box" pos="-3.950 6.250 2.350" size="0.450 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_115" type="box" pos="-3.950 6.250 0.450" size="0.450 0.050 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_116" type="box" pos="-3.175 6.250 1.300" size="0.325 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_117" type="box" pos="-6.925 6.150 1.300" size="0.375 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_118" type="box" pos="-6.100 6.150 2.350" size="0.450 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_119" type="box" pos="-6.100 6.150 0.450" size="0.450 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_120" type="box" pos="-5.025 6.150 1.300" size="0.625 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_121" type="box" pos="-3.950 6.150 2.350" size="0.450 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_122" type="box" pos="-3.950 6.150 0.450" size="0.450 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_123" type="box" pos="-3.175 6.150 1.300" size="0.325 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_win_124" type="box" pos="-6.100 6.200 0.880" size="0.500 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_125" type="box" pos="-6.100 6.200 1.500" size="0.450 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_126" type="box" pos="-6.100 6.200 1.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_127" type="box" pos="-6.100 6.200 1.716" size="0.450 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_128" type="box" pos="-6.525 6.200 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_129" type="box" pos="-5.675 6.200 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_130" type="box" pos="-6.100 6.200 2.075" size="0.450 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_131" type="box" pos="-3.950 6.200 0.880" size="0.500 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_132" type="box" pos="-3.950 6.200 1.500" size="0.450 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_133" type="box" pos="-3.950 6.200 1.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_134" type="box" pos="-3.950 6.200 1.716" size="0.450 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_135" type="box" pos="-4.375 6.200 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_136" type="box" pos="-3.525 6.200 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_137" type="box" pos="-3.950 6.200 2.075" size="0.450 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_wall_138" type="box" pos="-0.300 6.250 1.300" size="1.300 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_139" type="box" pos="1.500 6.250 2.350" size="0.500 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_140" type="box" pos="1.500 6.250 0.450" size="0.500 0.050 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_141" type="box" pos="2.500 6.250 1.300" size="0.500 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_142" type="box" pos="3.500 6.250 2.350" size="0.500 0.050 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_143" type="box" pos="3.500 6.250 0.450" size="0.500 0.050 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_144" type="box" pos="4.550 6.250 1.300" size="0.550 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_145" type="box" pos="-0.300 6.150 1.300" size="1.300 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_146" type="box" pos="1.500 6.150 2.350" size="0.500 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_147" type="box" pos="1.500 6.150 0.450" size="0.500 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_148" type="box" pos="2.500 6.150 1.300" size="0.500 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_149" type="box" pos="3.500 6.150 2.350" size="0.500 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_150" type="box" pos="3.500 6.150 0.450" size="0.500 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_151" type="box" pos="4.550 6.150 1.300" size="0.550 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_win_152" type="box" pos="1.500 6.200 0.880" size="0.550 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_153" type="box" pos="1.500 6.200 1.500" size="0.500 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_154" type="box" pos="1.500 6.200 1.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_155" type="box" pos="1.500 6.200 1.716" size="0.500 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_156" type="box" pos="1.025 6.200 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_157" type="box" pos="1.975 6.200 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_158" type="box" pos="1.500 6.200 2.075" size="0.500 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_159" type="box" pos="3.500 6.200 0.880" size="0.550 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_160" type="box" pos="3.500 6.200 1.500" size="0.500 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_161" type="box" pos="3.500 6.200 1.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_162" type="box" pos="3.500 6.200 1.716" size="0.500 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_163" type="box" pos="3.025 6.200 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_164" type="box" pos="3.975 6.200 1.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_165" type="box" pos="3.500 6.200 2.075" size="0.500 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_wall_166" type="box" pos="5.050 -4.150 1.300" size="0.050 0.550 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_167" type="box" pos="5.050 -2.600 2.350" size="0.050 1.000 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_168" type="box" pos="5.050 0.250 1.300" size="0.050 1.850 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_169" type="box" pos="5.050 2.550 2.350" size="0.050 0.450 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_170" type="box" pos="5.050 2.550 0.450" size="0.050 0.450 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_171" type="box" pos="5.050 3.650 1.300" size="0.050 0.650 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_172" type="box" pos="5.050 4.800 2.350" size="0.050 0.500 0.250" material="facade" group="0"/>
+    <geom name="f1_wall_173" type="box" pos="5.050 4.800 0.450" size="0.050 0.500 0.450" material="facade" group="0"/>
+    <geom name="f1_wall_174" type="box" pos="5.050 5.700 1.300" size="0.050 0.400 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_175" type="box" pos="4.950 -4.150 1.300" size="0.050 0.550 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_176" type="box" pos="4.950 -2.600 2.350" size="0.050 1.000 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_177" type="box" pos="4.950 0.250 1.300" size="0.050 1.850 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_178" type="box" pos="4.950 2.550 2.350" size="0.050 0.450 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_179" type="box" pos="4.950 2.550 0.450" size="0.050 0.450 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_180" type="box" pos="4.950 3.650 1.300" size="0.050 0.650 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_181" type="box" pos="4.950 4.800 2.350" size="0.050 0.500 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_182" type="box" pos="4.950 4.800 0.450" size="0.050 0.500 0.450" material="wall_paint" group="0"/>
+    <geom name="f1_wall_183" type="box" pos="4.950 5.700 1.300" size="0.050 0.400 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_win_184" type="box" pos="5.000 2.550 0.880" size="0.140 0.500 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_185" type="box" pos="5.000 2.550 1.500" size="0.010 0.450 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_186" type="box" pos="5.000 2.550 1.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_187" type="box" pos="5.000 2.550 1.716" size="0.030 0.450 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_188" type="box" pos="5.000 2.125 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_189" type="box" pos="5.000 2.975 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_190" type="box" pos="5.000 2.550 2.075" size="0.035 0.450 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_191" type="box" pos="5.000 4.800 0.880" size="0.140 0.550 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_192" type="box" pos="5.000 4.800 1.500" size="0.010 0.500 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_193" type="box" pos="5.000 4.800 1.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_194" type="box" pos="5.000 4.800 1.716" size="0.030 0.500 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_195" type="box" pos="5.000 4.325 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_196" type="box" pos="5.000 5.275 1.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_197" type="box" pos="5.000 4.800 2.075" size="0.035 0.500 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_wall_198" type="box" pos="-2.800 5.550 1.300" size="0.050 0.750 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_199" type="box" pos="-2.900 5.550 1.300" size="0.050 0.750 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_200" type="box" pos="-1.650 5.550 1.300" size="0.050 0.750 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_201" type="box" pos="-1.550 5.550 1.300" size="0.050 0.750 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_202" type="box" pos="-2.250 -4.050 1.300" size="0.060 0.650 1.300" material="wall_paint_sage" group="0"/>
+    <geom name="f1_wall_203" type="box" pos="-2.250 -2.800 2.450" size="0.060 0.600 0.150" material="wall_paint_sage" group="0"/>
+    <geom name="f1_wall_204" type="box" pos="-2.250 -1.450 1.300" size="0.060 0.750 1.300" material="wall_paint_sage" group="0"/>
+    <geom name="f1_wall_205" type="box" pos="0.000 -4.050 1.300" size="0.060 0.650 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_206" type="box" pos="0.000 -2.800 2.350" size="0.060 0.600 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_207" type="box" pos="0.000 -1.420 1.300" size="0.060 0.780 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_208" type="box" pos="0.000 1.430 1.300" size="0.060 2.070 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_209" type="box" pos="-5.850 -0.700 1.300" size="1.250 0.060 1.300" material="wall_paint_sage" group="0"/>
+    <geom name="f1_wall_210" type="box" pos="-4.100 -0.700 2.350" size="0.500 0.060 0.250" material="wall_paint_sage" group="0"/>
+    <geom name="f1_wall_211" type="box" pos="-2.895 -0.700 1.300" size="0.705 0.060 1.300" material="wall_paint_sage" group="0"/>
+    <geom name="f1_wall_212" type="box" pos="-1.125 -0.700 2.450" size="1.065 0.060 0.150" material="wall_paint" group="0"/>
+    <geom name="f1_wall_213" type="box" pos="-2.850 1.450 1.300" size="0.060 2.150 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_214" type="box" pos="-2.850 4.100 2.350" size="0.060 0.500 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_215" type="box" pos="-2.850 4.700 1.300" size="0.060 0.100 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_216" type="box" pos="-6.550 1.200 1.300" size="0.550 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_217" type="box" pos="-5.500 1.200 2.350" size="0.500 0.060 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_218" type="box" pos="-3.955 1.200 1.300" size="1.045 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_219" type="box" pos="-2.830 4.800 1.300" size="0.080 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_220" type="box" pos="-2.250 4.800 2.350" size="0.500 0.060 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_221" type="box" pos="-1.575 4.800 1.300" size="0.175 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_222" type="box" pos="-0.925 4.800 2.350" size="0.475 0.060 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_223" type="box" pos="-0.195 4.800 1.300" size="0.255 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_224" type="box" pos="0.000 3.575 1.300" size="0.060 0.075 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_225" type="box" pos="0.000 4.175 2.350" size="0.060 0.525 0.250" material="wall_paint" group="0"/>
+    <geom name="f1_wall_226" type="box" pos="0.000 5.400 1.300" size="0.060 0.700 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_227" type="box" pos="2.480 3.500 1.300" size="2.420 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_228" type="box" pos="0.255 1.600 1.300" size="0.195 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_229" type="box" pos="4.725 1.600 1.300" size="0.175 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_230" type="box" pos="2.500 1.600 2.425" size="2.050 0.060 0.175" material="wall_paint" group="0"/>
+    <geom name="f1_column_231" type="cylinder" pos="0.600 1.600 1.125" size="0.100 1.125" material="facade_trim" group="0"/>
+    <geom name="f1_column_232" type="box" pos="0.600 1.600 0.060" size="0.160 0.160 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_233" type="box" pos="0.600 1.600 2.180" size="0.170 0.170 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_234" type="cylinder" pos="4.400 1.600 1.125" size="0.100 1.125" material="facade_trim" group="0"/>
+    <geom name="f1_column_235" type="box" pos="4.400 1.600 0.060" size="0.160 0.160 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_236" type="box" pos="4.400 1.600 2.180" size="0.170 0.170 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_door_237" type="box" pos="-3.345 4.560 1.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_door_238" type="box" pos="-1.360 4.305 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_door_239" type="box" pos="0.495 4.660 1.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_door_240" type="box" pos="-4.560 -0.205 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_door_241" type="box" pos="-0.640 -4.265 1.025" size="0.020 0.425 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_242" type="box" pos="-2.245 -0.462 0.094" size="0.545 0.138 0.094" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_243" type="box" pos="-2.237 -0.334 0.180" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_244" type="box" pos="-2.245 -0.206 0.188" size="0.545 0.138 0.188" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_245" type="box" pos="-2.237 -0.078 0.367" size="0.552 0.020 0.013" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_246" type="box" pos="-2.245 0.051 0.281" size="0.545 0.138 0.281" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_247" type="box" pos="-2.237 0.179 0.555" size="0.552 0.020 0.013" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_248" type="box" pos="-2.245 0.307 0.375" size="0.545 0.138 0.375" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_249" type="box" pos="-2.237 0.435 0.742" size="0.552 0.020 0.013" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_250" type="box" pos="-2.245 0.563 0.469" size="0.545 0.138 0.469" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_251" type="box" pos="-2.237 0.691 0.930" size="0.552 0.020 0.013" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_252" type="box" pos="-2.245 0.819 0.562" size="0.545 0.138 0.562" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_253" type="box" pos="-2.237 0.948 1.117" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_254" type="box" pos="-2.245 1.076 0.656" size="0.545 0.138 0.656" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_255" type="box" pos="-2.237 1.204 1.305" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_256" type="box" pos="-2.245 1.332 0.750" size="0.545 0.138 0.750" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_257" type="box" pos="-2.237 1.460 1.492" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_258" type="box" pos="-2.245 1.588 0.844" size="0.545 0.138 0.844" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_259" type="box" pos="-2.237 1.716 1.680" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_260" type="box" pos="-2.245 1.844 0.938" size="0.545 0.138 0.938" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_261" type="box" pos="-2.237 1.972 1.867" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_262" type="box" pos="-2.245 2.101 1.031" size="0.545 0.138 1.031" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_263" type="box" pos="-2.237 2.229 2.055" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_264" type="box" pos="-2.245 2.357 1.125" size="0.545 0.138 1.125" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_265" type="box" pos="-2.237 2.485 2.242" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_266" type="box" pos="-2.245 2.613 1.219" size="0.545 0.138 1.219" material="wood_dark" group="0"/>
+    <geom name="stairs_nose_267" type="box" pos="-2.237 2.741 2.430" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_stairs_268" type="box" pos="-2.245 2.869 2.400" size="0.545 0.138 0.225" material="wood_dark" group="0"/>
+    <geom name="f2_stairs_nose_269" type="box" pos="-2.237 2.997 2.617" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_stairs_270" type="box" pos="-2.245 3.126 2.587" size="0.545 0.138 0.225" material="wood_dark" group="0"/>
+    <geom name="f2_stairs_nose_271" type="box" pos="-2.237 3.254 2.805" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_stairs_272" type="box" pos="-2.245 3.382 2.775" size="0.545 0.138 0.225" material="wood_dark" group="0"/>
+    <geom name="f2_stairs_nose_273" type="box" pos="-2.237 3.510 2.992" size="0.552 0.020 0.012" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_side_274" type="box" pos="-1.685 -0.462 0.079" size="0.015 0.138 0.079" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_275" type="box" pos="-1.685 -0.206 0.172" size="0.015 0.138 0.172" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_276" type="box" pos="-1.685 0.051 0.266" size="0.015 0.138 0.266" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_277" type="box" pos="-1.685 0.307 0.360" size="0.015 0.138 0.360" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_278" type="box" pos="-1.685 0.563 0.454" size="0.015 0.138 0.454" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_279" type="box" pos="-1.685 0.819 0.547" size="0.015 0.138 0.547" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_280" type="box" pos="-1.685 1.076 0.641" size="0.015 0.138 0.641" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_281" type="box" pos="-1.685 1.332 0.735" size="0.015 0.138 0.735" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_282" type="box" pos="-1.685 1.588 0.829" size="0.015 0.138 0.829" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_283" type="box" pos="-1.685 1.844 0.922" size="0.015 0.138 0.922" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_284" type="box" pos="-1.685 2.101 1.016" size="0.015 0.138 1.016" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_285" type="box" pos="-1.685 2.357 1.110" size="0.015 0.138 1.110" material="cabinet_trim" group="0"/>
+    <geom name="stairs_side_286" type="box" pos="-1.685 2.613 1.204" size="0.015 0.138 1.204" material="cabinet_trim" group="0"/>
+    <geom name="stairs_rail_287" type="box" pos="-1.685 1.066 2.119" size="0.030 2.064 0.030" euler="0.6317 0.0000 0.0000" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_rail_288" type="box" pos="-1.685 -0.472 0.637" size="0.018 0.018 0.450" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_rail_289" type="box" pos="-1.685 0.041 1.012" size="0.018 0.018 0.450" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_rail_290" type="box" pos="-1.685 0.553 1.387" size="0.018 0.018 0.450" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_rail_291" type="box" pos="-1.685 1.066 1.762" size="0.018 0.018 0.450" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_rail_292" type="box" pos="-1.685 1.578 2.138" size="0.018 0.018 0.450" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_rail_293" type="box" pos="-1.685 2.091 2.513" size="0.018 0.018 0.450" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_rail_294" type="box" pos="-1.685 2.603 2.888" size="0.018 0.018 0.450" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="stairs_rail_295" type="box" pos="-1.685 -0.500 0.550" size="0.060 0.060 0.550" material="wood_dark" group="0"/>
+    <geom name="f2_floor_296" type="box" pos="-1.100 -2.150 2.900" size="6.200 2.750 0.100" material="wood_floor_hall" group="0"/>
+    <geom name="f2_floor_297" type="box" pos="-5.075 2.050 2.900" size="2.225 1.450 0.100" material="wood_floor_hall" group="0"/>
+    <geom name="f2_floor_298" type="box" pos="1.700 2.050 2.900" size="3.400 1.450 0.100" material="wood_floor_hall" group="0"/>
+    <geom name="f2_floor_299" type="box" pos="-1.100 4.900 2.900" size="6.200 1.400 0.100" material="wood_floor_hall" group="0"/>
+    <geom name="f2_finish_300" type="box" pos="2.500 -2.650 3.002" size="2.500 2.150 0.002" material="carpet" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_finish_301" type="box" pos="-5.025 -3.100 3.002" size="2.175 1.700 0.002" material="carpet_sage" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_finish_302" type="box" pos="2.500 1.550 3.002" size="2.500 2.050 0.002" material="carpet_blue" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_finish_303" type="box" pos="-5.025 4.000 3.002" size="2.175 2.200 0.002" material="wood_floor" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_finish_304" type="box" pos="-5.025 0.200 3.002" size="2.175 1.600 0.002" material="tile_floor_bath" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_finish_305" type="box" pos="2.500 4.900 3.002" size="2.500 1.300 0.002" material="tile_floor_bath" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_finish_306" type="box" pos="-1.425 5.550 3.002" size="1.425 0.750 0.002" material="deck_wood" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_sunroof_307" type="box" pos="6.575 -2.000 2.925" size="1.575 2.300 0.025" material="facade_trim" group="0"/>
+    <geom name="f2_rail_308" type="box" pos="6.575 -4.200 3.720" size="1.475 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_309" type="box" pos="6.575 -4.200 3.000" size="1.475 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_310" type="box" pos="5.395 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_311" type="box" pos="5.690 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_312" type="box" pos="5.985 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_313" type="box" pos="6.280 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_314" type="box" pos="6.575 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_315" type="box" pos="6.870 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_316" type="box" pos="7.165 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_317" type="box" pos="7.460 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_318" type="box" pos="7.755 -4.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_319" type="box" pos="8.050 -2.000 3.720" size="0.060 2.200 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_320" type="box" pos="8.050 -2.000 3.000" size="0.050 2.200 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_321" type="box" pos="8.050 -3.907 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_322" type="box" pos="8.050 -3.613 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_323" type="box" pos="8.050 -3.320 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_324" type="box" pos="8.050 -3.027 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_325" type="box" pos="8.050 -2.733 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_326" type="box" pos="8.050 -2.440 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_327" type="box" pos="8.050 -2.147 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_328" type="box" pos="8.050 -1.853 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_329" type="box" pos="8.050 -1.560 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_330" type="box" pos="8.050 -1.267 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_331" type="box" pos="8.050 -0.973 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_332" type="box" pos="8.050 -0.680 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_333" type="box" pos="8.050 -0.387 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_334" type="box" pos="8.050 -0.093 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_335" type="box" pos="6.575 0.200 3.720" size="1.475 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_336" type="box" pos="6.575 0.200 3.000" size="1.475 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_337" type="box" pos="5.395 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_338" type="box" pos="5.690 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_339" type="box" pos="5.985 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_340" type="box" pos="6.280 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_341" type="box" pos="6.575 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_342" type="box" pos="6.870 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_343" type="box" pos="7.165 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_344" type="box" pos="7.460 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_345" type="box" pos="7.755 0.200 3.350" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_porchroof_346" type="box" pos="-1.100 -6.350 2.900" size="6.200 1.450 0.100" material="facade_trim" group="0"/>
+    <geom name="f2_porchroof_347" type="box" pos="-1.100 -6.300 3.002" size="6.100 1.400 0.002" material="deck_wood" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_348" type="box" pos="-1.100 -7.720 3.870" size="6.150 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_349" type="box" pos="-1.100 -7.720 3.050" size="6.150 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_350" type="box" pos="-6.964 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_351" type="box" pos="-6.678 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_352" type="box" pos="-6.392 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_353" type="box" pos="-6.106 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_354" type="box" pos="-5.820 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_355" type="box" pos="-5.534 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_356" type="box" pos="-5.248 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_357" type="box" pos="-4.962 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_358" type="box" pos="-4.676 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_359" type="box" pos="-4.390 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_360" type="box" pos="-4.103 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_361" type="box" pos="-3.817 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_362" type="box" pos="-3.531 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_363" type="box" pos="-3.245 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_364" type="box" pos="-2.959 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_365" type="box" pos="-2.673 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_366" type="box" pos="-2.387 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_367" type="box" pos="-2.101 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_368" type="box" pos="-1.815 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_369" type="box" pos="-1.529 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_370" type="box" pos="-1.243 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_371" type="box" pos="-0.957 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_372" type="box" pos="-0.671 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_373" type="box" pos="-0.385 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_374" type="box" pos="-0.099 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_375" type="box" pos="0.187 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_376" type="box" pos="0.473 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_377" type="box" pos="0.759 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_378" type="box" pos="1.045 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_379" type="box" pos="1.331 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_380" type="box" pos="1.617 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_381" type="box" pos="1.903 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_382" type="box" pos="2.190 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_383" type="box" pos="2.476 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_384" type="box" pos="2.762 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_385" type="box" pos="3.048 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_386" type="box" pos="3.334 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_387" type="box" pos="3.620 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_388" type="box" pos="3.906 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_389" type="box" pos="4.192 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_390" type="box" pos="4.478 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_391" type="box" pos="4.764 -7.720 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_392" type="box" pos="-7.220 -6.310 3.870" size="0.060 1.410 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_393" type="box" pos="-7.220 -6.310 3.050" size="0.050 1.410 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_394" type="box" pos="-7.220 -7.438 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_395" type="box" pos="-7.220 -7.156 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_396" type="box" pos="-7.220 -6.874 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_397" type="box" pos="-7.220 -6.592 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_398" type="box" pos="-7.220 -6.310 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_399" type="box" pos="-7.220 -6.028 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_400" type="box" pos="-7.220 -5.746 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_401" type="box" pos="-7.220 -5.464 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_402" type="box" pos="-7.220 -5.182 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_403" type="box" pos="5.020 -6.310 3.870" size="0.060 1.410 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_404" type="box" pos="5.020 -6.310 3.050" size="0.050 1.410 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_405" type="box" pos="5.020 -7.438 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_406" type="box" pos="5.020 -7.156 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_407" type="box" pos="5.020 -6.874 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_408" type="box" pos="5.020 -6.592 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_409" type="box" pos="5.020 -6.310 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_410" type="box" pos="5.020 -6.028 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_411" type="box" pos="5.020 -5.746 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_412" type="box" pos="5.020 -5.464 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_413" type="box" pos="5.020 -5.182 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_414" type="box" pos="-1.425 6.260 3.870" size="1.425 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_415" type="box" pos="-1.425 6.260 3.050" size="1.425 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_416" type="box" pos="-2.565 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_417" type="box" pos="-2.280 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_418" type="box" pos="-1.995 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_419" type="box" pos="-1.710 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_420" type="box" pos="-1.425 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_421" type="box" pos="-1.140 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_422" type="box" pos="-0.855 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_423" type="box" pos="-0.570 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_424" type="box" pos="-0.285 6.260 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_425" type="box" pos="-1.670 2.050 3.870" size="0.060 1.450 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_426" type="box" pos="-1.670 2.050 3.050" size="0.050 1.450 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_427" type="box" pos="-1.670 0.890 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_428" type="box" pos="-1.670 1.180 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_429" type="box" pos="-1.670 1.470 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_430" type="box" pos="-1.670 1.760 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_431" type="box" pos="-1.670 2.050 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_432" type="box" pos="-1.670 2.340 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_433" type="box" pos="-1.670 2.630 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_434" type="box" pos="-1.670 2.920 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_435" type="box" pos="-1.670 3.210 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_436" type="box" pos="-2.230 0.630 3.870" size="0.560 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="f2_rail_437" type="box" pos="-2.230 0.630 3.050" size="0.560 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="f2_rail_438" type="box" pos="-2.510 0.630 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_439" type="box" pos="-2.230 0.630 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_rail_440" type="box" pos="-1.950 0.630 3.450" size="0.025 0.025 0.390" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_wall_441" type="box" pos="-6.800 -4.850 4.300" size="0.500 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_442" type="box" pos="-5.700 -4.850 5.350" size="0.600 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_443" type="box" pos="-5.700 -4.850 3.450" size="0.600 0.050 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_444" type="box" pos="-4.750 -4.850 4.300" size="0.350 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_445" type="box" pos="-3.800 -4.850 5.350" size="0.600 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_446" type="box" pos="-3.800 -4.850 3.450" size="0.600 0.050 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_447" type="box" pos="-2.425 -4.850 4.300" size="0.775 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_448" type="box" pos="-1.125 -4.850 5.350" size="0.525 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_449" type="box" pos="0.200 -4.850 4.300" size="0.800 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_450" type="box" pos="1.600 -4.850 5.350" size="0.600 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_451" type="box" pos="1.600 -4.850 3.450" size="0.600 0.050 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_452" type="box" pos="2.550 -4.850 4.300" size="0.350 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_453" type="box" pos="3.500 -4.850 5.350" size="0.600 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_454" type="box" pos="3.500 -4.850 3.450" size="0.600 0.050 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_455" type="box" pos="4.600 -4.850 4.300" size="0.500 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_456" type="box" pos="-6.800 -4.750 4.300" size="0.500 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_457" type="box" pos="-5.700 -4.750 5.350" size="0.600 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_458" type="box" pos="-5.700 -4.750 3.450" size="0.600 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_459" type="box" pos="-4.750 -4.750 4.300" size="0.350 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_460" type="box" pos="-3.800 -4.750 5.350" size="0.600 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_461" type="box" pos="-3.800 -4.750 3.450" size="0.600 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_462" type="box" pos="-2.425 -4.750 4.300" size="0.775 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_463" type="box" pos="-1.125 -4.750 5.350" size="0.525 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_464" type="box" pos="0.200 -4.750 4.300" size="0.800 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_465" type="box" pos="1.600 -4.750 5.350" size="0.600 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_466" type="box" pos="1.600 -4.750 3.450" size="0.600 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_467" type="box" pos="2.550 -4.750 4.300" size="0.350 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_468" type="box" pos="3.500 -4.750 5.350" size="0.600 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_469" type="box" pos="3.500 -4.750 3.450" size="0.600 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_470" type="box" pos="4.600 -4.750 4.300" size="0.500 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_win_471" type="box" pos="-5.700 -4.800 3.880" size="0.650 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_472" type="box" pos="-5.700 -4.800 4.500" size="0.600 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_473" type="box" pos="-5.700 -4.800 4.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_474" type="box" pos="-5.700 -4.800 4.716" size="0.600 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_475" type="box" pos="-6.275 -4.800 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_476" type="box" pos="-5.125 -4.800 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_477" type="box" pos="-5.700 -4.800 5.075" size="0.600 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_478" type="box" pos="-3.800 -4.800 3.880" size="0.650 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_479" type="box" pos="-3.800 -4.800 4.500" size="0.600 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_480" type="box" pos="-3.800 -4.800 4.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_481" type="box" pos="-3.800 -4.800 4.716" size="0.600 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_482" type="box" pos="-4.375 -4.800 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_483" type="box" pos="-3.225 -4.800 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_484" type="box" pos="-3.800 -4.800 5.075" size="0.600 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_485" type="box" pos="1.600 -4.800 3.880" size="0.650 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_486" type="box" pos="1.600 -4.800 4.500" size="0.600 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_487" type="box" pos="1.600 -4.800 4.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_488" type="box" pos="1.600 -4.800 4.716" size="0.600 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_489" type="box" pos="1.025 -4.800 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_490" type="box" pos="2.175 -4.800 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_491" type="box" pos="1.600 -4.800 5.075" size="0.600 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_492" type="box" pos="3.500 -4.800 3.880" size="0.650 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_493" type="box" pos="3.500 -4.800 4.500" size="0.600 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_494" type="box" pos="3.500 -4.800 4.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_495" type="box" pos="3.500 -4.800 4.716" size="0.600 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_496" type="box" pos="2.925 -4.800 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_497" type="box" pos="4.075 -4.800 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_498" type="box" pos="3.500 -4.800 5.075" size="0.600 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_wall_499" type="box" pos="-7.250 -2.550 4.300" size="0.050 2.150 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_500" type="box" pos="-7.250 0.100 5.350" size="0.050 0.500 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_501" type="box" pos="-7.250 0.100 3.450" size="0.050 0.500 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_502" type="box" pos="-7.250 1.850 4.300" size="0.050 1.250 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_503" type="box" pos="-7.250 3.650 5.350" size="0.050 0.550 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_504" type="box" pos="-7.250 3.650 3.450" size="0.050 0.550 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_505" type="box" pos="-7.250 5.150 4.300" size="0.050 0.950 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_506" type="box" pos="-7.150 -2.550 4.300" size="0.050 2.150 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_507" type="box" pos="-7.150 0.100 5.350" size="0.050 0.500 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_508" type="box" pos="-7.150 0.100 3.450" size="0.050 0.500 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_509" type="box" pos="-7.150 1.850 4.300" size="0.050 1.250 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_510" type="box" pos="-7.150 3.650 5.350" size="0.050 0.550 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_511" type="box" pos="-7.150 3.650 3.450" size="0.050 0.550 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_512" type="box" pos="-7.150 5.150 4.300" size="0.050 0.950 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_win_513" type="box" pos="-7.200 0.100 3.880" size="0.140 0.550 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_514" type="box" pos="-7.200 0.100 4.500" size="0.010 0.500 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_515" type="box" pos="-7.200 0.100 4.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_516" type="box" pos="-7.200 0.100 4.716" size="0.030 0.500 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_517" type="box" pos="-7.200 -0.375 4.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_518" type="box" pos="-7.200 0.575 4.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_519" type="box" pos="-7.200 0.100 5.075" size="0.035 0.500 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_520" type="box" pos="-7.200 3.650 3.880" size="0.140 0.600 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_521" type="box" pos="-7.200 3.650 4.500" size="0.010 0.550 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_522" type="box" pos="-7.200 3.650 4.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_523" type="box" pos="-7.200 3.650 4.716" size="0.030 0.550 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_524" type="box" pos="-7.200 3.125 4.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_525" type="box" pos="-7.200 4.175 4.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_526" type="box" pos="-7.200 3.650 5.075" size="0.035 0.550 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_wall_527" type="box" pos="-6.000 6.250 4.300" size="1.300 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_528" type="box" pos="-4.150 6.250 5.350" size="0.550 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_529" type="box" pos="-4.150 6.250 3.450" size="0.550 0.050 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_530" type="box" pos="-3.195 6.250 4.300" size="0.405 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_531" type="box" pos="-6.000 6.150 4.300" size="1.300 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_532" type="box" pos="-4.150 6.150 5.350" size="0.550 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_533" type="box" pos="-4.150 6.150 3.450" size="0.550 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_534" type="box" pos="-3.195 6.150 4.300" size="0.405 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_win_535" type="box" pos="-4.150 6.200 3.880" size="0.600 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_536" type="box" pos="-4.150 6.200 4.500" size="0.550 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_537" type="box" pos="-4.150 6.200 4.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_538" type="box" pos="-4.150 6.200 4.716" size="0.550 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_539" type="box" pos="-4.675 6.200 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_540" type="box" pos="-3.625 6.200 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_541" type="box" pos="-4.150 6.200 5.075" size="0.550 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_wall_542" type="box" pos="0.520 6.250 4.300" size="0.580 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_543" type="box" pos="1.600 6.250 5.350" size="0.500 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_544" type="box" pos="1.600 6.250 3.450" size="0.500 0.050 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_545" type="box" pos="2.600 6.250 4.300" size="0.500 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_546" type="box" pos="3.600 6.250 5.350" size="0.500 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_547" type="box" pos="3.600 6.250 3.450" size="0.500 0.050 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_548" type="box" pos="4.600 6.250 4.300" size="0.500 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_549" type="box" pos="0.520 6.150 4.300" size="0.580 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_550" type="box" pos="1.600 6.150 5.350" size="0.500 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_551" type="box" pos="1.600 6.150 3.450" size="0.500 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_552" type="box" pos="2.600 6.150 4.300" size="0.500 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_553" type="box" pos="3.600 6.150 5.350" size="0.500 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_554" type="box" pos="3.600 6.150 3.450" size="0.500 0.050 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_555" type="box" pos="4.600 6.150 4.300" size="0.500 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_win_556" type="box" pos="1.600 6.200 3.880" size="0.550 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_557" type="box" pos="1.600 6.200 4.500" size="0.500 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_558" type="box" pos="1.600 6.200 4.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_559" type="box" pos="1.600 6.200 4.716" size="0.500 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_560" type="box" pos="1.125 6.200 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_561" type="box" pos="2.075 6.200 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_562" type="box" pos="1.600 6.200 5.075" size="0.500 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_563" type="box" pos="3.600 6.200 3.880" size="0.550 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_564" type="box" pos="3.600 6.200 4.500" size="0.500 0.010 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_565" type="box" pos="3.600 6.200 4.500" size="0.025 0.030 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_566" type="box" pos="3.600 6.200 4.716" size="0.500 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_567" type="box" pos="3.125 6.200 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_568" type="box" pos="4.075 6.200 4.500" size="0.025 0.035 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_569" type="box" pos="3.600 6.200 5.075" size="0.500 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_wall_570" type="box" pos="5.050 -2.400 4.300" size="0.050 2.300 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_571" type="box" pos="5.050 0.250 5.350" size="0.050 0.350 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_572" type="box" pos="5.050 0.250 3.450" size="0.050 0.350 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_573" type="box" pos="5.050 1.550 4.300" size="0.050 0.950 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_574" type="box" pos="5.050 2.850 5.350" size="0.050 0.350 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_575" type="box" pos="5.050 2.850 3.450" size="0.050 0.350 0.450" material="facade" group="0"/>
+    <geom name="f2_wall_576" type="box" pos="5.050 4.650 4.300" size="0.050 1.450 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_577" type="box" pos="4.950 -2.400 4.300" size="0.050 2.300 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_578" type="box" pos="4.950 0.250 5.350" size="0.050 0.350 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_579" type="box" pos="4.950 0.250 3.450" size="0.050 0.350 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_580" type="box" pos="4.950 1.550 4.300" size="0.050 0.950 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_581" type="box" pos="4.950 2.850 5.350" size="0.050 0.350 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_582" type="box" pos="4.950 2.850 3.450" size="0.050 0.350 0.450" material="wall_paint" group="0"/>
+    <geom name="f2_wall_583" type="box" pos="4.950 4.650 4.300" size="0.050 1.450 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_win_584" type="box" pos="5.000 0.250 3.880" size="0.140 0.400 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_585" type="box" pos="5.000 0.250 4.500" size="0.010 0.350 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_586" type="box" pos="5.000 0.250 4.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_587" type="box" pos="5.000 0.250 4.716" size="0.030 0.350 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_588" type="box" pos="5.000 -0.075 4.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_589" type="box" pos="5.000 0.575 4.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_590" type="box" pos="5.000 0.250 5.075" size="0.035 0.350 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_591" type="box" pos="5.000 2.850 3.880" size="0.140 0.400 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_592" type="box" pos="5.000 2.850 4.500" size="0.010 0.350 0.600" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_593" type="box" pos="5.000 2.850 4.500" size="0.030 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_594" type="box" pos="5.000 2.850 4.716" size="0.030 0.350 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_595" type="box" pos="5.000 2.525 4.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_596" type="box" pos="5.000 3.175 4.500" size="0.035 0.025 0.600" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_win_597" type="box" pos="5.000 2.850 5.075" size="0.035 0.350 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_wall_598" type="box" pos="-2.370 4.850 4.300" size="0.420 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_599" type="box" pos="-1.425 4.850 5.350" size="0.525 0.050 0.250" material="facade" group="0"/>
+    <geom name="f2_wall_600" type="box" pos="-0.480 4.850 4.300" size="0.420 0.050 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_601" type="box" pos="-2.370 4.750 4.300" size="0.420 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_602" type="box" pos="-1.425 4.750 5.350" size="0.525 0.050 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_603" type="box" pos="-0.480 4.750 4.300" size="0.420 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_604" type="box" pos="-2.800 5.550 4.300" size="0.050 0.750 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_605" type="box" pos="-2.900 5.550 4.300" size="0.050 0.750 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_606" type="box" pos="-0.050 5.550 4.300" size="0.050 0.750 1.300" material="facade" group="0"/>
+    <geom name="f2_wall_607" type="box" pos="0.050 5.550 4.300" size="0.050 0.750 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_608" type="box" pos="-2.850 -3.650 4.300" size="0.060 1.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_609" type="box" pos="-2.850 -2.100 5.350" size="0.060 0.500 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_610" type="box" pos="-2.850 -1.425 4.300" size="0.060 0.175 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_611" type="box" pos="-2.850 -0.775 5.350" size="0.060 0.475 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_612" type="box" pos="-2.850 1.650 4.300" size="0.060 1.950 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_613" type="box" pos="-2.850 4.100 5.350" size="0.060 0.500 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_614" type="box" pos="-2.850 4.700 4.300" size="0.060 0.100 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_615" type="box" pos="0.000 -3.150 4.300" size="0.060 1.550 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_616" type="box" pos="0.000 -1.100 5.350" size="0.060 0.500 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_617" type="box" pos="0.000 0.200 4.300" size="0.060 0.800 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_618" type="box" pos="0.000 1.500 5.350" size="0.060 0.500 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_619" type="box" pos="0.000 2.850 4.300" size="0.060 0.850 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_620" type="box" pos="0.000 4.200 5.350" size="0.060 0.500 0.250" material="wall_paint" group="0"/>
+    <geom name="f2_wall_621" type="box" pos="0.000 4.750 4.300" size="0.060 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_622" type="box" pos="-5.005 -1.400 4.300" size="2.095 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_623" type="box" pos="-5.005 1.800 4.300" size="2.095 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_wall_624" type="box" pos="2.480 -0.500 4.300" size="2.420 0.060 1.300" material="wall_paint_blue" group="0"/>
+    <geom name="f2_wall_625" type="box" pos="2.480 3.600 4.300" size="2.420 0.060 1.300" material="wall_paint" group="0"/>
+    <geom name="f2_door_626" type="box" pos="-3.345 -2.560 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_door_627" type="box" pos="-3.345 -0.340 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_door_628" type="box" pos="-3.345 4.560 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_door_629" type="box" pos="0.495 -0.640 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_door_630" type="box" pos="0.495 1.040 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_door_631" type="box" pos="0.495 4.660 4.025" size="0.425 0.020 1.025" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_632" type="box" pos="-7.094 0.200 3.600" size="0.006 1.540 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_633" type="box" pos="-5.005 1.734 3.600" size="2.095 0.006 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_634" type="box" pos="-5.005 -1.334 3.600" size="2.095 0.006 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_635" type="box" pos="-2.916 -1.295 3.600" size="0.006 0.045 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_636" type="box" pos="-2.916 0.720 3.600" size="0.006 1.020 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_637" type="box" pos="2.480 6.094 3.600" size="2.420 0.006 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_638" type="box" pos="4.894 4.880 3.600" size="0.006 1.220 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_639" type="box" pos="2.480 3.666 3.600" size="2.420 0.006 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_640" type="box" pos="0.066 3.680 3.600" size="0.006 0.020 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_641" type="box" pos="0.066 4.750 3.600" size="0.006 0.050 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_tile_642" type="box" pos="0.106 5.450 3.600" size="0.006 0.650 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_tile_643" type="box" pos="-0.800 6.094 0.600" size="0.740 0.006 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_tile_644" type="box" pos="-0.066 5.480 0.600" size="0.006 0.620 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_tile_645" type="box" pos="-1.534 5.480 0.600" size="0.006 0.620 0.600" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_646" type="cylinder" pos="-2.950 -7.500 1.410" size="0.170 1.390" material="facade_trim" group="0"/>
+    <geom name="f1_column_647" type="box" pos="-2.950 -7.500 0.080" size="0.230 0.230 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_648" type="box" pos="-2.950 -7.500 2.730" size="0.240 0.240 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_column_649" type="cylinder" pos="-2.950 -7.500 4.275" size="0.170 1.275" material="facade_trim" group="0"/>
+    <geom name="f2_column_650" type="box" pos="-2.950 -7.500 3.060" size="0.230 0.230 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_column_651" type="box" pos="-2.950 -7.500 5.480" size="0.240 0.240 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_652" type="cylinder" pos="-2.350 -7.500 1.410" size="0.170 1.390" material="facade_trim" group="0"/>
+    <geom name="f1_column_653" type="box" pos="-2.350 -7.500 0.080" size="0.230 0.230 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_654" type="box" pos="-2.350 -7.500 2.730" size="0.240 0.240 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_column_655" type="cylinder" pos="-2.350 -7.500 4.275" size="0.170 1.275" material="facade_trim" group="0"/>
+    <geom name="f2_column_656" type="box" pos="-2.350 -7.500 3.060" size="0.230 0.230 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_column_657" type="box" pos="-2.350 -7.500 5.480" size="0.240 0.240 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_658" type="cylinder" pos="0.150 -7.500 1.410" size="0.170 1.390" material="facade_trim" group="0"/>
+    <geom name="f1_column_659" type="box" pos="0.150 -7.500 0.080" size="0.230 0.230 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_660" type="box" pos="0.150 -7.500 2.730" size="0.240 0.240 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_column_661" type="cylinder" pos="0.150 -7.500 4.275" size="0.170 1.275" material="facade_trim" group="0"/>
+    <geom name="f2_column_662" type="box" pos="0.150 -7.500 3.060" size="0.230 0.230 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_column_663" type="box" pos="0.150 -7.500 5.480" size="0.240 0.240 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_664" type="cylinder" pos="0.750 -7.500 1.410" size="0.170 1.390" material="facade_trim" group="0"/>
+    <geom name="f1_column_665" type="box" pos="0.750 -7.500 0.080" size="0.230 0.230 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_666" type="box" pos="0.750 -7.500 2.730" size="0.240 0.240 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_column_667" type="cylinder" pos="0.750 -7.500 4.275" size="0.170 1.275" material="facade_trim" group="0"/>
+    <geom name="f2_column_668" type="box" pos="0.750 -7.500 3.060" size="0.230 0.230 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_column_669" type="box" pos="0.750 -7.500 5.480" size="0.240 0.240 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_portico_670" type="box" pos="-1.100 -7.500 5.700" size="2.150 0.250 0.150" material="facade_trim" group="0"/>
+    <geom name="f1_column_671" type="cylinder" pos="-7.050 -7.600 1.410" size="0.130 1.390" material="facade_trim" group="0"/>
+    <geom name="f1_column_672" type="box" pos="-7.050 -7.600 0.080" size="0.190 0.190 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_673" type="box" pos="-7.050 -7.600 2.730" size="0.200 0.200 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_674" type="cylinder" pos="-5.000 -7.600 1.410" size="0.130 1.390" material="facade_trim" group="0"/>
+    <geom name="f1_column_675" type="box" pos="-5.000 -7.600 0.080" size="0.190 0.190 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_676" type="box" pos="-5.000 -7.600 2.730" size="0.200 0.200 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_677" type="cylinder" pos="2.800 -7.600 1.410" size="0.130 1.390" material="facade_trim" group="0"/>
+    <geom name="f1_column_678" type="box" pos="2.800 -7.600 0.080" size="0.190 0.190 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_679" type="box" pos="2.800 -7.600 2.730" size="0.200 0.200 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_680" type="cylinder" pos="4.850 -7.600 1.410" size="0.130 1.390" material="facade_trim" group="0"/>
+    <geom name="f1_column_681" type="box" pos="4.850 -7.600 0.080" size="0.190 0.190 0.060" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_column_682" type="box" pos="4.850 -7.600 2.730" size="0.200 0.200 0.070" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_683" type="box" pos="-6.025 -7.600 0.790" size="0.875 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="porch_rail_684" type="box" pos="-6.025 -7.600 0.070" size="0.875 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="porch_rail_685" type="box" pos="-6.608 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_686" type="box" pos="-6.317 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_687" type="box" pos="-6.025 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_688" type="box" pos="-5.733 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_689" type="box" pos="-5.442 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_690" type="box" pos="-4.000 -7.600 0.790" size="0.850 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="porch_rail_691" type="box" pos="-4.000 -7.600 0.070" size="0.850 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="porch_rail_692" type="box" pos="-4.567 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_693" type="box" pos="-4.283 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_694" type="box" pos="-4.000 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_695" type="box" pos="-3.717 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_696" type="box" pos="-3.433 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_697" type="box" pos="1.800 -7.600 0.790" size="0.850 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="porch_rail_698" type="box" pos="1.800 -7.600 0.070" size="0.850 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="porch_rail_699" type="box" pos="1.233 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_700" type="box" pos="1.517 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_701" type="box" pos="1.800 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_702" type="box" pos="2.083 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_703" type="box" pos="2.367 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_704" type="box" pos="3.825 -7.600 0.790" size="0.875 0.060 0.030" material="facade_trim" group="0"/>
+    <geom name="porch_rail_705" type="box" pos="3.825 -7.600 0.070" size="0.875 0.050 0.050" material="facade_trim" group="0"/>
+    <geom name="porch_rail_706" type="box" pos="3.242 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_707" type="box" pos="3.533 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_708" type="box" pos="3.825 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_709" type="box" pos="4.117 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_710" type="box" pos="4.408 -7.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_711" type="box" pos="-7.050 -6.175 0.790" size="0.060 1.275 0.030" material="facade_trim" group="0"/>
+    <geom name="porch_rail_712" type="box" pos="-7.050 -6.175 0.070" size="0.050 1.275 0.050" material="facade_trim" group="0"/>
+    <geom name="porch_rail_713" type="box" pos="-7.050 -7.167 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_714" type="box" pos="-7.050 -6.883 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_715" type="box" pos="-7.050 -6.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_716" type="box" pos="-7.050 -6.317 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_717" type="box" pos="-7.050 -6.033 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_718" type="box" pos="-7.050 -5.750 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_719" type="box" pos="-7.050 -5.467 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_720" type="box" pos="-7.050 -5.183 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_721" type="box" pos="4.850 -6.175 0.790" size="0.060 1.275 0.030" material="facade_trim" group="0"/>
+    <geom name="porch_rail_722" type="box" pos="4.850 -6.175 0.070" size="0.050 1.275 0.050" material="facade_trim" group="0"/>
+    <geom name="porch_rail_723" type="box" pos="4.850 -7.167 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_724" type="box" pos="4.850 -6.883 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_725" type="box" pos="4.850 -6.600 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_726" type="box" pos="4.850 -6.317 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_727" type="box" pos="4.850 -6.033 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_728" type="box" pos="4.850 -5.750 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_729" type="box" pos="4.850 -5.467 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="porch_rail_730" type="box" pos="4.850 -5.183 0.420" size="0.025 0.025 0.340" material="facade_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_wall_731" type="box" pos="5.300 -4.250 1.300" size="0.200 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_732" type="box" pos="5.975 -4.250 2.400" size="0.475 0.050 0.200" material="facade" group="0"/>
+    <geom name="f1_wall_733" type="box" pos="5.975 -4.250 0.225" size="0.475 0.050 0.225" material="facade" group="0"/>
+    <geom name="f1_wall_734" type="box" pos="6.550 -4.250 1.300" size="0.100 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_735" type="box" pos="7.125 -4.250 2.400" size="0.475 0.050 0.200" material="facade" group="0"/>
+    <geom name="f1_wall_736" type="box" pos="7.125 -4.250 0.225" size="0.475 0.050 0.225" material="facade" group="0"/>
+    <geom name="f1_wall_737" type="box" pos="7.875 -4.250 1.300" size="0.275 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_738" type="box" pos="5.300 -4.150 1.300" size="0.200 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_739" type="box" pos="5.975 -4.150 2.400" size="0.475 0.050 0.200" material="wall_paint" group="0"/>
+    <geom name="f1_wall_740" type="box" pos="5.975 -4.150 0.225" size="0.475 0.050 0.225" material="wall_paint" group="0"/>
+    <geom name="f1_wall_741" type="box" pos="6.550 -4.150 1.300" size="0.100 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_742" type="box" pos="7.125 -4.150 2.400" size="0.475 0.050 0.200" material="wall_paint" group="0"/>
+    <geom name="f1_wall_743" type="box" pos="7.125 -4.150 0.225" size="0.475 0.050 0.225" material="wall_paint" group="0"/>
+    <geom name="f1_wall_744" type="box" pos="7.875 -4.150 1.300" size="0.275 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_win_745" type="box" pos="5.975 -4.200 0.430" size="0.525 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_746" type="box" pos="5.975 -4.200 1.325" size="0.475 0.010 0.875" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_747" type="box" pos="5.975 -4.200 1.325" size="0.025 0.030 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_748" type="box" pos="5.975 -4.200 1.640" size="0.475 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_749" type="box" pos="5.525 -4.200 1.325" size="0.025 0.035 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_750" type="box" pos="6.425 -4.200 1.325" size="0.025 0.035 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_751" type="box" pos="5.975 -4.200 2.175" size="0.475 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_752" type="box" pos="7.125 -4.200 0.430" size="0.525 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_753" type="box" pos="7.125 -4.200 1.325" size="0.475 0.010 0.875" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_754" type="box" pos="7.125 -4.200 1.325" size="0.025 0.030 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_755" type="box" pos="7.125 -4.200 1.640" size="0.475 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_756" type="box" pos="6.675 -4.200 1.325" size="0.025 0.035 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_757" type="box" pos="7.575 -4.200 1.325" size="0.025 0.035 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_758" type="box" pos="7.125 -4.200 2.175" size="0.475 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_wall_759" type="box" pos="5.300 0.250 1.300" size="0.200 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_760" type="box" pos="5.975 0.250 2.400" size="0.475 0.050 0.200" material="facade" group="0"/>
+    <geom name="f1_wall_761" type="box" pos="5.975 0.250 0.225" size="0.475 0.050 0.225" material="facade" group="0"/>
+    <geom name="f1_wall_762" type="box" pos="6.550 0.250 1.300" size="0.100 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_763" type="box" pos="7.125 0.250 2.400" size="0.475 0.050 0.200" material="facade" group="0"/>
+    <geom name="f1_wall_764" type="box" pos="7.125 0.250 0.225" size="0.475 0.050 0.225" material="facade" group="0"/>
+    <geom name="f1_wall_765" type="box" pos="7.875 0.250 1.300" size="0.275 0.050 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_766" type="box" pos="5.300 0.150 1.300" size="0.200 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_767" type="box" pos="5.975 0.150 2.400" size="0.475 0.050 0.200" material="wall_paint" group="0"/>
+    <geom name="f1_wall_768" type="box" pos="5.975 0.150 0.225" size="0.475 0.050 0.225" material="wall_paint" group="0"/>
+    <geom name="f1_wall_769" type="box" pos="6.550 0.150 1.300" size="0.100 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_770" type="box" pos="7.125 0.150 2.400" size="0.475 0.050 0.200" material="wall_paint" group="0"/>
+    <geom name="f1_wall_771" type="box" pos="7.125 0.150 0.225" size="0.475 0.050 0.225" material="wall_paint" group="0"/>
+    <geom name="f1_wall_772" type="box" pos="7.875 0.150 1.300" size="0.275 0.050 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_win_773" type="box" pos="5.975 0.200 0.430" size="0.525 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_774" type="box" pos="5.975 0.200 1.325" size="0.475 0.010 0.875" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_775" type="box" pos="5.975 0.200 1.325" size="0.025 0.030 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_776" type="box" pos="5.975 0.200 1.640" size="0.475 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_777" type="box" pos="5.525 0.200 1.325" size="0.025 0.035 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_778" type="box" pos="6.425 0.200 1.325" size="0.025 0.035 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_779" type="box" pos="5.975 0.200 2.175" size="0.475 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_780" type="box" pos="7.125 0.200 0.430" size="0.525 0.140 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_781" type="box" pos="7.125 0.200 1.325" size="0.475 0.010 0.875" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_782" type="box" pos="7.125 0.200 1.325" size="0.025 0.030 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_783" type="box" pos="7.125 0.200 1.640" size="0.475 0.030 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_784" type="box" pos="6.675 0.200 1.325" size="0.025 0.035 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_785" type="box" pos="7.575 0.200 1.325" size="0.025 0.035 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_786" type="box" pos="7.125 0.200 2.175" size="0.475 0.035 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_wall_787" type="box" pos="8.100 -4.000 1.300" size="0.050 0.200 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_788" type="box" pos="8.100 -3.325 2.400" size="0.050 0.475 0.200" material="facade" group="0"/>
+    <geom name="f1_wall_789" type="box" pos="8.100 -3.325 0.225" size="0.050 0.475 0.225" material="facade" group="0"/>
+    <geom name="f1_wall_790" type="box" pos="8.100 -2.725 1.300" size="0.050 0.125 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_791" type="box" pos="8.100 -2.125 2.400" size="0.050 0.475 0.200" material="facade" group="0"/>
+    <geom name="f1_wall_792" type="box" pos="8.100 -2.125 0.225" size="0.050 0.475 0.225" material="facade" group="0"/>
+    <geom name="f1_wall_793" type="box" pos="8.100 -1.525 1.300" size="0.050 0.125 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_794" type="box" pos="8.100 -0.925 2.400" size="0.050 0.475 0.200" material="facade" group="0"/>
+    <geom name="f1_wall_795" type="box" pos="8.100 -0.925 0.225" size="0.050 0.475 0.225" material="facade" group="0"/>
+    <geom name="f1_wall_796" type="box" pos="8.100 -0.125 1.300" size="0.050 0.325 1.300" material="facade" group="0"/>
+    <geom name="f1_wall_797" type="box" pos="8.000 -4.000 1.300" size="0.050 0.200 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_798" type="box" pos="8.000 -3.325 2.400" size="0.050 0.475 0.200" material="wall_paint" group="0"/>
+    <geom name="f1_wall_799" type="box" pos="8.000 -3.325 0.225" size="0.050 0.475 0.225" material="wall_paint" group="0"/>
+    <geom name="f1_wall_800" type="box" pos="8.000 -2.725 1.300" size="0.050 0.125 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_801" type="box" pos="8.000 -2.125 2.400" size="0.050 0.475 0.200" material="wall_paint" group="0"/>
+    <geom name="f1_wall_802" type="box" pos="8.000 -2.125 0.225" size="0.050 0.475 0.225" material="wall_paint" group="0"/>
+    <geom name="f1_wall_803" type="box" pos="8.000 -1.525 1.300" size="0.050 0.125 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_wall_804" type="box" pos="8.000 -0.925 2.400" size="0.050 0.475 0.200" material="wall_paint" group="0"/>
+    <geom name="f1_wall_805" type="box" pos="8.000 -0.925 0.225" size="0.050 0.475 0.225" material="wall_paint" group="0"/>
+    <geom name="f1_wall_806" type="box" pos="8.000 -0.125 1.300" size="0.050 0.325 1.300" material="wall_paint" group="0"/>
+    <geom name="f1_win_807" type="box" pos="8.050 -3.325 0.430" size="0.140 0.525 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_808" type="box" pos="8.050 -3.325 1.325" size="0.010 0.475 0.875" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_809" type="box" pos="8.050 -3.325 1.325" size="0.030 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_810" type="box" pos="8.050 -3.325 1.640" size="0.030 0.475 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_811" type="box" pos="8.050 -3.775 1.325" size="0.035 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_812" type="box" pos="8.050 -2.875 1.325" size="0.035 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_813" type="box" pos="8.050 -3.325 2.175" size="0.035 0.475 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_814" type="box" pos="8.050 -2.125 0.430" size="0.140 0.525 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_815" type="box" pos="8.050 -2.125 1.325" size="0.010 0.475 0.875" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_816" type="box" pos="8.050 -2.125 1.325" size="0.030 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_817" type="box" pos="8.050 -2.125 1.640" size="0.030 0.475 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_818" type="box" pos="8.050 -2.575 1.325" size="0.035 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_819" type="box" pos="8.050 -1.675 1.325" size="0.035 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_820" type="box" pos="8.050 -2.125 2.175" size="0.035 0.475 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_821" type="box" pos="8.050 -0.925 0.430" size="0.140 0.525 0.020" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_822" type="box" pos="8.050 -0.925 1.325" size="0.010 0.475 0.875" material="glass" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_823" type="box" pos="8.050 -0.925 1.325" size="0.030 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_824" type="box" pos="8.050 -0.925 1.640" size="0.030 0.475 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_825" type="box" pos="8.050 -1.375 1.325" size="0.035 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_826" type="box" pos="8.050 -0.475 1.325" size="0.035 0.025 0.875" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_win_827" type="box" pos="8.050 -0.925 2.175" size="0.035 0.475 0.025" material="cabinet_trim" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_rug_828" type="box" pos="-1.100 -2.825 0.012" size="0.500 1.625 0.006" material="fabric_rug_blue" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_829" type="box" pos="-1.970 -1.250 1.095" size="0.300 0.205 1.095" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_830" type="box" pos="-0.320 -1.300 0.308" size="0.242 0.244 0.308" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f1_rug_831" type="box" pos="2.500 0.000 0.012" size="1.450 1.150 0.006" material="fabric_rug" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_832" type="box" pos="2.500 -0.850 0.355" size="0.867 0.393 0.355" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_prop_833" type="box" pos="2.500 0.320 0.195" size="0.288 0.577 0.195" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_834" type="box" pos="0.650 0.350 0.533" size="0.407 0.368 0.533" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_835" type="box" pos="4.350 0.350 0.533" size="0.407 0.368 0.533" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_836" type="box" pos="2.500 -4.430 0.340" size="1.171 0.250 0.340" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_prop_837" type="box" pos="0.460 -4.300 0.421" size="0.337 0.316 0.421" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_prop_838" type="box" pos="4.500 -4.300 0.421" size="0.337 0.316 0.421" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_fireplace_839" type="box" pos="2.500 3.215 0.575" size="0.750 0.225 0.575" material="wall_brick" group="0"/>
+    <geom name="f1_fireplace_840" type="box" pos="2.500 3.110 0.500" size="0.450 0.130 0.350" material="metal_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_fireplace_841" type="box" pos="2.500 3.165 1.180" size="0.850 0.275 0.030" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_fireplace_842" type="box" pos="2.500 3.290 1.905" size="0.550 0.150 0.695" material="wall_brick" group="0"/>
+    <geom name="f1_fireplace_843" type="box" pos="2.500 2.740 0.015" size="0.900 0.250 0.015" material="stone" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_seat_844" type="box" pos="0.310 2.600 0.225" size="0.250 0.700 0.225" material="wood_dark" group="0"/>
+    <geom name="f1_seat_845" type="box" pos="0.310 2.600 0.485" size="0.230 0.680 0.035" material="fabric_duvet_sage" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_seat_846" type="box" pos="4.650 2.600 0.225" size="0.250 0.700 0.225" material="wood_dark" group="0"/>
+    <geom name="f1_seat_847" type="box" pos="4.650 2.600 0.485" size="0.230 0.680 0.035" material="fabric_duvet_sage" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_rug_848" type="box" pos="2.450 4.800 0.012" size="1.450 0.800 0.006" material="fabric_rug_green" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_849" type="box" pos="3.400 5.800 0.415" size="0.637 0.276 0.415" material="collider" group="1"/>
+    <geom name="f1_prop_850" type="box" pos="3.400 5.250 0.517" size="0.279 0.290 0.517" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_prop_851" type="box" pos="4.600 4.550 1.032" size="0.659 0.279 1.032" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_852" type="box" pos="1.000 5.400 0.497" size="0.340 0.400 0.497" euler="0 0 0.7854" material="collider" group="1"/>
+    <geom name="f1_rug_853" type="box" pos="-4.700 -2.750 0.012" size="1.500 1.200 0.006" material="fabric_rug_cream" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_854" type="box" pos="-4.750 -2.750 0.438" size="1.083 0.667 0.438" material="collider" group="1"/>
+    <geom name="f1_prop_855" type="box" pos="-5.350 -3.540 0.487" size="0.208 0.277 0.487" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_prop_856" type="box" pos="-5.350 -1.960 0.487" size="0.208 0.277 0.487" material="collider" group="1"/>
+    <geom name="f1_prop_857" type="box" pos="-4.150 -3.540 0.487" size="0.208 0.277 0.487" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_prop_858" type="box" pos="-4.150 -1.960 0.487" size="0.208 0.277 0.487" material="collider" group="1"/>
+    <geom name="f1_prop_859" type="box" pos="-6.050 -2.750 0.487" size="0.208 0.277 0.487" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_860" type="box" pos="-3.450 -2.750 0.487" size="0.208 0.277 0.487" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_861" type="box" pos="-6.200 -1.050 0.606" size="0.577 0.279 0.606" material="collider" group="1"/>
+    <geom name="f1_prop_862" type="box" pos="-6.700 -4.300 0.421" size="0.337 0.316 0.421" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_kitchen_863" type="box" pos="-3.805 0.865 0.050" size="0.865 0.245 0.050" material="wood_dark_kick" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_864" type="box" pos="-3.805 0.865 0.480" size="0.895 0.275 0.380" material="cabinet" group="0"/>
+    <geom name="f1_kitchen_865" type="box" pos="-3.805 0.865 0.880" size="0.915 0.295 0.020" material="marble" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_866" type="box" pos="-3.805 0.975 1.800" size="0.895 0.165 0.350" material="cabinet" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_867" type="box" pos="-6.800 -0.340 1.050" size="0.300 0.300 1.050" material="cabinet" group="0"/>
+    <geom name="f1_kitchen_868" type="box" pos="-6.790 2.855 0.050" size="0.280 1.565 0.050" material="wood_dark_kick" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_869" type="box" pos="-6.790 2.855 0.480" size="0.310 1.595 0.380" material="cabinet" group="0"/>
+    <geom name="f1_kitchen_870" type="box" pos="-6.790 2.855 0.880" size="0.330 1.615 0.020" material="marble" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_871" type="box" pos="-6.780 3.820 0.895" size="0.360 0.220 0.008" material="metal_steel" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_872" type="box" pos="-6.780 3.820 0.888" size="0.320 0.190 0.008" material="metal_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_873" type="box" pos="-6.780 2.350 0.905" size="0.300 0.280 0.006" material="metal_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_874" type="box" pos="-6.920 1.605 1.800" size="0.180 0.345 0.350" material="cabinet" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_875" type="box" pos="-6.920 3.025 1.800" size="0.180 0.275 0.350" material="cabinet" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_876" type="box" pos="-6.850 2.350 1.850" size="0.250 0.350 0.250" material="metal_steel" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_877" type="box" pos="-7.088 2.855 1.175" size="0.007 1.595 0.275" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_878" type="box" pos="-3.270 1.730 0.950" size="0.360 0.450 0.950" material="metal_steel" group="0"/>
+    <geom name="f1_kitchen_879" type="box" pos="-3.635 1.730 1.200" size="0.005 0.010 0.200" material="metal_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_880" type="box" pos="-3.220 2.805 0.050" size="0.280 0.565 0.050" material="wood_dark_kick" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_881" type="box" pos="-3.220 2.805 0.480" size="0.310 0.595 0.380" material="cabinet" group="0"/>
+    <geom name="f1_kitchen_882" type="box" pos="-3.220 2.805 0.880" size="0.330 0.615 0.020" material="marble" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_883" type="box" pos="-3.090 2.805 1.800" size="0.180 0.595 0.350" material="cabinet" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_884" type="box" pos="-2.923 2.805 1.175" size="0.008 0.595 0.275" material="tile_wall" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_885" type="box" pos="-5.000 2.750 0.050" size="0.420 0.670 0.050" material="wood_dark_kick" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_kitchen_886" type="box" pos="-5.000 2.750 0.480" size="0.450 0.700 0.380" material="cabinet" group="0"/>
+    <geom name="f1_kitchen_887" type="box" pos="-5.000 2.750 0.880" size="0.470 0.720 0.020" material="marble" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_888" type="box" pos="-6.150 5.400 0.373" size="0.382 0.382 0.373" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_889" type="box" pos="-6.830 5.400 0.445" size="0.559 0.238 0.445" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_890" type="box" pos="-5.300 5.400 0.445" size="0.559 0.238 0.445" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f1_bath_891" type="box" pos="-1.150 5.680 0.200" size="0.250 0.180 0.200" euler="0 0 -1.5708" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_bath_892" type="box" pos="-1.150 5.660 0.410" size="0.240 0.190 0.015" euler="0 0 -1.5708" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_bath_893" type="box" pos="-1.150 5.980 0.600" size="0.100 0.220 0.200" euler="0 0 -1.5708" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_894" type="box" pos="-1.150 5.760 0.400" size="0.330 0.220 0.400" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f1_bath_895" type="box" pos="-0.290 5.550 0.430" size="0.210 0.275 0.430" euler="0 0 3.1416" material="cabinet_vanity" group="0"/>
+    <geom name="f1_bath_896" type="box" pos="-0.290 5.550 0.880" size="0.220 0.285 0.020" euler="0 0 3.1416" material="marble" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_bath_897" type="box" pos="-0.310 5.550 0.900" size="0.160 0.200 0.012" euler="0 0 3.1416" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_bath_898" type="box" pos="-0.140 5.550 0.980" size="0.020 0.020 0.080" euler="0 0 3.1416" material="metal_steel" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_bath_899" type="box" pos="-0.088 5.550 1.550" size="0.008 0.225 0.400" euler="0 0 3.1416" material="glass_mirror" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_900" type="box" pos="5.850 -0.560 0.585" size="0.484 0.571 0.585" material="collider" group="1"/>
+    <geom name="f1_prop_901" type="box" pos="7.300 -0.560 0.585" size="0.484 0.571 0.585" material="collider" group="1"/>
+    <geom name="f1_prop_902" type="box" pos="7.550 -3.700 0.421" size="0.337 0.316 0.421" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_prop_903" type="box" pos="7.550 -2.200 0.421" size="0.337 0.316 0.421" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_rug_904" type="box" pos="6.550 -2.150 0.012" size="0.950 0.750 0.006" material="fabric_rug_green" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_905" type="box" pos="-5.600 -6.200 0.517" size="0.340 0.400 0.497" material="collider" group="1"/>
+    <geom name="f1_prop_906" type="box" pos="-4.400 -6.200 0.517" size="0.340 0.400 0.497" material="collider" group="1"/>
+    <geom name="f1_prop_907" type="box" pos="2.600 -5.200 0.465" size="0.559 0.238 0.445" material="collider" group="1"/>
+    <geom name="f1_prop_908" type="box" pos="-3.500 -6.700 0.232" size="0.438 0.199 0.212" material="collider" group="1"/>
+    <geom name="f1_prop_909" type="box" pos="1.600 -6.700 0.232" size="0.438 0.199 0.212" material="collider" group="1"/>
+    <geom name="f2_rug_910" type="box" pos="3.300 -2.650 3.012" size="1.300 1.250 0.006" material="fabric_rug_cream" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_911" type="box" pos="3.860 -2.650 3.767" size="0.717 0.979 0.767" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_912" type="box" pos="4.680 -3.730 3.350" size="0.273 0.204 0.350" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_913" type="box" pos="4.680 -1.570 3.350" size="0.273 0.204 0.350" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_914" type="box" pos="1.900 -0.810 3.941" size="0.548 0.234 0.941" material="collider" group="1"/>
+    <geom name="f2_prop_915" type="box" pos="0.750 -4.050 3.533" size="0.407 0.368 0.533" euler="0 0 2.3562" material="collider" group="1"/>
+    <geom name="f2_prop_916" type="box" pos="3.400 -4.300 3.421" size="0.337 0.316 0.421" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f2_rug_917" type="box" pos="-5.100 -3.100 3.012" size="1.100 1.200 0.006" material="fabric_rug_green" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_918" type="box" pos="-5.950 -3.050 3.170" size="1.050 0.800 0.130" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_919" type="box" pos="-5.930 -3.050 3.410" size="1.000 0.760 0.110" material="fabric_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_920" type="box" pos="-5.670 -3.050 3.530" size="0.750 0.790 0.025" material="fabric_duvet_sage" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_921" type="box" pos="-4.940 -3.050 3.340" size="0.030 0.800 0.210" material="fabric_duvet_sage" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_922" type="box" pos="-6.700 -3.431 3.580" size="0.170 0.348 0.060" material="fabric_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_923" type="box" pos="-6.700 -2.669 3.580" size="0.170 0.348 0.060" material="fabric_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_924" type="box" pos="-7.040 -3.050 3.600" size="0.040 0.840 0.600" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_925" type="box" pos="-5.970 -3.050 3.300" size="1.070 0.800 0.300" material="collider" group="1"/>
+    <geom name="f2_prop_926" type="box" pos="-6.830 -4.190 3.308" size="0.242 0.244 0.308" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_927" type="box" pos="-6.830 -1.910 3.308" size="0.242 0.244 0.308" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_928" type="box" pos="-4.300 -1.760 3.606" size="0.577 0.279 0.606" material="collider" group="1"/>
+    <geom name="f2_prop_929" type="box" pos="-3.310 -4.300 3.421" size="0.337 0.316 0.421" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f2_rug_930" type="box" pos="3.350 1.550 3.012" size="1.150 1.250 0.006" material="fabric_rug_blue" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_931" type="box" pos="3.750 1.550 3.170" size="1.050 0.800 0.130" euler="0 0 3.1416" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_932" type="box" pos="3.730 1.550 3.410" size="1.000 0.760 0.110" euler="0 0 3.1416" material="fabric_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_933" type="box" pos="3.470 1.550 3.530" size="0.750 0.790 0.025" euler="0 0 3.1416" material="fabric_duvet" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_934" type="box" pos="2.740 1.550 3.340" size="0.030 0.800 0.210" euler="0 0 3.1416" material="fabric_duvet" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_935" type="box" pos="4.500 1.931 3.580" size="0.170 0.348 0.060" euler="0 0 3.1416" material="fabric_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_936" type="box" pos="4.500 1.169 3.580" size="0.170 0.348 0.060" euler="0 0 3.1416" material="fabric_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_furn_937" type="box" pos="4.840 1.550 3.600" size="0.040 0.840 0.600" euler="0 0 3.1416" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_938" type="box" pos="3.770 1.550 3.300" size="1.070 0.800 0.300" euler="0 0 3.1416" material="collider" group="1"/>
+    <geom name="f2_prop_939" type="box" pos="4.630 0.410 3.308" size="0.242 0.244 0.308" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_940" type="box" pos="4.630 2.690 3.308" size="0.242 0.244 0.308" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_941" type="box" pos="1.150 3.240 3.415" size="0.637 0.276 0.415" material="collider" group="1"/>
+    <geom name="f2_prop_942" type="box" pos="1.150 2.750 3.517" size="0.279 0.290 0.517" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f2_prop_943" type="box" pos="1.400 -0.190 3.941" size="0.548 0.234 0.941" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f2_rug_944" type="box" pos="-4.800 3.750 3.012" size="1.200 1.150 0.006" material="fabric_rug" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_945" type="box" pos="-6.800 3.650 3.415" size="0.637 0.276 0.415" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_946" type="box" pos="-6.200 3.650 3.517" size="0.279 0.290 0.517" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_947" type="box" pos="-6.350 5.800 4.032" size="0.659 0.279 1.032" material="collider" group="1"/>
+    <geom name="f2_prop_948" type="box" pos="-4.600 2.160 4.032" size="0.659 0.279 1.032" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f2_prop_949" type="box" pos="-3.650 5.400 3.533" size="0.407 0.368 0.533" euler="0 0 0.5000" material="collider" group="1"/>
+    <geom name="f2_prop_950" type="box" pos="-3.310 2.300 3.421" size="0.337 0.316 0.421" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f2_bath_951" type="box" pos="-6.710 -0.425 3.060" size="0.390 0.875 0.060" material="marble_white" group="0"/>
+    <geom name="f2_bath_952" type="box" pos="-7.065 -0.425 3.340" size="0.035 0.875 0.220" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_953" type="box" pos="-6.355 -0.425 3.340" size="0.035 0.875 0.220" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_954" type="box" pos="-6.710 -1.265 3.340" size="0.390 0.035 0.220" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_955" type="box" pos="-6.710 0.415 3.340" size="0.390 0.035 0.220" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_956" type="box" pos="-6.710 -0.425 3.240" size="0.320 0.805 0.120" material="water" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_957" type="box" pos="-6.710 -0.425 3.280" size="0.390 0.875 0.280" material="collider" group="1"/>
+    <geom name="f2_bath_958" type="box" pos="-5.700 1.490 3.430" size="0.250 0.450 0.430" euler="0 0 -1.5708" material="cabinet_vanity" group="0"/>
+    <geom name="f2_bath_959" type="box" pos="-5.700 1.490 3.880" size="0.260 0.460 0.020" euler="0 0 -1.5708" material="marble" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_960" type="box" pos="-5.700 1.470 3.900" size="0.160 0.200 0.012" euler="0 0 -1.5708" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_961" type="box" pos="-5.700 1.680 3.980" size="0.020 0.020 0.080" euler="0 0 -1.5708" material="metal_steel" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_962" type="box" pos="-5.700 1.732 4.550" size="0.008 0.400 0.400" euler="0 0 -1.5708" material="glass_mirror" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_963" type="box" pos="-4.500 1.320 3.200" size="0.250 0.180 0.200" euler="0 0 -1.5708" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_964" type="box" pos="-4.500 1.300 3.410" size="0.240 0.190 0.015" euler="0 0 -1.5708" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_965" type="box" pos="-4.500 1.620 3.600" size="0.100 0.220 0.200" euler="0 0 -1.5708" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_966" type="box" pos="-4.500 1.400 3.400" size="0.330 0.220 0.400" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f2_rug_967" type="box" pos="-5.600 -0.100 3.012" size="0.400 0.500 0.006" material="fabric_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_968" type="box" pos="3.975 5.710 3.060" size="0.925 0.390 0.060" material="marble_white" group="0"/>
+    <geom name="f2_bath_969" type="box" pos="3.085 5.710 3.340" size="0.035 0.390 0.220" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_970" type="box" pos="4.865 5.710 3.340" size="0.035 0.390 0.220" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_971" type="box" pos="3.975 5.355 3.340" size="0.925 0.035 0.220" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_972" type="box" pos="3.975 6.065 3.340" size="0.925 0.035 0.220" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_973" type="box" pos="3.975 5.710 3.240" size="0.855 0.320 0.120" material="water" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_974" type="box" pos="3.975 5.710 3.280" size="0.925 0.390 0.280" material="collider" group="1"/>
+    <geom name="f2_bath_975" type="box" pos="4.650 4.300 3.430" size="0.250 0.600 0.430" euler="0 0 3.1416" material="cabinet_vanity" group="0"/>
+    <geom name="f2_bath_976" type="box" pos="4.650 4.300 3.880" size="0.260 0.610 0.020" euler="0 0 3.1416" material="marble" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_977" type="box" pos="4.630 4.600 3.900" size="0.160 0.200 0.012" euler="0 0 3.1416" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_978" type="box" pos="4.840 4.600 3.980" size="0.020 0.020 0.080" euler="0 0 3.1416" material="metal_steel" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_979" type="box" pos="4.630 4.000 3.900" size="0.160 0.200 0.012" euler="0 0 3.1416" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_980" type="box" pos="4.840 4.000 3.980" size="0.020 0.020 0.080" euler="0 0 3.1416" material="metal_steel" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_981" type="box" pos="4.892 4.300 4.550" size="0.008 0.550 0.400" euler="0 0 3.1416" material="glass_mirror" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_982" type="box" pos="1.000 5.680 3.200" size="0.250 0.180 0.200" euler="0 0 -1.5708" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_983" type="box" pos="1.000 5.660 3.410" size="0.240 0.190 0.015" euler="0 0 -1.5708" material="wood_dark" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_bath_984" type="box" pos="1.000 5.980 3.600" size="0.100 0.220 0.200" euler="0 0 -1.5708" material="marble_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_985" type="box" pos="1.000 5.760 3.400" size="0.330 0.220 0.400" euler="0 0 -1.5708" material="collider" group="1"/>
+    <geom name="f2_rug_986" type="box" pos="-0.850 -0.100 3.012" size="0.450 3.300 0.006" material="fabric_rug_blue" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_prop_987" type="box" pos="-2.380 -4.150 3.533" size="0.407 0.368 0.533" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f2_prop_988" type="box" pos="-1.400 5.850 3.445" size="0.559 0.238 0.445" material="collider" group="1"/>
+    <geom name="street_989" type="box" pos="0.000 -14.950 0.005" size="40.000 3.050 0.005" material="asphalt" group="2" contype="0" conaffinity="0"/>
+    <geom name="curb_990" type="box" pos="0.000 -11.825 0.040" size="40.000 0.075 0.040" material="concrete" group="2" contype="0" conaffinity="0"/>
+    <geom name="sidewalk_991" type="box" pos="0.000 -11.300 0.006" size="40.000 0.450 0.006" material="concrete" group="2" contype="0" conaffinity="0"/>
+    <geom name="path_992" type="box" pos="-1.100 -9.325 0.004" size="0.750 1.525 0.004" material="paving" group="2" contype="0" conaffinity="0"/>
+    <geom name="drive_993" type="box" pos="-9.350 -3.850 0.004" size="1.350 8.050 0.004" material="gravel" group="2" contype="0" conaffinity="0"/>
+    <geom name="patio_994" type="box" pos="-2.000 8.300 0.004" size="3.600 1.500 0.004" material="paving" group="2" contype="0" conaffinity="0"/>
+    <geom name="patio_995" type="box" pos="-2.225 6.500 0.004" size="0.775 0.300 0.004" material="paving" group="2" contype="0" conaffinity="0"/>
+    <geom name="bed_996" type="box" pos="-5.000 -8.300 0.015" size="2.100 0.400 0.015" material="dirt" group="2" contype="0" conaffinity="0"/>
+    <geom name="bed_997" type="box" pos="2.800 -8.300 0.015" size="2.100 0.400 0.015" material="dirt" group="2" contype="0" conaffinity="0"/>
+    <geom name="bed_998" type="box" pos="8.700 -2.000 0.015" size="0.450 2.000 0.015" material="dirt" group="2" contype="0" conaffinity="0"/>
+    <geom name="bed_999" type="box" pos="6.800 10.900 0.015" size="3.800 0.700 0.015" material="dirt" group="2" contype="0" conaffinity="0"/>
+    <geom name="bed_1000" type="box" pos="5.700 -10.000 0.015" size="4.700 0.300 0.015" material="dirt" group="2" contype="0" conaffinity="0"/>
+    <geom name="bed_1001" type="box" pos="-5.100 -10.000 0.015" size="2.500 0.300 0.015" material="dirt" group="2" contype="0" conaffinity="0"/>
+    <geom name="fence_1002" type="box" pos="-11.175 -10.700 0.475" size="0.425 0.020 0.475" material="collider" group="1"/>
+    <geom name="fence_rail_1003" type="box" pos="-11.175 -10.700 0.260" size="0.425 0.025 0.040" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_rail_1004" type="box" pos="-11.175 -10.700 0.720" size="0.425 0.025 0.040" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1005" type="box" pos="-11.600 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1006" type="box" pos="-11.387 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1007" type="box" pos="-11.175 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1008" type="box" pos="-10.963 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1009" type="box" pos="-10.750 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_1010" type="box" pos="-4.950 -10.700 0.475" size="3.000 0.020 0.475" material="collider" group="1"/>
+    <geom name="fence_rail_1011" type="box" pos="-4.950 -10.700 0.260" size="3.000 0.025 0.040" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_rail_1012" type="box" pos="-4.950 -10.700 0.720" size="3.000 0.025 0.040" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1013" type="box" pos="-7.950 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1014" type="box" pos="-7.750 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1015" type="box" pos="-7.550 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1016" type="box" pos="-7.350 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1017" type="box" pos="-7.150 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1018" type="box" pos="-6.950 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1019" type="box" pos="-6.750 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1020" type="box" pos="-6.550 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1021" type="box" pos="-6.350 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1022" type="box" pos="-6.150 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1023" type="box" pos="-5.950 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1024" type="box" pos="-5.750 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1025" type="box" pos="-5.550 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1026" type="box" pos="-5.350 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1027" type="box" pos="-5.150 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1028" type="box" pos="-4.950 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1029" type="box" pos="-4.750 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1030" type="box" pos="-4.550 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1031" type="box" pos="-4.350 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1032" type="box" pos="-4.150 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1033" type="box" pos="-3.950 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1034" type="box" pos="-3.750 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1035" type="box" pos="-3.550 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1036" type="box" pos="-3.350 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1037" type="box" pos="-3.150 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1038" type="box" pos="-2.950 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1039" type="box" pos="-2.750 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1040" type="box" pos="-2.550 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1041" type="box" pos="-2.350 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1042" type="box" pos="-2.150 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1043" type="box" pos="-1.950 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_1044" type="box" pos="5.475 -10.700 0.475" size="5.725 0.020 0.475" material="collider" group="1"/>
+    <geom name="fence_rail_1045" type="box" pos="5.475 -10.700 0.260" size="5.725 0.025 0.040" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_rail_1046" type="box" pos="5.475 -10.700 0.720" size="5.725 0.025 0.040" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1047" type="box" pos="-0.250 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1048" type="box" pos="-0.049 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1049" type="box" pos="0.152 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1050" type="box" pos="0.353 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1051" type="box" pos="0.554 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1052" type="box" pos="0.754 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1053" type="box" pos="0.955 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1054" type="box" pos="1.156 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1055" type="box" pos="1.357 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1056" type="box" pos="1.558 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1057" type="box" pos="1.759 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1058" type="box" pos="1.960 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1059" type="box" pos="2.161 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1060" type="box" pos="2.361 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1061" type="box" pos="2.562 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1062" type="box" pos="2.763 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1063" type="box" pos="2.964 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1064" type="box" pos="3.165 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1065" type="box" pos="3.366 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1066" type="box" pos="3.567 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1067" type="box" pos="3.768 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1068" type="box" pos="3.968 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1069" type="box" pos="4.169 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1070" type="box" pos="4.370 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1071" type="box" pos="4.571 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1072" type="box" pos="4.772 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1073" type="box" pos="4.973 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1074" type="box" pos="5.174 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1075" type="box" pos="5.375 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1076" type="box" pos="5.575 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1077" type="box" pos="5.776 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1078" type="box" pos="5.977 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1079" type="box" pos="6.178 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1080" type="box" pos="6.379 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1081" type="box" pos="6.580 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1082" type="box" pos="6.781 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1083" type="box" pos="6.982 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1084" type="box" pos="7.182 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1085" type="box" pos="7.383 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1086" type="box" pos="7.584 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1087" type="box" pos="7.785 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1088" type="box" pos="7.986 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1089" type="box" pos="8.187 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1090" type="box" pos="8.388 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1091" type="box" pos="8.589 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1092" type="box" pos="8.789 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1093" type="box" pos="8.990 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1094" type="box" pos="9.191 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1095" type="box" pos="9.392 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1096" type="box" pos="9.593 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1097" type="box" pos="9.794 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1098" type="box" pos="9.995 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1099" type="box" pos="10.196 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1100" type="box" pos="10.396 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1101" type="box" pos="10.597 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1102" type="box" pos="10.798 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1103" type="box" pos="10.999 -10.670 0.470" size="0.035 0.012 0.470" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="fence_picket_1104" type="box" pos="11.200 -10.670 0.500" size="0.040 0.040 0.500" material="cabinet_fence" group="0" contype="0" conaffinity="0"/>
+    <geom name="hedge_1105" type="box" pos="-11.600 1.100 0.600" size="0.300 11.800 0.600" material="collider" group="1"/>
+    <geom name="hedge_1106" type="box" pos="-0.200 12.600 0.600" size="11.700 0.300 0.600" material="collider" group="1"/>
+    <geom name="hedge_1107" type="box" pos="11.200 1.100 0.600" size="0.300 11.800 0.600" material="collider" group="1"/>
+    <geom name="tree_trunk_1108" type="cylinder" pos="-6.400 -9.400 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1109" type="cylinder" pos="6.200 -9.200 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1110" type="cylinder" pos="7.800 8.400 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1111" type="cylinder" pos="-7.600 10.600 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1112" type="cylinder" pos="9.600 3.200 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1113" type="cylinder" pos="9.700 -6.300 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1114" type="cylinder" pos="2.600 11.400 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1115" type="cylinder" pos="-9.400 8.600 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1116" type="cylinder" pos="-10.600 11.600 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="tree_trunk_1117" type="cylinder" pos="10.400 11.600 1.500" size="0.160 1.500" material="collider" group="1"/>
+    <geom name="f1_prop_1118" type="box" pos="-2.200 8.400 0.429" size="0.372 0.879 0.429" euler="0 0 1.5708" material="collider" group="1"/>
+    <geom name="f1_prop_1119" type="box" pos="0.600 9.450 0.445" size="0.559 0.238 0.445" material="collider" group="1"/>
+    <geom name="f1_prop_1120" type="box" pos="-5.000 9.450 0.212" size="0.438 0.199 0.212" material="collider" group="1"/>
   </worldbody>
 </mujoco>

@@ -37,7 +37,11 @@ The pieces it would have saved take about 150 lines here (`observations.ts`), ch
   - G1: the mjlab flat velocity policy from the mjswan HF repo (Apache-2.0).
   - Go2: diasAiMaster/unitree-go2-velocity-flat (BSD-3 per its model card).
   - A Go1 fallback wasn't needed.
-- **Scenes are procedural (`scenes.py`).** Simple box, plane and heightfield collisions. KayKit CC0 furniture is visual only, with invisible box colliders.
+- **Scenes are procedural (`scenes.py` → `house.py`, `park.py`, `scene_lib.py`).** Simple box, plane and heightfield collisions. Furniture is visual-only glTF with invisible box colliders.
+- **House = Sears "Magnolia" (1921, public domain), adapted for robots:** wider doors and halls, a straight stair, merged baths, the porch roof as a walkable `f2_` terrace. Furnished with 25 CC0 Poly Haven models plus primitive-built kitchen and bath fittings. Adaptations are listed in `tools/model-prep/attribution/house.md`.
+- **Textures:** 22 CC0 PBR sets (Poly Haven, ambientCG) mapped by material-name prefix (`docs/SCENE_CONTRACT.md`), world-metre UVs, anti-tiling on ground materials, HDRI sky for outdoor scenes. Clear-coat was dropped from textured materials (it stalls SwiftShader).
+- **Decor (`src/render/decor/`):** procedural instanced grass, flowers, bushes, rocks, trees and hedges, defined per scene in `scene.json`. About 370k tris in the house lot and 660k in the park, cut 4× on low quality. Trees get MJCF trunk colliders.
+- **Gaussian splats were skipped:** they don't match the collision geometry and cost 20–100 MB per scene.
 - **House interior floors are visual-only thin slabs.** The ground plane does the colliding, which avoids z-fighting and robot snags.
 - **Heightfield fix:** MuJoCo normalizes `elevation` to [0,1] and reads row 0 as +y. The generator pre-normalizes, sets size[2] = true max, and flips the rows. The renderer reads the internal `hfield_data`, where row 0 = −y.
 - **Cutaway:** `f2_*` geoms hide while the robot is downstairs.
@@ -47,6 +51,22 @@ The pieces it would have saved take about 150 lines here (`observations.ts`), ch
   - one panel at a time under 768 px;
   - the Controls sheet replaces the joystick while it's open.
 - **`?touch` URL flag** forces the joystick, for testing on desktop.
+
+## Verified after the maps rebuild (2026-12-20)
+
+- `npx tsc -b` and `npm run build` pass.
+- `verify_policy.py --forward 0.6`, 10 s, no falls:
+  - house, G1: vx 0.53;
+  - house, Go2: vx 0.70 (spawn ray from floor level via `--spawn=x,y,yaw,0`);
+  - park, G1: vx 0.54;
+  - park, Go2: vx 0.69.
+- Chrome on the RTX 4050:
+  - house at 75–130 fps; holding W for 3 s walked G1 1.7 m;
+  - the "Upper floor" and "Ground floor" buttons both land standing;
+  - park at 144 fps;
+  - no console errors;
+  - no horizontal scroll at 375/768/1440.
+- Screenshots: `websites/.shots/merge/`.
 
 ## Verified (this session)
 
@@ -91,13 +111,15 @@ The pieces it would have saved take about 150 lines here (`observations.ts`), ch
 - **First load** is about 10–15 MB gzipped: ORT wasm 3.9 MB, MuJoCo wasm 1.8 MB, JS 310 KB, plus robot meshes (G1 6.7 MB raw) and the scene. Meshes are STL and could become Draco/meshopt glTF for the visuals.
 - **Vite warns "module externalized for browser compatibility"** from mujoco.js's Node branch. This is harmless.
 - **On a slow device the sim runs in slow motion** (real-time factor < 1) rather than skipping policy steps, which keeps the policy stable. The UI warns when this happens.
+- **`scene-shot` renders with SwiftShader**, so with the textured scenes it runs at about 1 fps and the sim crawls. Walking looks broken there but isn't: on the RTX 4050 in Chrome the house runs at 75–120 fps and the park at 144 fps, and W walks normally. `tp:` takes the **base** height (about 0.8 for G1), not the floor height.
+- **Small visual nits:** the fireplace mantel also shows on the chimney's back face; interior walls in shade read slightly cool; leaves and hedges use a grass texture as a stand-in; conifers look flat up close.
 - **Git Bash rewrites `/robot-playground/`** in `BASE_PATH`. Use `MSYS_NO_PATHCONV=1` locally. CI is unaffected.
 
 ## Next steps
 
 1. **NavigationService:** A* over `regions.json` connections, then pure pursuit to `setVelocityCommand`. Wire up the `go_to` and `stop` tools.
 2. **Stair-capable locomotion:** add a `height_scan` observation term using `mj_ray` on a grid, and train or borrow a rough-terrain G1/Go2 policy. Then set the stair connections to traversable.
-3. **AgentBridge:** an LLM with tool use, a key kept in the browser, and a chat panel using `AGENT_TOOLS`.
+3. **AgentBridge:** an LLM tool-use loop over `AGENT_TOOLS` and a chat panel, calling Claude through `src/agent/transport.ts` → `proxy/` (the key stays in the Worker; $10/month workspace cap). Setup in `docs/AGENT_PROXY.md`.
 4. **Drop in SuperMimic:** run `policy_config.py`, register any new observation terms, and add a `set_style` switch.
 5. **GEAR-SONIC style mode** (G1): encoder + decoder ONNX (about 90 MB, opt-in) driven by precomputed motion clips. See ARCHITECTURE.md.
-6. **Visual polish:** Gaussian splat "HD" house (Spark), and meshopt-compressed robot visuals.
+6. **Visual polish:** warmer indoor fill light, a real foliage texture, and meshopt-compressed robot visuals.

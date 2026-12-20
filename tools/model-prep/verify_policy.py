@@ -117,19 +117,21 @@ class Controller:
 
 
 def run(robot: str, policy: str, scene: str, seconds: float, plan: list[tuple[float, tuple[float, float, float]]],
-        spawn: tuple[float, float, float] | None = None) -> dict:
+        spawn: tuple[float, ...] | None = None) -> dict:
   xml, assets = load_vfs(scene, robot)
   model = mujoco.MjModel.from_xml_string(xml, assets)
   data = mujoco.MjData(model)
   key = model.key("home").id
   mujoco.mj_resetDataKeyframe(model, data, key)
   if spawn:
-    x, y, yaw = spawn
+    x, y, yaw = spawn[:3]
+    # Optional 4th value: floor level to stand on. Like RobotController.getSpawnHeightNear,
+    # the ray then starts just above it, so a two-storey house doesn't spawn on the top slab.
+    from_z = spawn[3] + 0.4 if len(spawn) > 3 else 5.0
     mujoco.mj_forward(model, data)
-    # drop onto whatever is below (same rule as RobotController.getSpawnHeightNear)
     geomid = np.zeros(1, dtype=np.int32)
-    d = mujoco.mj_ray(model, data, np.array([x, y, 5.0]), np.array([0, 0, -1.0]), np.array([1, 1, 0, 0, 0, 0], dtype=np.uint8), 1, -1, geomid)
-    ground = 5.0 - d if d >= 0 else 0.0
+    d = mujoco.mj_ray(model, data, np.array([x, y, from_z]), np.array([0, 0, -1.0]), np.array([1, 1, 0, 0, 0, 0], dtype=np.uint8), 1, -1, geomid)
+    ground = from_z - d if d >= 0 else 0.0
     data.qpos[0:3] = [x, y, ground + data.qpos[2] + 0.02]
     data.qpos[3:7] = [math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)]
   cfg = json.loads((SIM / "policies" / f"{policy}.json").read_text())
@@ -175,7 +177,7 @@ if __name__ == "__main__":
   ap.add_argument("--policy", required=True)
   ap.add_argument("--scene", default="flat")
   ap.add_argument("--seconds", type=float, default=16.0)
-  ap.add_argument("--spawn", type=str, default=None, help="x,y,yaw")
+  ap.add_argument("--spawn", type=str, default=None, help="x,y,yaw[,floor_z]")
   ap.add_argument("--forward", type=float, default=None, help="only walk straight at this speed after 1 s")
   args = ap.parse_args()
   plan = [(0.0, (0.0, 0.0, 0.0)), (2.0, (0.8, 0.0, 0.0)), (7.0, (0.5, 0.0, 0.6)), (10.0, (0.0, 0.3, 0.0)), (13.0, (0.0, 0.0, -0.8))]

@@ -11,7 +11,7 @@
 //   tp:X,Y,Z,YAW              teleport the robot first (e.g. upstairs: tp:0,1.5,3.8,0)
 //   wait:MS                   wait (e.g. let the robot walk / settle)
 //   walk:MS                   hold W for MS milliseconds
-// Flags: --w=1400 --h=900 --ui (keep the UI visible; hidden by default)
+// Flags: --w=1400 --h=900 --ui (keep the UI visible; hidden by default) --timeout=MS (load wait, default 400000)
 //
 // Prints console errors / failed requests and exits 1 if there were any.
 import { mkdirSync } from 'node:fs';
@@ -37,7 +37,7 @@ page.on('response', (r) => r.status() >= 400 && problems.push(`http ${r.status()
 
 const t0 = Date.now();
 await page.goto(url);
-await page.waitForFunction(() => window.playground?.runtime?.isLoaded, null, { timeout: 120000 });
+await page.waitForFunction(() => window.playground?.runtime?.isLoaded, null, { timeout: +(flags.timeout ?? 400000) });
 console.log(`loaded in ${Date.now() - t0} ms`);
 await page.waitForTimeout(1000);
 if (!('ui' in flags)) {

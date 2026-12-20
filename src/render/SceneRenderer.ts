@@ -10,10 +10,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import type { MjData, MjModel, Mujoco, ScenePropConfig } from '../sim/mujoco';
 import { baseUrl } from '../sim/mujoco';
 import { buildDecor, type DecorHandle, type DecorItem } from './decor';
-import { materialFor, type ScenePalette } from './materials';
+import { isOutdoorMaterial, materialFor, type ScenePalette } from './materials';
 
 export type CameraMode = 'orbit' | 'follow' | 'map';
 
@@ -52,6 +53,14 @@ export class SceneRenderer {
   private faded = new Set<THREE.Mesh>();
   private fadeMats = new Map<THREE.Material, THREE.Material>();
   private sun: THREE.DirectionalLight;
+  private hemi: THREE.HemisphereLight;
+  private pmrem: THREE.PMREMGenerator;
+  private roomEnv: THREE.Texture;
+  /** Poly Haven HDRI: PMREM for lighting, raw equirect for the sky background. */
+  private skyEnv: THREE.Texture | null = null;
+  private skyTex: THREE.Texture | null = null;
+  private outdoor = false;
+  private bgColor = 0x0d1117;
   private mode: CameraMode = 'follow';
   private lastFocus = new THREE.Vector3();
   private dragLine: THREE.Line;
@@ -64,7 +73,7 @@ export class SceneRenderer {
   private props = new THREE.Group();
   private decor: DecorHandle | null = null;
   private decorToken = 0;
-  private clock = new THREE.Clock();
+  private readonly startTime = performance.now();
   private propToken = 0;
   overlay: THREE.Group = new THREE.Group();
 
@@ -77,7 +86,7 @@ export class SceneRenderer {
     this.renderer.shadowMap.enabled = quality.shadows;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 0.95;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.style.touchAction = 'none';
@@ -89,9 +98,24 @@ export class SceneRenderer {
     this.root.add(this.props);
     this.scene.add(this.overlay);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    // Image-based lighting: RoomEnvironment until the HDRI sky arrives (~1.4 MB, cached).
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.roomEnv = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = this.roomEnv;
     this.scene.environmentIntensity = 0.45;
+    new HDRLoader().load(
+      baseUrl('sim/env/sky_1k.hdr'),
+      (tex) => {
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        this.skyTex = tex;
+        this.skyEnv = this.pmrem.fromEquirectangular(tex).texture;
+        this.applySky();
+      },
+      undefined,
+      () => {
+        /* keep RoomEnvironment if the HDRI fails to load */
+      },
+    );
 
     this.perspective = new THREE.PerspectiveCamera(45, 1, 0.05, 400);
     this.perspective.position.set(3, 2, 3);
@@ -104,14 +128,16 @@ export class SceneRenderer {
     this.controls.minDistance = 0.8;
     this.controls.maxDistance = 30;
 
-    this.scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x2a2622, 0.9));
-    this.sun = new THREE.DirectionalLight(0xfff2e0, 2.2);
-    this.sun.castShadow = true;
+    this.hemi = new THREE.HemisphereLight(0xfff4e6, 0x6b5a45, 0.35);
+    this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xfff0d8, 2.6);
+    this.sun.castShadow = quality.shadows;
     this.sun.shadow.mapSize.set(2048, 2048);
     const s = this.sun.shadow.camera;
-    s.left = -8; s.right = 8; s.top = 8; s.bottom = -8; s.near = 0.5; s.far = 40;
+    s.left = -9; s.right = 9; s.top = 9; s.bottom = -9; s.near = 0.5; s.far = 45;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
+    this.sun.shadow.radius = 2.5;
     this.scene.add(this.sun, this.sun.target);
 
     const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -170,8 +196,8 @@ export class SceneRenderer {
   /** Rebuild all geometry for a new model. */
   build(mj: Mujoco, model: MjModel, robotRootBody: number, palette: ScenePalette, background: number): void {
     this.clearGeoms();
-    this.scene.background = new THREE.Color(background);
-    this.scene.fog = new THREE.Fog(background, 25, 90);
+    this.bgColor = background;
+    this.outdoor = false;
     const type = model.geom_type as Int32Array;
     const group = model.geom_group as Int32Array;
     const size = model.geom_size as Float64Array;
@@ -181,37 +207,59 @@ export class SceneRenderer {
     const dataid = model.geom_dataid as Int32Array;
     const bodyid = model.geom_bodyid as Int32Array;
     const rootid = model.body_rootid as Int32Array;
+    const gpos = model.geom_pos as Float64Array;
+    const gquat = model.geom_quat as Float64Array;
     const meshCache = new Map<number, THREE.BufferGeometry>();
+    const geomMatrix = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
 
     for (let i = 0; i < model.ngeom; i++) {
       if (group[i] > 2) continue; // groups 3+ are collision-only
       const t = type[i];
       const sz = [size[i * 3], size[i * 3 + 1], size[i * 3 + 2]];
+      const isRobot = rootid[bodyid[i]] === robotRootBody && bodyid[i] !== 0;
+      // Static (world body) geoms get UVs in world metres, so textures line up across
+      // neighbouring walls/floors; moving geoms use their local frame.
+      const world = bodyid[i] === 0;
+      if (world) {
+        q.set(gquat[i * 4 + 1], gquat[i * 4 + 2], gquat[i * 4 + 3], gquat[i * 4]);
+        geomMatrix.compose(new THREE.Vector3(gpos[i * 3], gpos[i * 3 + 1], gpos[i * 3 + 2]), q, new THREE.Vector3(1, 1, 1));
+      }
+      const uvMatrix = world ? geomMatrix : null;
       let geo: THREE.BufferGeometry;
       switch (t) {
         case GEOM.PLANE:
           geo = new THREE.PlaneGeometry(sz[0] > 0 ? sz[0] * 2 : 400, sz[1] > 0 ? sz[1] * 2 : 400);
+          if (!isRobot) boxProjectUV(geo, uvMatrix);
           break;
         case GEOM.SPHERE:
           geo = new THREE.SphereGeometry(sz[0], 24, 16);
+          scaleUV(geo, 2 * Math.PI * sz[0], Math.PI * sz[0]);
           break;
         case GEOM.CAPSULE:
-          geo = new THREE.CapsuleGeometry(sz[0], sz[1] * 2, 8, 16).rotateX(Math.PI / 2);
+          geo = new THREE.CapsuleGeometry(sz[0], sz[1] * 2, 8, 16);
+          scaleUV(geo, 2 * Math.PI * sz[0], Math.PI * sz[0] + sz[1] * 2);
+          geo.rotateX(Math.PI / 2);
           break;
         case GEOM.ELLIPSOID:
           geo = new THREE.SphereGeometry(1, 24, 16).scale(sz[0], sz[1], sz[2]);
+          scaleUV(geo, Math.PI * (sz[0] + sz[1]), Math.PI * sz[2]);
           break;
         case GEOM.CYLINDER:
-          geo = new THREE.CylinderGeometry(sz[0], sz[0], sz[1] * 2, 24).rotateX(Math.PI / 2);
+          geo = new THREE.CylinderGeometry(sz[0], sz[0], sz[1] * 2, 24);
+          cylinderUV(geo, sz[0], sz[1] * 2);
+          geo.rotateX(Math.PI / 2);
           break;
         case GEOM.BOX:
           geo = new THREE.BoxGeometry(sz[0] * 2, sz[1] * 2, sz[2] * 2);
+          if (!isRobot) boxProjectUV(geo, uvMatrix);
           break;
         case GEOM.MESH: {
           const m = dataid[i];
           let g = meshCache.get(m);
           if (!g) {
             g = this.meshGeometry(model, m);
+            if (!isRobot) boxProjectUV(g, null);
             meshCache.set(m, g);
           }
           geo = g;
@@ -223,7 +271,6 @@ export class SceneRenderer {
         default:
           continue;
       }
-      const isRobot = rootid[bodyid[i]] === robotRootBody && bodyid[i] !== 0;
       const color =
         matid[i] >= 0
           ? [matRgba[matid[i] * 4], matRgba[matid[i] * 4 + 1], matRgba[matid[i] * 4 + 2], matRgba[matid[i] * 4 + 3]]
@@ -231,6 +278,7 @@ export class SceneRenderer {
       if (color[3] === 0) continue;
       const matName = matid[i] >= 0 ? mj.mj_id2name(model, mj.mjtObj.mjOBJ_MATERIAL.value, matid[i]) ?? '' : '';
       const geomName = mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM.value, i) ?? '';
+      if (!isRobot && (t === GEOM.HFIELD || isOutdoorMaterial(matName))) this.outdoor = true;
       const material = materialFor({ color, matName, geomName, isRobot, type: t, palette, size: sz });
       const mesh = new THREE.Mesh(geo, material);
       mesh.castShadow = t !== GEOM.PLANE && t !== GEOM.HFIELD;
@@ -246,6 +294,27 @@ export class SceneRenderer {
       if (isRobot) this.robotMeshes.push(mesh);
       if (/_wall|_rail/.test(geomName)) this.occluders.push(mesh);
     }
+    this.applySky();
+  }
+
+  /**
+   * Outdoor-feeling scenes (grass, terrain) get the HDRI sky as background, HDRI
+   * lighting and light aerial fog; the bare test floor keeps its dark studio look.
+   */
+  private applySky(): void {
+    const outdoor = this.outdoor;
+    if (outdoor && this.skyTex) {
+      this.scene.background = this.skyTex;
+      this.scene.backgroundIntensity = 1.0;
+      this.scene.backgroundBlurriness = 0.0;
+    } else {
+      this.scene.background = new THREE.Color(outdoor ? 0xb8cde0 : this.bgColor);
+    }
+    this.scene.fog = outdoor ? new THREE.Fog(0xc4d3e0, 30, 140) : new THREE.Fog(this.bgColor, 25, 90);
+    this.scene.environment = outdoor ? (this.skyEnv ?? this.roomEnv) : this.roomEnv;
+    this.scene.environmentIntensity = outdoor ? 0.6 : 0.5;
+    this.hemi.intensity = outdoor ? 0.45 : 0.6;
+    this.sun.intensity = outdoor ? 3.0 : 2.4;
   }
 
   private meshGeometry(model: MjModel, m: number): THREE.BufferGeometry {
@@ -283,20 +352,47 @@ export class SceneRenderer {
       }
     }
     geo.computeVertexNormals();
-    // Color by height and slope: lush grass low, dry grass mid, dirt on slopes, rock high.
+    // UVs in metres (the grass/dirt sets tile at real scale).
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i), pos.getY(i));
+    // Vertex colour tints the neutral grass albedo (divide by its ~0.48 linear mean):
+    // lush green low, drier/yellower high, grey on the tops. `dirt` blends to bare earth
+    // on slopes and in a few noisy worn patches (see materials.terrainMaterial).
     const nrm = geo.attributes.normal as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
-    const grass = new THREE.Color(0x3f6b2a), dry = new THREE.Color(0x7a8a3c), dirt = new THREE.Color(0x6b5139), rock = new THREE.Color(0x7d7a74);
+    const dirtMask = new Float32Array(pos.count);
+    const k = 1 / 0.48;
+    const lush = new THREE.Color().setRGB(0.3, 0.47, 0.2, THREE.SRGBColorSpace).multiplyScalar(k);
+    const lush2 = new THREE.Color().setRGB(0.36, 0.5, 0.2, THREE.SRGBColorSpace).multiplyScalar(k);
+    const dry = new THREE.Color().setRGB(0.52, 0.55, 0.28, THREE.SRGBColorSpace).multiplyScalar(k);
+    const rock = new THREE.Color().setRGB(0.56, 0.54, 0.5, THREE.SRGBColorSpace).multiplyScalar(k);
     const tmp = new THREE.Color();
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const vnoise = (x: number, y: number) => {
+      const h = (a: number, b: number) => {
+        const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+        return s - Math.floor(s);
+      };
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = h(ix, iy) + (h(ix + 1, iy) - h(ix, iy)) * ux;
+      const b = h(ix, iy + 1) + (h(ix + 1, iy + 1) - h(ix, iy + 1)) * ux;
+      return a + (b - a) * uy;
+    };
     for (let i = 0; i < pos.count; i++) {
       const slope = 1 - nrm.getZ(i);
       const h = heights[i];
-      tmp.copy(grass).lerp(dry, Math.min(1, Math.max(0, (h - 0.25) * 2.5)));
-      tmp.lerp(dirt, Math.min(1, Math.max(0, (slope - 0.06) * 6)));
-      tmp.lerp(rock, Math.min(1, Math.max(0, (h - 0.7) * 4)));
+      const x = pos.getX(i), y = pos.getY(i);
+      const n1 = vnoise(x * 0.15, y * 0.15);
+      const n2 = vnoise(x * 0.45 + 13, y * 0.45 + 7);
+      tmp.copy(lush).lerp(lush2, n1);
+      tmp.lerp(dry, clamp01((h - 0.3) * 2.2 + (n2 - 0.5) * 0.4));
+      tmp.lerp(rock, clamp01((h - 0.75) * 4));
       colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
+      dirtMask[i] = clamp01((slope - 0.07) * 5) + clamp01((n2 - 0.78) * 3) * 0.7;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('dirt', new THREE.BufferAttribute(dirtMask, 1));
     return geo;
   }
 
@@ -493,7 +589,7 @@ export class SceneRenderer {
 
   /** Per-frame: follow the robot, move the shadow frustum, draw. */
   render(focus: THREE.Vector3, drag: { anchorWorld: THREE.Vector3; target: THREE.Vector3 } | null): void {
-    this.decor?.update?.(this.clock.getElapsedTime());
+    this.decor?.update?.((performance.now() - this.startTime) / 1000);
     if (this.mode === 'follow') {
       const delta = focus.clone().sub(this.lastFocus);
       this.perspective.position.add(delta);
@@ -589,5 +685,52 @@ export class SceneRenderer {
     this.controls.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
+  }
+}
+
+/* ------------------------------------------------------------------ world-scale UVs */
+
+/**
+ * Box projection: each vertex takes the two coordinates (metres) orthogonal to its
+ * dominant normal axis. With `m` (geom -> world) the projection happens in world
+ * space so neighbouring static geoms tile continuously.
+ */
+function boxProjectUV(geo: THREE.BufferGeometry, m: THREE.Matrix4 | null): void {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const nrm = geo.attributes.normal as THREE.BufferAttribute | undefined;
+  if (!nrm) return;
+  const uv = new Float32Array(pos.count * 2);
+  const p = new THREE.Vector3(), n = new THREE.Vector3();
+  const nm = m ? new THREE.Matrix3().getNormalMatrix(m) : null;
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    n.fromBufferAttribute(nrm, i);
+    if (m && nm) {
+      p.applyMatrix4(m);
+      n.applyMatrix3(nm);
+    }
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    let u: number, v: number;
+    if (az >= ax && az >= ay) { u = p.x; v = p.y; }
+    else if (ax >= ay) { u = Math.sign(n.x) * p.y; v = p.z; }
+    else { u = -Math.sign(n.y) * p.x; v = p.z; }
+    uv[i * 2] = u; uv[i * 2 + 1] = v;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+/** Parametric UVs (0..1) -> metres. */
+function scaleUV(geo: THREE.BufferGeometry, su: number, sv: number): void {
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+}
+
+/** Cylinder (axis = y, before rotation): side wraps the circumference, caps span the diameter. */
+function cylinderUV(geo: THREE.BufferGeometry, r: number, h: number): void {
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  const nrm = geo.attributes.normal as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) {
+    if (Math.abs(nrm.getY(i)) > 0.5) uv.setXY(i, uv.getX(i) * 2 * r, uv.getY(i) * 2 * r);
+    else uv.setXY(i, uv.getX(i) * 2 * Math.PI * r, uv.getY(i) * h);
   }
 }

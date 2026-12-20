@@ -229,11 +229,13 @@ uv run python robots.py --src src --out ../../public/sim/robots
 - simplifies the meshes (G1: 393k → 138k triangles);
 - writes `robot.xml` plus the STL files.
 
-`scenes.py` regenerates the house and park scenes. It needs [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) for the house props:
+`scenes.py` regenerates the scenes (`house.py`, `park.py`, shared helpers in `scene_lib.py`). The house furniture comes from Poly Haven: `fetch_polyhaven.py` downloads and shrinks the models first.
 
 ```bash
-uv run python scenes.py --kaykit <path>/addons/kaykit_furniture_bits/Assets/gltf
+uv run python scenes.py --only house   # or --only park; no flag rebuilds both
 ```
+
+Material names and the decor schema are specified in [docs/SCENE_CONTRACT.md](docs/SCENE_CONTRACT.md). To look at a scene headlessly, run `node tools/scene-shot.mjs <url> <outPrefix> [views]` (views: `map`, `follow`, `cam:X,Y,Z:TX,TY,TZ`, `tp:X,Y,BASE_Z,YAW`, `walk:MS`). It renders with SwiftShader (CPU), so the sim runs in slow motion there: judge walking in a real browser.
 
 `go2_policy_config.py` writes the Go2 policy JSON by hand. That checkpoint has no mjlab metadata, so the values come from its `deploy.yaml`.
 

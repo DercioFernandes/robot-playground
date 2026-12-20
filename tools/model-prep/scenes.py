@@ -1,6 +1,9 @@
 """Generate the browser scenes (MJCF + scene.json + regions.json).
 
-  uv run python scenes.py --kaykit <KayKit-Furniture-Bits-1.0 clone>
+  uv run python scenes.py [--only house|park] [--models <glTF folder dir>] [--kaykit <dir>]
+
+House furniture is CC0 Poly Haven glTF folders in public/sim/scenes/house/props/<id>/,
+fetched with fetch_polyhaven.py (see attribution/house.md). --kaykit is optional/legacy.
 
 Scenes are written to public/sim/scenes/<id>/. Every scene MJCF <include>s
 "robot.xml", which the browser (and verify_policy.py) supplies from
@@ -25,12 +28,11 @@ from park import build_park
 
 if __name__ == "__main__":
   ap = argparse.ArgumentParser()
-  ap.add_argument("--kaykit", type=Path, help="KayKit-Furniture-Bits-1.0/addons/kaykit_furniture_bits/Assets/gltf")
+  ap.add_argument("--kaykit", type=Path, help="(legacy, optional) KayKit-Furniture-Bits-1.0/addons/kaykit_furniture_bits/Assets/gltf")
+  ap.add_argument("--models", type=Path, help="dir of glTF model folders (default: public/sim/scenes/house/props)")
   ap.add_argument("--only", choices=["house", "park"], default=None)
   args = ap.parse_args()
   if args.only in (None, "house"):
-    if not args.kaykit:
-      raise SystemExit("--kaykit is required for the house scene")
-    build_house(args.kaykit)
+    build_house(args.kaykit, args.models)
   if args.only in (None, "park"):
     build_park()
