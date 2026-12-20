@@ -22,13 +22,17 @@ export interface RobotEntry {
 }
 
 export interface EyeMount {
+  /** Shown over the feed. */
+  label: string;
   body: string;
   /** Offset from the body origin in the body frame (m). */
   pos: [number, number, number];
-  /** Downward tilt (rad). */
+  /** Downward tilt (rad), positive = nose down (URDF rpy pitch). */
   pitch: number;
-  /** Vertical field of view (deg). */
-  fov: number;
+  /** Horizontal field of view (deg). */
+  hfov: number;
+  /** Image width / height. The feed is letterboxed to this, like a real camera. */
+  aspect: number;
 }
 
 export interface SceneEntry {
@@ -55,9 +59,9 @@ export const ROBOTS: Record<string, RobotEntry> = {
     maxSpeed: { vx: 1.0, vy: 0.5, wz: 1.0 },
     scenes: ['house', 'flat'],
     defaultScene: 'house',
-    // Head depth camera. Unitree's URDF puts the D435 at ~(0.058, 0.018, 0.430) on
-    // torso_link, tilted ~48 deg down; tilted less here so the view shows the room.
-    eye: { body: 'torso_link', pos: [0.1, 0.0, 0.43], pitch: 0.3, fov: 58 },
+    // Head RealSense D435: unitree_ros g1_29dof.urdf, d435_joint on torso_link,
+    // xyz (0.0576235, 0.01753, 0.41987), rpy (0, 0.8307767, 0). RGB 69 x 42 deg, 16:9.
+    eye: { label: 'Head camera · RealSense D435 RGB', body: 'torso_link', pos: [0.0576235, 0.01753, 0.41987], pitch: 0.8307767, hfov: 69, aspect: 16 / 9 },
     estimator: { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'] },
   },
   go2: {
@@ -72,8 +76,10 @@ export const ROBOTS: Record<string, RobotEntry> = {
     maxSpeed: { vx: 1.2, vy: 0.6, wz: 1.0 },
     scenes: ['park', 'house', 'flat'],
     defaultScene: 'park',
-    // Front camera in the head, ~(0.327, 0, 0.043) on base_link.
-    eye: { body: 'base_link', pos: [0.34, 0.0, 0.045], pitch: 0.08, fov: 62 },
+    // Front camera: unitree_ros go2_description.urdf, front_camera_joint on base,
+    // xyz (0.32715, -0.00003, 0.04297), rpy 0. Lens FOV is not in the URDF: 90 deg
+    // horizontal, 16:9 is an assumption.
+    eye: { label: 'Front camera', body: 'base_link', pos: [0.32715, -0.00003, 0.04297], pitch: 0, hfov: 90, aspect: 16 / 9 },
     estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'] },
   },
 };

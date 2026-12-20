@@ -180,8 +180,6 @@ export class SceneRenderer {
     if (h / w > 1.3) this.perspective.setViewOffset(w, h, 0, -h * 0.12, w, h);
     else this.perspective.clearViewOffset();
     this.perspective.updateProjectionMatrix();
-    this.eye.aspect = w / h;
-    this.eye.updateProjectionMatrix();
     this.updateOrtho();
   }
 
@@ -570,11 +568,13 @@ export class SceneRenderer {
     return this.mode === 'follow' || this.mode === 'orbit';
   }
 
-  /** Pose the onboard camera (three.js world frame). */
-  setEyePose(pos: THREE.Vector3, forward: THREE.Vector3, up: THREE.Vector3, fov: number): void {
+  /** Pose the onboard camera (three.js world frame); hfov in degrees, aspect = width / height. */
+  setEyePose(pos: THREE.Vector3, forward: THREE.Vector3, up: THREE.Vector3, hfov: number, aspect: number): void {
     const cam = this.eye;
-    if (cam.fov !== fov) {
-      cam.fov = fov;
+    const vfov = (2 * Math.atan(Math.tan((hfov * Math.PI) / 360) / aspect) * 180) / Math.PI;
+    if (cam.fov !== vfov || cam.aspect !== aspect) {
+      cam.fov = vfov;
+      cam.aspect = aspect;
       cam.updateProjectionMatrix();
     }
     cam.position.copy(pos);
@@ -635,7 +635,31 @@ export class SceneRenderer {
       this.dragDot.position.copy(drag.target);
     }
     this.dragLine.visible = this.dragDot.visible = !!drag;
-    this.renderer.render(this.scene, this.activeCamera);
+    if (this.mode === 'eye') this.renderLetterboxed(this.eye);
+    else this.renderer.render(this.scene, this.activeCamera);
+  }
+
+  /** Draw a fixed-aspect camera feed centred in the canvas, black bars around it. */
+  private renderLetterboxed(cam: THREE.PerspectiveCamera): void {
+    const w = this.container.clientWidth || 1;
+    const h = this.container.clientHeight || 1;
+    const fw = Math.min(w, h * cam.aspect);
+    const fh = fw / cam.aspect;
+    const x = (w - fw) / 2, y = (h - fh) / 2;
+    const r = this.renderer;
+    const prev = r.getClearColor(new THREE.Color());
+    const prevAlpha = r.getClearAlpha();
+    r.setViewport(0, 0, w, h);
+    r.setScissorTest(false);
+    r.setClearColor(0x000000, 1);
+    r.clear();
+    r.setClearColor(prev, prevAlpha);
+    r.setViewport(x, y, fw, fh);
+    r.setScissor(x, y, fw, fh);
+    r.setScissorTest(true);
+    r.render(this.scene, cam);
+    r.setScissorTest(false);
+    r.setViewport(0, 0, w, h);
   }
 
   private updateOcclusion(focus: THREE.Vector3): void {
@@ -680,6 +704,7 @@ export class SceneRenderer {
 
   /** Raycast the robot under a pointer; returns body id and world hit point (three frame). */
   pickRobot(clientX: number, clientY: number): { body: number; point: THREE.Vector3 } | null {
+    if (this.mode === 'eye') return null; // the robot can't be grabbed through its own camera
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.activeCamera);

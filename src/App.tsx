@@ -296,6 +296,16 @@ export default function App() {
         onInfo={() => setInfo(true)}
       />
 
+      {/* onboard camera caption */}
+      {camera === 'eye' && !loading && (
+        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 -translate-x-1/2 sm:top-24">
+          <span className="whitespace-nowrap rounded-full border border-white/10 bg-slate-950/85 px-3 py-1 font-mono text-[11px] text-slate-200 backdrop-blur-md">
+            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-400 align-middle" aria-hidden="true" />
+            {ROBOTS[robotId].eye.label} · {ROBOTS[robotId].eye.hfov}° HFOV
+          </span>
+        </div>
+      )}
+
       {/* current region chip (LocalizationService) */}
       {region && !loading && !sheet && camera !== 'map' && (
         <div className="pointer-events-none absolute bottom-[4.25rem] right-3 z-10 sm:bottom-[4.75rem] sm:right-4 lg:bottom-5 lg:left-1/2 lg:right-auto lg:-translate-x-1/2">

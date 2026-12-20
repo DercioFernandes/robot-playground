@@ -243,7 +243,7 @@ export class SimRuntime {
     const c = Math.cos(mount.pitch), s = Math.sin(mount.pitch);
     const fwd = this.bodyDirToWorld(body, [c, 0, -s]);
     const up = this.bodyDirToWorld(body, [s, 0, c]);
-    this.renderer.setEyePose(mjToThree(...pos), mjToThree(...fwd), mjToThree(...up), mount.fov);
+    this.renderer.setEyePose(mjToThree(...pos), mjToThree(...fwd), mjToThree(...up), mount.hfov, mount.aspect);
   }
 
   private bodyDirToWorld(body: number, d: [number, number, number]): [number, number, number] {
