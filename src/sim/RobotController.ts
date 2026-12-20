@@ -1,0 +1,271 @@
+/**
+ * RobotController: the only surface the future navigation / agent layers talk to.
+ *
+ *   UI / AgentBridge -> NavigationService -> RobotController -> ONNX policy -> MuJoCo
+ *
+ * A controller wraps one robot in the live sim. It owns the velocity command, the
+ * policy (observation builder + ONNX session + action mapping) and the robot's
+ * state readout. It knows nothing about rendering or input devices.
+ */
+import { ObservationBuilder, rotateInverse, type ObservationContext } from './observations';
+import type { MjData, MjModel, Mujoco } from './mujoco';
+import { OnnxPolicy } from './policy';
+import type { BasePose, PolicyConfig, RobotId, RobotState, VelocityCommand } from './types';
+
+export interface RobotController {
+  readonly robotId: RobotId;
+  /** Set the base-frame velocity command; values are clamped to the policy's ranges. */
+  setVelocityCommand(vx: number, vy: number, yawRate: number): void;
+  getVelocityCommand(): VelocityCommand;
+  /** Reset to the spawn pose (or a given pose) with joints at the policy default. */
+  reset(pose?: { position?: [number, number, number]; yaw?: number }): void;
+  getBasePose(): BasePose;
+  getState(): RobotState;
+  /** Load an ONNX policy plus its sidecar config (object, or URL of the JSON). */
+  loadPolicy(onnxUrl: string, config: PolicyConfig | string): Promise<void>;
+  /** Currently loaded policy config, or null. */
+  getPolicyConfig(): PolicyConfig | null;
+  /** Command limits from the policy (fallback: conservative defaults). */
+  getCommandRanges(): { vx: [number, number]; vy: [number, number]; wz: [number, number] };
+}
+
+const DEFAULT_RANGES = { vx: [-0.8, 1.0], vy: [-0.4, 0.4], wz: [-0.8, 0.8] } as {
+  vx: [number, number];
+  vy: [number, number];
+  wz: [number, number];
+};
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(Math.max(x, lo), hi);
+
+export function yawFromQuat(q: ArrayLike<number>): number {
+  const [w, x, y, z] = [q[0], q[1], q[2], q[3]];
+  return Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+}
+
+export class MujocoRobotController implements RobotController {
+  private policy: OnnxPolicy | null = null;
+  private obs: ObservationBuilder | null = null;
+  private ctx: ObservationContext | null = null;
+  private actIds: Int32Array = new Int32Array();
+  private readonly command = new Float64Array(3);
+  private spawn: { position: [number, number, number]; yaw: number };
+  private readonly freeQposAdr: number;
+  private readonly freeDofAdr: number;
+  private readonly rootBody: number;
+  private readonly sensorAdr: Record<string, number> = {};
+  private readonly homeKey: number;
+  private fallen = false;
+  lastInferenceMs = 0;
+
+  constructor(
+    readonly robotId: RobotId,
+    private readonly mj: Mujoco,
+    private readonly model: MjModel,
+    private readonly data: MjData,
+    spawn?: { pos: [number, number, number]; yaw?: number },
+  ) {
+    const jntType = model.jnt_type as Int32Array;
+    const free = Array.from(jntType).indexOf(0); // mjJNT_FREE
+    if (free < 0) throw new Error('Robot has no free joint');
+    this.freeQposAdr = (model.jnt_qposadr as Int32Array)[free];
+    this.freeDofAdr = (model.jnt_dofadr as Int32Array)[free];
+    this.rootBody = (model.jnt_bodyid as Int32Array)[free];
+    for (const name of ['imu_lin_vel', 'imu_ang_vel']) {
+      const id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_SENSOR.value, name);
+      if (id >= 0) this.sensorAdr[name] = (model.sensor_adr as Int32Array)[id];
+    }
+    this.homeKey = mj.mj_name2id(model, mj.mjtObj.mjOBJ_KEY.value, 'home');
+    const keyQ = model.key_qpos as Float64Array;
+    const base = this.homeKey >= 0 ? this.homeKey * model.nq : -1;
+    const homeZ = base >= 0 ? keyQ[base + this.freeQposAdr + 2] : 0.5;
+    this.spawn = {
+      position: spawn ? [spawn.pos[0], spawn.pos[1], spawn.pos[2] || homeZ] : [0, 0, homeZ],
+      yaw: spawn?.yaw ?? 0,
+    };
+  }
+
+  get rootBodyId(): number {
+    return this.rootBody;
+  }
+
+  setSpawn(position: [number, number, number], yaw = 0): void {
+    this.spawn = { position, yaw };
+  }
+
+  async loadPolicy(onnxUrl: string, config: PolicyConfig | string): Promise<void> {
+    const cfg: PolicyConfig = typeof config === 'string' ? await (await fetch(config)).json() : config;
+    if (cfg.format !== 'robot-playground/policy@1') throw new Error(`Unknown policy format ${cfg.format}`);
+    const policy = await OnnxPolicy.load(onnxUrl, cfg);
+    const { mj, model } = this;
+    const nameId = (type: number, n: string) => {
+      const id = mj.mj_name2id(model, type, n);
+      if (id < 0) throw new Error(`Policy joint "${n}" not in model`);
+      return id;
+    };
+    const jIds = cfg.joint_names.map((n) => nameId(mj.mjtObj.mjOBJ_JOINT.value, n));
+    const qposAdr = Int32Array.from(jIds, (j) => (model.jnt_qposadr as Int32Array)[j]);
+    const dofAdr = Int32Array.from(jIds, (j) => (model.jnt_dofadr as Int32Array)[j]);
+    // Actuators are named after their joints (tools/model-prep/robots.py).
+    this.actIds = Int32Array.from(cfg.joint_names, (n) => nameId(mj.mjtObj.mjOBJ_ACTUATOR.value, n));
+    if (cfg.stiffness && cfg.damping) {
+      const gain = model.actuator_gainprm as Float64Array;
+      const bias = model.actuator_biasprm as Float64Array;
+      const NG = gain.length / model.nu;
+      const NB = bias.length / model.nu;
+      this.actIds.forEach((a, i) => {
+        gain[a * NG] = cfg.stiffness![i];
+        bias[a * NB + 1] = -cfg.stiffness![i];
+        bias[a * NB + 2] = -cfg.damping![i];
+      });
+    }
+    this.policy?.dispose();
+    this.policy = policy;
+    this.obs = new ObservationBuilder(cfg);
+    this.ctx = {
+      model,
+      data: this.data,
+      cfg,
+      qposAdr,
+      dofAdr,
+      defaultJointPos: Float64Array.from(cfg.default_joint_pos),
+      lastAction: new Float32Array(cfg.action_dim),
+      command: this.command,
+      freeQposAdr: this.freeQposAdr,
+      freeDofAdr: this.freeDofAdr,
+      sensorAdr: this.sensorAdr,
+    };
+    this.reset();
+  }
+
+  getPolicyConfig(): PolicyConfig | null {
+    return this.policy?.cfg ?? null;
+  }
+
+  getCommandRanges() {
+    return this.policy?.cfg.command.ranges ?? DEFAULT_RANGES;
+  }
+
+  setVelocityCommand(vx: number, vy: number, yawRate: number): void {
+    const r = this.getCommandRanges();
+    this.command[0] = clamp(vx, r.vx[0], r.vx[1]);
+    this.command[1] = clamp(vy, r.vy[0], r.vy[1]);
+    this.command[2] = clamp(yawRate, r.wz[0], r.wz[1]);
+  }
+
+  getVelocityCommand(): VelocityCommand {
+    return { vx: this.command[0], vy: this.command[1], yawRate: this.command[2] };
+  }
+
+  reset(pose?: { position?: [number, number, number]; yaw?: number }): void {
+    const { mj, model, data } = this;
+    if (this.homeKey >= 0) mj.mj_resetDataKeyframe(model, data, this.homeKey);
+    else mj.mj_resetData(model, data);
+    const p = pose?.position ?? this.spawn.position;
+    const yaw = pose?.yaw ?? this.spawn.yaw;
+    const q = data.qpos as Float64Array;
+    const a = this.freeQposAdr;
+    q[a] = p[0];
+    q[a + 1] = p[1];
+    q[a + 2] = p[2];
+    q[a + 3] = Math.cos(yaw / 2);
+    q[a + 4] = 0;
+    q[a + 5] = 0;
+    q[a + 6] = Math.sin(yaw / 2);
+    if (this.ctx) {
+      const ctrl = data.ctrl as Float64Array;
+      this.ctx.qposAdr.forEach((adr, i) => {
+        q[adr] = this.ctx!.defaultJointPos[i];
+        ctrl[this.actIds[i]] = this.ctx!.defaultJointPos[i];
+      });
+      this.ctx.lastAction.fill(0);
+    }
+    (data.qvel as Float64Array).fill(0);
+    (data.xfrc_applied as Float64Array).fill(0);
+    this.obs?.reset();
+    this.fallen = false;
+    mj.mj_forward(model, data);
+  }
+
+  /** Called by the runtime once per control period (before the physics substeps). */
+  async controlStep(): Promise<void> {
+    if (!this.policy || !this.obs || !this.ctx) return;
+    const obs = this.obs.build(this.ctx);
+    const t0 = performance.now();
+    const action = await this.policy.run(obs);
+    this.lastInferenceMs = performance.now() - t0;
+    const ctrl = this.data.ctrl as Float64Array;
+    const cfg = this.policy.cfg;
+    for (let i = 0; i < cfg.action_dim; i++) {
+      this.ctx.lastAction[i] = action[i];
+      ctrl[this.actIds[i]] = cfg.default_joint_pos[i] + cfg.action_scale[i] * action[i];
+    }
+    this.updateFallen();
+  }
+
+  private updateFallen(): void {
+    const q = this.data.qpos as Float64Array;
+    const quat = q.subarray(this.freeQposAdr + 3, this.freeQposAdr + 7);
+    const up = rotateInverse(quat, [0, 0, 1])[2];
+    // Ground height varies on stairs and terrain, so tilt is the fall signal.
+    this.fallen = up < 0.45;
+  }
+
+  isFallen(): boolean {
+    return this.fallen;
+  }
+
+  /** Base height of the home pose above the ground (m). */
+  get standHeight(): number {
+    const keyQ = this.model.key_qpos as Float64Array;
+    return this.homeKey >= 0 ? keyQ[this.homeKey * this.model.nq + this.freeQposAdr + 2] : 0.5;
+  }
+
+  /**
+   * World z of the first static surface below (x, y, fromZ), ignoring the robot
+   * (scene geoms live in groups 0-1; robot visuals are group 2, collisions group 3).
+   */
+  groundHeightAt(x: number, y: number, fromZ: number): number | null {
+    const d = this.mj.mj_ray(this.model, this.data, [x, y, fromZ], [0, 0, -1], [1, 1, 0, 0, 0, 0], true, -1, null, null);
+    return d >= 0 ? fromZ - d : null;
+  }
+
+  /** Spawn height (base z) for standing at (x, y) on the surface just below `near`. */
+  getSpawnHeightNear(near: [number, number, number]): number {
+    const g = this.groundHeightAt(near[0], near[1], near[2] + 0.4);
+    return (g ?? 0) + this.standHeight + 0.02;
+  }
+
+  getBasePose(): BasePose {
+    const q = this.data.qpos as Float64Array;
+    const a = this.freeQposAdr;
+    const quat: [number, number, number, number] = [q[a + 3], q[a + 4], q[a + 5], q[a + 6]];
+    return { position: [q[a], q[a + 1], q[a + 2]], quaternion: quat, yaw: yawFromQuat(quat) };
+  }
+
+  getState(): RobotState {
+    const pose = this.getBasePose();
+    const v = this.data.qvel as Float64Array;
+    const d = this.freeDofAdr;
+    // Free joint: qvel[0:3] is world-frame linear velocity, qvel[3:6] body-frame angular velocity.
+    const lin = rotateInverse(pose.quaternion, [v[d], v[d + 1], v[d + 2]]);
+    const cfg = this.policy?.cfg;
+    const q = this.data.qpos as Float64Array;
+    return {
+      robot: this.robotId,
+      pose,
+      linearVelocityBase: lin,
+      angularVelocityBase: [v[d + 3], v[d + 4], v[d + 5]],
+      command: this.getVelocityCommand(),
+      jointNames: cfg?.joint_names ?? [],
+      jointPositions: this.ctx ? Array.from(this.ctx.qposAdr, (a) => q[a]) : [],
+      jointVelocities: this.ctx ? Array.from(this.ctx.dofAdr, (a) => v[a]) : [],
+      fallen: this.fallen,
+      simTime: this.data.time,
+    };
+  }
+
+  dispose(): void {
+    this.policy?.dispose();
+    this.policy = null;
+  }
+}

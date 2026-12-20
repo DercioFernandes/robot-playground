@@ -1,0 +1,21 @@
+{
+ "id": "go2",
+ "meshes": [
+  "base_0.stl",
+  "base_1.stl",
+  "base_2.stl",
+  "base_3.stl",
+  "base_4.stl",
+  "calf_0.stl",
+  "calf_1.stl",
+  "calf_mirror_0.stl",
+  "calf_mirror_1.stl",
+  "foot.stl",
+  "hip_0.stl",
+  "hip_1.stl",
+  "thigh_0.stl",
+  "thigh_1.stl",
+  "thigh_mirror_0.stl",
+  "thigh_mirror_1.stl"
+ ]
+}

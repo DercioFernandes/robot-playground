@@ -1,0 +1,347 @@
+/**
+ * SimRuntime: owns one MuJoCo model + data, the robot controller and the render
+ * loop. It steps physics against wall-clock time with the policy at control_dt
+ * (50 Hz for mjlab policies: 4 substeps of 5 ms), applies mouse perturbations,
+ * and reports telemetry.
+ */
+import * as THREE from 'three';
+import { SceneRenderer, mjToThree, threeToMj, type CameraMode, type RenderQuality } from '../render/SceneRenderer';
+import type { ScenePalette } from '../render/materials';
+import { getMujoco, loadSceneModel, type MjData, type MjModel, type Mujoco, type SceneManifest } from './mujoco';
+import { MujocoRobotController } from './RobotController';
+import type { RobotId, SimTelemetry } from './types';
+
+export interface LoadOptions {
+  sceneId: string;
+  robotId: RobotId;
+  policy: { onnx: string; config: string };
+  palette: ScenePalette;
+  background: number;
+  onProgress?: (msg: string) => void;
+}
+
+interface Perturb {
+  body: number;
+  local: [number, number, number];
+  target: [number, number, number];
+}
+
+const MAX_SIM_PER_FRAME = 0.05; // seconds; beyond this we fall behind real time
+
+export class SimRuntime {
+  readonly renderer: SceneRenderer;
+  private mj: Mujoco | null = null;
+  private model: MjModel | null = null;
+  private data: MjData | null = null;
+  controller: MujocoRobotController | null = null;
+  scene: SceneManifest | null = null;
+  private running = false;
+  private paused = false;
+  private raf = 0;
+  private lastWall = 0;
+  private budget = 0;
+  private substep = 0;
+  private decimation = 4;
+  private perturb: Perturb | null = null;
+  private fallenSince = -1;
+  private loadToken = 0;
+  /** Seconds the robot may lie fallen before auto-reset. 0 disables. */
+  autoResetAfter = 2.5;
+  private stats = { frames: 0, steps: 0, controls: 0, simTime: 0, inference: 0, t0: performance.now() };
+  telemetry: SimTelemetry = { simFps: 0, renderFps: 0, realtimeFactor: 1, inferenceMs: 0, policyHz: 0 };
+  private listeners = new Set<() => void>();
+  onFrame?: (dt: number) => void;
+
+  constructor(container: HTMLElement, quality: RenderQuality) {
+    this.renderer = new SceneRenderer(container, quality);
+    this.installPointer();
+  }
+
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private emit() {
+    for (const l of this.listeners) l();
+  }
+
+  get isLoaded(): boolean {
+    return !!this.model;
+  }
+
+  async load(opts: LoadOptions): Promise<void> {
+    const token = ++this.loadToken;
+    this.stop();
+    const mj = (this.mj ??= await getMujoco());
+    const loaded = await loadSceneModel(mj, opts.sceneId, opts.robotId, opts.onProgress);
+    if (token !== this.loadToken) {
+      loaded.data.delete();
+      loaded.model.delete();
+      return;
+    }
+    this.disposeModel();
+    this.model = loaded.model;
+    this.data = loaded.data;
+    this.scene = loaded.scene;
+    const spawn = loaded.scene.spawn?.[opts.robotId];
+    const ctl = new MujocoRobotController(opts.robotId, mj, this.model, this.data, spawn);
+    opts.onProgress?.('Loading policy');
+    await ctl.loadPolicy(opts.policy.onnx, opts.policy.config);
+    if (token !== this.loadToken) {
+      ctl.dispose();
+      return;
+    }
+    this.controller = ctl;
+    this.decimation = Math.max(1, Math.round(ctl.getPolicyConfig()!.control_dt / this.model.opt.timestep));
+    opts.onProgress?.('Building scene');
+    this.renderer.build(mj, this.model, ctl.rootBodyId, opts.palette, opts.background);
+    this.renderer.sync(this.data, true);
+    if (loaded.scene.props?.length) void this.renderer.loadProps(opts.sceneId, loaded.scene.props);
+    const pose = ctl.getBasePose();
+    this.renderer.frameRobot(this.focusPoint(), pose.yaw);
+    this.renderer.setCameraMode(this.renderer.getCameraMode(), this.focusPoint());
+    this.start();
+    this.emit();
+  }
+
+  focusPoint(): THREE.Vector3 {
+    if (!this.controller) return new THREE.Vector3();
+    const p = this.controller.getBasePose().position;
+    return mjToThree(p[0], p[1], p[2]);
+  }
+
+  setCameraMode(mode: CameraMode): void {
+    this.renderer.setCameraMode(mode, this.focusPoint());
+    if (mode !== 'map' && this.controller) this.renderer.frameRobot(this.focusPoint(), this.controller.getBasePose().yaw);
+    this.emit();
+  }
+
+  setPaused(p: boolean): void {
+    this.paused = p;
+    this.emit();
+  }
+
+  get isPaused(): boolean {
+    return this.paused;
+  }
+
+  reset(): void {
+    this.controller?.reset();
+    this.perturb = null;
+    this.fallenSince = -1;
+    this.emit();
+  }
+
+  /** Teleport the robot (used by the temporary "teleport to floor" UI). */
+  teleport(x: number, y: number, z: number, yaw: number): void {
+    this.controller?.reset({ position: [x, y, z], yaw });
+    this.perturb = null;
+    if (this.controller) this.renderer.frameRobot(this.focusPoint(), yaw);
+  }
+
+  private start(): void {
+    this.running = true;
+    this.lastWall = performance.now();
+    this.budget = 0;
+    this.substep = 0;
+    const loop = async (now: number) => {
+      if (!this.running) return;
+      await this.frame(now);
+      if (this.running) this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  private stop(): void {
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+  }
+
+  private async frame(now: number): Promise<void> {
+    const { mj, model, data, controller } = this;
+    if (!mj || !model || !data || !controller) return;
+    const wallDt = Math.min((now - this.lastWall) / 1000, 0.25);
+    this.lastWall = now;
+    this.onFrame?.(wallDt);
+    const dt = model.opt.timestep;
+    if (!this.paused) {
+      this.budget += wallDt;
+      if (this.budget > MAX_SIM_PER_FRAME) this.budget = MAX_SIM_PER_FRAME; // drop time we can't simulate
+      while (this.budget >= dt) {
+        if (this.substep % this.decimation === 0) {
+          await controller.controlStep();
+          this.stats.controls++;
+          this.stats.inference += controller.lastInferenceMs;
+        }
+        this.applyPerturbation();
+        mj.mj_step(model, data);
+        this.substep++;
+        this.stats.steps++;
+        this.stats.simTime += dt;
+        this.budget -= dt;
+      }
+      this.autoReset(wallDt);
+    }
+    this.renderer.sync(data);
+    const drag = this.perturb ? this.dragVisual() : null;
+    this.renderer.render(this.focusPoint(), drag);
+    this.stats.frames++;
+    this.updateTelemetry(now);
+  }
+
+  private autoReset(wallDt: number) {
+    const c = this.controller!;
+    if (!c.isFallen() || this.autoResetAfter <= 0 || this.perturb) {
+      this.fallenSince = -1;
+      return;
+    }
+    this.fallenSince = this.fallenSince < 0 ? 0 : this.fallenSince + wallDt;
+    if (this.fallenSince > this.autoResetAfter) {
+      const p = c.getBasePose();
+      // Stand up where it fell, on the same floor.
+      c.reset({ position: [p.position[0], p.position[1], c.getSpawnHeightNear(p.position)], yaw: p.yaw });
+      this.fallenSince = -1;
+    }
+  }
+
+  private updateTelemetry(now: number) {
+    const s = this.stats;
+    const el = (now - s.t0) / 1000;
+    if (el < 0.5) return;
+    this.telemetry = {
+      simFps: s.steps / el,
+      renderFps: s.frames / el,
+      realtimeFactor: this.paused ? 1 : s.simTime / el,
+      inferenceMs: s.controls ? s.inference / s.controls : 0,
+      policyHz: s.controls / el,
+    };
+    this.stats = { frames: 0, steps: 0, controls: 0, simTime: 0, inference: 0, t0: now };
+    this.emit();
+  }
+
+  // --- Perturbation (mouse drag) ---------------------------------------------
+
+  private installPointer() {
+    const el = this.renderer.domElement;
+    let dragging = false;
+    let anchorThree = new THREE.Vector3();
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !this.data || !this.model) return;
+      const hit = this.renderer.pickRobot(e.clientX, e.clientY);
+      if (!hit) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      dragging = true;
+      anchorThree = hit.point;
+      this.renderer.controls.enabled = false;
+      el.setPointerCapture(e.pointerId);
+      const world = threeToMj(hit.point);
+      this.perturb = { body: hit.body, local: this.worldToBody(hit.body, world), target: world };
+      this.emit();
+    }, { capture: true });
+    el.addEventListener('pointermove', (e) => {
+      if (!dragging || !this.perturb) return;
+      const anchorNow = mjToThree(...this.bodyToWorld(this.perturb.body, this.perturb.local));
+      const p = this.renderer.pointerOnPlane(e.clientX, e.clientY, anchorNow.lerp(anchorThree, 0));
+      if (p) this.perturb.target = threeToMj(p);
+    });
+    const end = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      this.perturb = null;
+      if (this.data) (this.data.xfrc_applied as Float64Array).fill(0);
+      this.renderer.controls.enabled = this.renderer.getCameraMode() !== 'map';
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      this.emit();
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+
+  get isDragging(): boolean {
+    return !!this.perturb;
+  }
+
+  private bodyToWorld(body: number, local: [number, number, number]): [number, number, number] {
+    const xpos = this.data!.xpos as Float64Array;
+    const xmat = this.data!.xmat as Float64Array;
+    const r = body * 9, p = body * 3;
+    return [
+      xpos[p] + xmat[r] * local[0] + xmat[r + 1] * local[1] + xmat[r + 2] * local[2],
+      xpos[p + 1] + xmat[r + 3] * local[0] + xmat[r + 4] * local[1] + xmat[r + 5] * local[2],
+      xpos[p + 2] + xmat[r + 6] * local[0] + xmat[r + 7] * local[1] + xmat[r + 8] * local[2],
+    ];
+  }
+
+  private worldToBody(body: number, w: [number, number, number]): [number, number, number] {
+    const xpos = this.data!.xpos as Float64Array;
+    const xmat = this.data!.xmat as Float64Array;
+    const r = body * 9, p = body * 3;
+    const d = [w[0] - xpos[p], w[1] - xpos[p + 1], w[2] - xpos[p + 2]];
+    return [
+      xmat[r] * d[0] + xmat[r + 3] * d[1] + xmat[r + 6] * d[2],
+      xmat[r + 1] * d[0] + xmat[r + 4] * d[1] + xmat[r + 7] * d[2],
+      xmat[r + 2] * d[0] + xmat[r + 5] * d[1] + xmat[r + 8] * d[2],
+    ];
+  }
+
+  private prevAnchor: [number, number, number] | null = null;
+
+  /** Spring-damper pull on the grabbed point, scaled by the robot's mass. */
+  private applyPerturbation() {
+    const data = this.data!, model = this.model!;
+    const xfrc = data.xfrc_applied as Float64Array;
+    if (!this.perturb) {
+      this.prevAnchor = null;
+      return;
+    }
+    const { body, local, target } = this.perturb;
+    const a = this.bodyToWorld(body, local);
+    const dt = model.opt.timestep;
+    const v = this.prevAnchor ? [(a[0] - this.prevAnchor[0]) / dt, (a[1] - this.prevAnchor[1]) / dt, (a[2] - this.prevAnchor[2]) / dt] : [0, 0, 0];
+    this.prevAnchor = a;
+    const root = (model.body_rootid as Int32Array)[body];
+    const mass = (model.body_subtreemass as Float64Array)[root];
+    const k = 60 * mass, c = 2 * Math.sqrt(60) * mass * 0.5;
+    const f = [0, 1, 2].map((i) => {
+      const raw = k * (target[i] - a[i]) - c * v[i];
+      const lim = 25 * mass;
+      return Math.max(-lim, Math.min(lim, raw));
+    });
+    const com = (data.xipos as Float64Array).subarray(body * 3, body * 3 + 3);
+    const r = [a[0] - com[0], a[1] - com[1], a[2] - com[2]];
+    xfrc.fill(0);
+    const o = body * 6;
+    xfrc[o] = f[0]; xfrc[o + 1] = f[1]; xfrc[o + 2] = f[2];
+    xfrc[o + 3] = r[1] * f[2] - r[2] * f[1];
+    xfrc[o + 4] = r[2] * f[0] - r[0] * f[2];
+    xfrc[o + 5] = r[0] * f[1] - r[1] * f[0];
+  }
+
+  private dragVisual() {
+    const p = this.perturb!;
+    return { anchorWorld: mjToThree(...this.bodyToWorld(p.body, p.local)), target: mjToThree(...p.target) };
+  }
+
+  private disposeModel() {
+    this.controller?.dispose();
+    this.controller = null;
+    this.data?.delete();
+    this.model?.delete();
+    this.data = null;
+    this.model = null;
+  }
+
+  /** Raw handles for the localization ground-truth stub; read-only by convention. */
+  get handles(): { mj: Mujoco; model: MjModel; data: MjData } | null {
+    return this.mj && this.model && this.data ? { mj: this.mj, model: this.model, data: this.data } : null;
+  }
+
+  dispose(): void {
+    this.stop();
+    this.disposeModel();
+    this.renderer.dispose();
+    this.listeners.clear();
+  }
+}

@@ -320,3 +320,5 @@ if __name__ == "__main__":
     tri1 = sum(m[2] for m in info["meshes"])
     print(f"{rid}: {len(info['joints'])} joints, {len(info['actuators'])} actuators, triangles {tri0} -> {tri1}")
     (args.out / rid / "build_info.json").write_text(json.dumps(info, indent=1))
+    meshes = sorted(p.name for p in (args.out / rid / rid).glob("*.stl"))
+    (args.out / rid / "manifest.json").write_text(json.dumps({"id": rid, "meshes": meshes}, indent=1))
