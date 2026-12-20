@@ -19,7 +19,7 @@ window.__evalEstimator = async function ({ sources = ['truth', 'estimate'], segm
   const prevOnFrame = rt.onFrame;
   for (const src of sources) {
     const ctl = rt.controller;
-    ctl.setLinVelSource(src);
+    ctl.setSensorMode(src === 'truth' ? 'truth' : 'real');
     ctl.reset();
     const rows = [];
     let falls = 0, wasFallen = false;
@@ -35,10 +35,17 @@ window.__evalEstimator = async function ({ sources = ['truth', 'estimate'], segm
         const adr = ctl.sensorAdr['imu_lin_vel'];
         const s = ctl.data.sensordata;
         const truth = adr === undefined ? null : [s[adr], s[adr + 1], s[adr + 2]];
-        const est = ctl.estimator ? Array.from(ctl.estimator.v) : null;
+        const est = ctl.sensors ? Array.from(ctl.sensors.estimator.v) : null;
         if (st.fallen && !wasFallen) falls++;
         wasFallen = st.fallen;
-        if (tSeg > 1.5) rows.push({ seg, v: st.linearVelocityBase, wz: st.angularVelocityBase[2], truth, est });
+        let tilt = 0;
+        if (ctl.sensors) {
+          const [w, x, y, z] = st.pose.quaternion;
+          const gt = [-2 * (x * z - w * y), -2 * (y * z + w * x), -(1 - 2 * (x * x + y * y))];
+          const ge = ctl.sensors.gravity;
+          tilt = (Math.acos(Math.min(1, gt[0] * ge[0] + gt[1] * ge[1] + gt[2] * ge[2])) * 180) / Math.PI;
+        }
+        if (tSeg > 1.5) rows.push({ seg, v: st.linearVelocityBase, wz: st.angularVelocityBase[2], truth, est, tilt });
       };
     });
     const segs = SEG.map((S, i) => {
@@ -54,6 +61,8 @@ window.__evalEstimator = async function ({ sources = ['truth', 'estimate'], segm
         wz: +mean((x) => x.wz).toFixed(3),
         estRms: [rms(e(0)), rms(e(1)), rms(e(2))].map((v) => +v.toFixed(3)),
         estBias: [mean(e(0)), mean(e(1))].map((v) => +v.toFixed(3)),
+        tiltDeg: +mean((x) => x.tilt).toFixed(2),
+        tiltMaxDeg: +Math.max(0, ...r.map((x) => x.tilt)).toFixed(2),
       };
     });
     out[src] = { falls, segs };

@@ -1,0 +1,4 @@
+{"ts": "2026-12-20T19:47:29.205640+00:00", "event": "plan_created", "brief": "Realism pass: no ground truth in robot loop", "count": 6}
+{"ts": "2026-12-20T19:47:29.294138+00:00", "event": "story_started", "id": "G001", "title": "sensors"}
+{"ts": "2026-12-20T19:52:12.843804+00:00", "event": "checkpoint", "id": "G001", "status": "complete", "evidence": "SensorSuite: noisy biased IMU, Mahony attitude, 15-bit encoders, encoder-FK legs; browser eval G1 flat: 0 falls truth & real; fwd1.0 0.874 vs 0.925; tilt err mean<=1.3deg max 2.1; sim 200Hz render 144fps", "verify_cmd": "", "verify_evidence": ""}
+{"ts": "2026-12-20T19:52:12.942452+00:00", "event": "story_started", "id": "G002", "title": "actuation"}

@@ -1,0 +1,48 @@
+{
+ "brief": "Realism pass: no ground truth in robot loop",
+ "created": "2026-12-20T19:47:29.204638+00:00",
+ "goals": [
+  {
+   "id": "G001",
+   "title": "sensors",
+   "objective": "noisy quantized encoders, noisy IMU, attitude filter for projected_gravity; policy reads only sensor model",
+   "status": "complete",
+   "evidence": "SensorSuite: noisy biased IMU, Mahony attitude, 15-bit encoders, encoder-FK legs; browser eval G1 flat: 0 falls truth & real; fwd1.0 0.874 vs 0.925; tilt err mean<=1.3deg max 2.1; sim 200Hz render 144fps"
+  },
+  {
+   "id": "G002",
+   "title": "actuation",
+   "objective": "action latency + torque limits; verify no falls",
+   "status": "in_progress",
+   "evidence": null
+  },
+  {
+   "id": "G003",
+   "title": "mounts",
+   "objective": "camera poses from Unitree URDF",
+   "status": "pending",
+   "evidence": null
+  },
+  {
+   "id": "G004",
+   "title": "lidar",
+   "objective": "MID-360 G1, L1 Go2 via mj_multiRay + point cloud overlay",
+   "status": "pending",
+   "evidence": null
+  },
+  {
+   "id": "G005",
+   "title": "odometry",
+   "objective": "dead-reckoned pose; Go2 estimator tuned; drift vs truth",
+   "status": "pending",
+   "evidence": null
+  },
+  {
+   "id": "G006",
+   "title": "ship",
+   "objective": "telemetry shows perceived values; docs; build; screenshots; commit",
+   "status": "pending",
+   "evidence": null
+  }
+ ]
+}

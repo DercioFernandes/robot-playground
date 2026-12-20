@@ -1,0 +1,265 @@
+/**
+ * SensorSuite: the robot's only view of itself, as on hardware.
+ *
+ * The policy, the velocity estimator and (later) odometry and navigation read
+ * this, never the simulator state:
+ *
+ *  - IMU: gyro + accelerometer at the physics rate (200 Hz), with white noise
+ *    and a turn-on bias that changes on every reset. Values are in the range of
+ *    a BMI088-class MEMS IMU datasheet.
+ *  - Attitude: a Mahony complementary filter (gyro integration corrected by the
+ *    accelerometer's gravity direction, with gyro-bias estimation). There is no
+ *    magnetometer, so roll and pitch converge and yaw drifts, like the real robot.
+ *  - Joint encoders: positions quantized to the encoder resolution with a little
+ *    noise; velocities as the motor driver reports them (noisy).
+ *  - Leg kinematics: foot positions relative to the IMU are computed by running
+ *    MuJoCo forward kinematics on a scratch MjData from the encoder readings only.
+ *  - Base velocity: BaseVelocityEstimator from all of the above.
+ *
+ * `mode = 'truth'` swaps every reading for the exact simulator value, for
+ * comparison runs only.
+ */
+import type { MjData, MjModel, Mujoco } from './mujoco';
+import { BaseVelocityEstimator, cross, type EstimatorConfig, type V3 } from './estimation';
+
+export interface SensorNoise {
+  /** Gyro white noise, std per sample (rad/s). */
+  gyro: number;
+  /** Gyro turn-on bias, std (rad/s). */
+  gyroBias: number;
+  /** Accelerometer white noise, std per sample (m/s^2). */
+  accel: number;
+  /** Accelerometer residual bias after calibration, std (m/s^2). */
+  accelBias: number;
+  /** Encoder resolution (bits per revolution). */
+  encoderBits: number;
+  /** Encoder position noise, std (rad). */
+  encoderNoise: number;
+  /** Reported joint velocity noise, std (rad/s). */
+  jointVelNoise: number;
+}
+
+/**
+ * BMI088-class IMU at 200 Hz: gyro noise density ~0.014 deg/s/sqrt(Hz), accel
+ * ~175 ug/sqrt(Hz). Encoder resolution and velocity noise are assumptions for
+ * Unitree's joint motors (no public datasheet value).
+ */
+export const DEFAULT_SENSOR_NOISE: SensorNoise = {
+  gyro: 0.003,
+  gyroBias: 0.008,
+  accel: 0.02,
+  accelBias: 0.05,
+  encoderBits: 15,
+  encoderNoise: 0.0002,
+  jointVelNoise: 0.03,
+};
+
+export type SensorMode = 'real' | 'truth';
+
+function makeGaussian(seed: number): () => number {
+  let s = seed >>> 0 || 1;
+  const uni = () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return ((s >>> 0) + 0.5) / 4294967296;
+  };
+  return () => Math.sqrt(-2 * Math.log(uni())) * Math.cos(2 * Math.PI * uni());
+}
+
+/** Rotate v by quaternion q (w,x,y,z). */
+function qrot(q: number[], v: V3): V3 {
+  const [w, x, y, z] = q;
+  const t = cross([x, y, z], v).map((c) => 2 * c) as V3;
+  const u = cross([x, y, z], t);
+  return [v[0] + w * t[0] + u[0], v[1] + w * t[1] + u[1], v[2] + w * t[2] + u[2]];
+}
+
+export class SensorSuite {
+  mode: SensorMode = 'real';
+  readonly noise: SensorNoise;
+  readonly estimator: BaseVelocityEstimator;
+  /** Readings (IMU frame where applicable). */
+  readonly gyro = new Float64Array(3);
+  readonly accel = new Float64Array(3);
+  /** Unit gravity direction in the IMU frame (attitude filter output). */
+  readonly gravity = new Float64Array([0, 0, -1]);
+  /** Encoder readings indexed like qpos / qvel (only robot joints are filled). */
+  readonly encQ: Float64Array;
+  readonly encV: Float64Array;
+  /** Attitude estimate, IMU to world, (w,x,y,z). Yaw is relative to the start heading. */
+  readonly attitude = [1, 0, 0, 0];
+
+  private readonly randn: () => number;
+  private gyroBias: V3 = [0, 0, 0];
+  private accelBias: V3 = [0, 0, 0];
+  private biasEst: V3 = [0, 0, 0];
+  private readonly scratch: MjData;
+  private readonly joints: { qadr: number; vadr: number }[];
+  private readonly imuSite: number;
+  private readonly footSites: number[];
+  private readonly gyroAdr: number;
+  private readonly accAdr: number;
+  private readonly velAdr: number;
+  private readonly freeQ: number;
+  private readonly quantum: number;
+  /** Mahony gains. */
+  private readonly kp = 1.0;
+  private readonly ki = 0.03;
+
+  constructor(
+    private readonly mj: Mujoco,
+    private readonly model: MjModel,
+    private readonly data: MjData,
+    estimator: EstimatorConfig,
+    rootBody: number,
+    freeQposAdr: number,
+    noise: Partial<SensorNoise> = {},
+    seed = 12345,
+  ) {
+    this.noise = { ...DEFAULT_SENSOR_NOISE, ...noise };
+    this.randn = makeGaussian(seed);
+    this.quantum = (2 * Math.PI) / 2 ** this.noise.encoderBits;
+    this.freeQ = freeQposAdr;
+    this.estimator = new BaseVelocityEstimator(estimator);
+    const id = (type: number, n: string, what: string) => {
+      const i = mj.mj_name2id(model, type, n);
+      if (i < 0) throw new Error(`Sensors: ${what} "${n}" not in model`);
+      return i;
+    };
+    this.imuSite = id(mj.mjtObj.mjOBJ_SITE.value, estimator.imuSite, 'site');
+    this.footSites = estimator.feet.map((f) => id(mj.mjtObj.mjOBJ_SITE.value, f, 'site'));
+    const adr = model.sensor_adr as Int32Array;
+    this.gyroAdr = adr[id(mj.mjtObj.mjOBJ_SENSOR.value, 'imu_ang_vel', 'sensor')];
+    this.accAdr = adr[id(mj.mjtObj.mjOBJ_SENSOR.value, 'imu_lin_acc', 'sensor')];
+    const vel = mj.mj_name2id(model, mj.mjtObj.mjOBJ_SENSOR.value, 'imu_lin_vel');
+    this.velAdr = vel >= 0 ? adr[vel] : -1;
+    // Every hinge/slide joint of the robot has an encoder.
+    const jType = model.jnt_type as Int32Array;
+    const jBody = model.jnt_bodyid as Int32Array;
+    const rootOf = model.body_rootid as Int32Array;
+    const qadr = model.jnt_qposadr as Int32Array;
+    const vadr = model.jnt_dofadr as Int32Array;
+    this.joints = [];
+    for (let j = 0; j < model.njnt; j++) {
+      if ((jType[j] === 2 || jType[j] === 3) && rootOf[jBody[j]] === rootBody) this.joints.push({ qadr: qadr[j], vadr: vadr[j] });
+    }
+    this.encQ = new Float64Array(model.nq);
+    this.encV = new Float64Array(model.nv);
+    this.scratch = new mj.MjData(model);
+    this.reset();
+  }
+
+  dispose(): void {
+    this.scratch.delete();
+  }
+
+  /** New power-on: new biases, level attitude, estimator at rest. */
+  reset(): void {
+    const n = this.noise;
+    const r = () => this.randn();
+    this.gyroBias = [r() * n.gyroBias, r() * n.gyroBias, r() * n.gyroBias];
+    this.accelBias = [r() * n.accelBias, r() * n.accelBias, r() * n.accelBias];
+    this.biasEst = [0, 0, 0];
+    // The robot powers on standing upright; the filter refines roll/pitch from there.
+    this.attitude.splice(0, 4, 1, 0, 0, 0);
+    this.estimator.reset();
+    this.readEncoders();
+    this.gravity.set([0, 0, -1]);
+  }
+
+  private readEncoders(): void {
+    const q = this.data.qpos as Float64Array;
+    const v = this.data.qvel as Float64Array;
+    const real = this.mode === 'real';
+    for (const { qadr, vadr } of this.joints) {
+      this.encQ[qadr] = real ? Math.round((q[qadr] + this.noise.encoderNoise * this.randn()) / this.quantum) * this.quantum : q[qadr];
+      this.encV[vadr] = real ? v[vadr] + this.noise.jointVelNoise * this.randn() : v[vadr];
+    }
+  }
+
+  /** Foot positions relative to the IMU, IMU frame, by forward kinematics of the encoder readings. */
+  private legKinematics(): V3[] {
+    const sd = this.scratch;
+    const q = sd.qpos as Float64Array;
+    q.set([0, 0, 0, 1, 0, 0, 0], this.freeQ);
+    for (const { qadr } of this.joints) q[qadr] = this.encQ[qadr];
+    this.mj.mj_kinematics(this.model, sd);
+    const xp = sd.site_xpos as Float64Array;
+    const R = (sd.site_xmat as Float64Array).subarray(this.imuSite * 9, this.imuSite * 9 + 9);
+    const ip = this.imuSite * 3;
+    return this.footSites.map((f) => {
+      const d = [xp[f * 3] - xp[ip], xp[f * 3 + 1] - xp[ip + 1], xp[f * 3 + 2] - xp[ip + 2]];
+      return [
+        R[0] * d[0] + R[3] * d[1] + R[6] * d[2],
+        R[1] * d[0] + R[4] * d[1] + R[7] * d[2],
+        R[2] * d[0] + R[5] * d[1] + R[8] * d[2],
+      ] as V3;
+    });
+  }
+
+  /** Exact gravity direction in the IMU frame (truth mode only). */
+  private trueGravity(): V3 {
+    const R = (this.data.site_xmat as Float64Array).subarray(this.imuSite * 9, this.imuSite * 9 + 9);
+    return [-R[6], -R[7], -R[8]];
+  }
+
+  /** Mahony attitude update from gyro + accelerometer. */
+  private updateAttitude(dt: number): void {
+    const a = this.accel;
+    const an = Math.hypot(a[0], a[1], a[2]);
+    // "Up" predicted by the current attitude, in the IMU frame: R^T [0,0,1].
+    const [w, x, y, z] = this.attitude;
+    const up: V3 = [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)];
+    let e: V3 = [0, 0, 0];
+    // Trust the accelerometer only when it reads close to 1 g (not mid-impact).
+    if (an > 0.5 * 9.81 && an < 1.5 * 9.81) e = cross([a[0] / an, a[1] / an, a[2] / an], up);
+    for (let i = 0; i < 3; i++) this.biasEst[i] += -this.ki * e[i] * dt;
+    const om: V3 = [0, 0, 0];
+    for (let i = 0; i < 3; i++) om[i] = this.gyro[i] - this.biasEst[i] + this.kp * e[i];
+    // q <- q + 0.5 q (0, om) dt
+    const dq = [
+      -x * om[0] - y * om[1] - z * om[2],
+      w * om[0] + y * om[2] - z * om[1],
+      w * om[1] - x * om[2] + z * om[0],
+      w * om[2] + x * om[1] - y * om[0],
+    ];
+    const qn = this.attitude.map((c, i) => c + 0.5 * dq[i] * dt);
+    const n = Math.hypot(...qn);
+    for (let i = 0; i < 4; i++) this.attitude[i] = qn[i] / n;
+    const [w2, x2, y2, z2] = this.attitude;
+    this.gravity[0] = -2 * (x2 * z2 - w2 * y2);
+    this.gravity[1] = -2 * (y2 * z2 + w2 * x2);
+    this.gravity[2] = -(1 - 2 * (x2 * x2 + y2 * y2));
+  }
+
+  /** One IMU sample, after each physics step. */
+  step(dt: number): void {
+    const s = this.data.sensordata as Float64Array;
+    const real = this.mode === 'real';
+    const n = this.noise;
+    for (let i = 0; i < 3; i++) {
+      this.gyro[i] = s[this.gyroAdr + i] + (real ? this.gyroBias[i] + n.gyro * this.randn() : 0);
+      this.accel[i] = s[this.accAdr + i] + (real ? this.accelBias[i] + n.accel * this.randn() : 0);
+    }
+    this.readEncoders();
+    if (real) this.updateAttitude(dt);
+    else this.gravity.set(this.trueGravity());
+    const g: V3 = [this.gravity[0], this.gravity[1], this.gravity[2]];
+    this.estimator.step(dt, [this.gyro[0], this.gyro[1], this.gyro[2]], [this.accel[0], this.accel[1], this.accel[2]], g, this.legKinematics());
+  }
+
+  /** Base linear velocity, IMU frame: the estimate, or the sim-only velocimeter in truth mode. */
+  linVel(): ArrayLike<number> {
+    if (this.mode === 'truth' && this.velAdr >= 0) {
+      const s = this.data.sensordata as Float64Array;
+      return s.subarray(this.velAdr, this.velAdr + 3);
+    }
+    return this.estimator.v;
+  }
+
+  /** Attitude estimate applied to a vector in the IMU frame (for odometry). */
+  imuToLevelWorld(v: V3): V3 {
+    return qrot(this.attitude, v);
+  }
+}

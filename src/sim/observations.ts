@@ -12,6 +12,7 @@
  */
 import type { MjData, MjModel } from './mujoco';
 import type { ObservationTermConfig, PolicyConfig } from './types';
+import type { SensorSuite } from './sensors';
 
 export interface ObservationContext {
   model: MjModel;
@@ -29,11 +30,11 @@ export interface ObservationContext {
   freeDofAdr: number;
   sensorAdr: Record<string, number>;
   /**
-   * Base linear velocity source for base_lin_vel. Set by the controller to the
-   * estimator (default, like a real robot); unset falls back to the sim-only
-   * velocimeter sensor (ground truth).
+   * The robot's sensors (noisy IMU, attitude filter, encoders, velocity estimate).
+   * When set, every term reads from here, as on hardware. Unset falls back to
+   * exact simulator state (offline tools only).
    */
-  baseLinVel?: () => ArrayLike<number>;
+  sensors?: SensorSuite;
 }
 
 export type ObservationTerm = (ctx: ObservationContext) => ArrayLike<number>;
@@ -76,13 +77,15 @@ function baseQuat(ctx: ObservationContext): Float64Array {
 
 // --- Built-in terms (mjlab velocity task + unitree_rl_mjlab names) ---------------
 
-registerObservationTerm('base_lin_vel', (ctx) => (ctx.baseLinVel ? ctx.baseLinVel() : sensor3(ctx, 'imu_lin_vel')));
-registerObservationTerm('base_ang_vel', (ctx) => sensor3(ctx, 'imu_ang_vel'));
-registerObservationTerm('projected_gravity', (ctx) => rotateInverse(baseQuat(ctx), [0, 0, -1]));
+registerObservationTerm('base_lin_vel', (ctx) => (ctx.sensors ? ctx.sensors.linVel() : sensor3(ctx, 'imu_lin_vel')));
+registerObservationTerm('base_ang_vel', (ctx) => (ctx.sensors ? ctx.sensors.gyro : sensor3(ctx, 'imu_ang_vel')));
+registerObservationTerm('projected_gravity', (ctx) =>
+  ctx.sensors ? ctx.sensors.gravity : rotateInverse(baseQuat(ctx), [0, 0, -1]),
+);
 registerObservationTerm(
   'joint_pos',
   (ctx) => {
-    const q = ctx.data.qpos as Float64Array;
+    const q = ctx.sensors ? ctx.sensors.encQ : (ctx.data.qpos as Float64Array);
     return Array.from(ctx.qposAdr, (a, i) => q[a] - ctx.defaultJointPos[i]);
   },
   ['joint_pos_rel'],
@@ -90,7 +93,7 @@ registerObservationTerm(
 registerObservationTerm(
   'joint_vel',
   (ctx) => {
-    const v = ctx.data.qvel as Float64Array;
+    const v = ctx.sensors ? ctx.sensors.encV : (ctx.data.qvel as Float64Array);
     return Array.from(ctx.dofAdr, (a) => v[a]);
   },
   ['joint_vel_rel'],

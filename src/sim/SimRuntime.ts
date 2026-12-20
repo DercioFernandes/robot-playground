@@ -99,7 +99,7 @@ export class SimRuntime {
     this.scene = loaded.scene;
     const spawn = loaded.scene.spawn?.[opts.robotId];
     const ctl = new MujocoRobotController(opts.robotId, mj, this.model, this.data, spawn);
-    if (opts.estimator) ctl.enableEstimator(opts.estimator);
+    if (opts.estimator) ctl.enableSensors(opts.estimator);
     opts.onProgress?.('Loading policy');
     await ctl.loadPolicy(opts.policy.onnx, opts.policy.config);
     if (token !== this.loadToken) {
