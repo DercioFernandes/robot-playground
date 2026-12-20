@@ -97,7 +97,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
     // xyz (0.32715, -0.00003, 0.04297), rpy 0. Lens FOV is not in the URDF: 90 deg
     // horizontal, 16:9 is an assumption.
     eye: { label: 'Front camera', body: 'base_link', pos: [0.32715, -0.00003, 0.04297], pitch: 0, hfov: 90, aspect: 16 / 9 },
-    estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'] },
+    estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'], footRadius: 0.022 },
     // Unitree 4D LiDAR L1 under the chin: go2_description.urdf radar_joint on base,
     // xyz (0.28945, 0, -0.046825), rpy (0, 2.8782, 0) (mounted flipped).
     lidar: {

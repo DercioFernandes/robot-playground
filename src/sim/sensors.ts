@@ -15,17 +15,21 @@
  *  - Leg kinematics: foot positions relative to the IMU are computed by running
  *    MuJoCo forward kinematics on a scratch MjData from the encoder readings only.
  *  - Base velocity: BaseVelocityEstimator from all of the above.
+ *  - Odometry: dead reckoning of the IMU position and heading from the attitude
+ *    filter and the velocity estimate, starting from a known initial pose (like
+ *    setting "2D pose estimate" in RViz). It drifts, as leg odometry does; a
+ *    LiDAR localizer has to correct it.
  *
  * `mode = 'truth'` swaps every reading for the exact simulator value, for
  * comparison runs only.
  */
 import type { MjData, MjModel, Mujoco } from './mujoco';
-import { BaseVelocityEstimator, cross, type EstimatorConfig, type V3 } from './estimation';
+import { BaseVelocityEstimator, cross, type EstimatorConfig, type FootKinematics, type V3 } from './estimation';
 
 export interface SensorNoise {
   /** Gyro white noise, std per sample (rad/s). */
   gyro: number;
-  /** Gyro turn-on bias, std (rad/s). */
+  /** Gyro bias left after the power-on standstill calibration, std (rad/s). */
   gyroBias: number;
   /** Accelerometer white noise, std per sample (m/s^2). */
   accel: number;
@@ -41,12 +45,13 @@ export interface SensorNoise {
 
 /**
  * BMI088-class IMU at 200 Hz: gyro noise density ~0.014 deg/s/sqrt(Hz), accel
- * ~175 ug/sqrt(Hz). Encoder resolution and velocity noise are assumptions for
+ * ~175 ug/sqrt(Hz). Gyro bias is what remains after the robot calibrates while
+ * standing still at power-on (~0.09 deg/s, i.e. ~5 deg/min of heading drift). Encoder resolution and velocity noise are assumptions for
  * Unitree's joint motors (no public datasheet value).
  */
 export const DEFAULT_SENSOR_NOISE: SensorNoise = {
   gyro: 0.003,
-  gyroBias: 0.008,
+  gyroBias: 0.0015,
   accel: 0.02,
   accelBias: 0.05,
   encoderBits: 15,
@@ -89,6 +94,11 @@ export class SensorSuite {
   readonly encV: Float64Array;
   /** Attitude estimate, IMU to world, (w,x,y,z). Yaw is relative to the start heading. */
   readonly attitude = [1, 0, 0, 0];
+  /** Odometry: estimated IMU position (world frame, m) and heading (rad). */
+  readonly odom = { x: 0, y: 0, z: 0, yaw: 0 };
+  private yaw0 = 0;
+  /** Distance travelled by the odometry (m), for drift-per-distance figures. */
+  odomDistance = 0;
 
   private readonly randn: () => number;
   private gyroBias: V3 = [0, 0, 0];
@@ -154,8 +164,19 @@ export class SensorSuite {
     this.scratch.delete();
   }
 
-  /** New power-on: new biases, level attitude, estimator at rest. */
-  reset(): void {
+  /**
+   * New power-on: new biases, level attitude, estimator at rest. The odometry
+   * starts at the given initial pose (operator-provided, like RViz's pose estimate);
+   * without one it starts at the IMU's current pose.
+   */
+  reset(initial?: { x: number; y: number; z: number; yaw: number }): void {
+    const ip = this.imuSite * 3;
+    const xp = this.data.site_xpos as Float64Array;
+    const R = (this.data.site_xmat as Float64Array).subarray(this.imuSite * 9, this.imuSite * 9 + 9);
+    const init = initial ?? { x: xp[ip], y: xp[ip + 1], z: xp[ip + 2], yaw: Math.atan2(R[3], R[0]) };
+    Object.assign(this.odom, init);
+    this.yaw0 = init.yaw;
+    this.odomDistance = 0;
     const n = this.noise;
     const r = () => this.randn();
     this.gyroBias = [r() * n.gyroBias, r() * n.gyroBias, r() * n.gyroBias];
@@ -178,8 +199,8 @@ export class SensorSuite {
     }
   }
 
-  /** Foot positions relative to the IMU, IMU frame, by forward kinematics of the encoder readings. */
-  private legKinematics(): V3[] {
+  /** Foot centres + orientations relative to the IMU, IMU frame, by forward kinematics of the encoder readings. */
+  private legKinematics(): FootKinematics[] {
     const sd = this.scratch;
     const q = sd.qpos as Float64Array;
     q.set([0, 0, 0, 1, 0, 0, 0], this.freeQ);
@@ -188,13 +209,18 @@ export class SensorSuite {
     const xp = sd.site_xpos as Float64Array;
     const R = (sd.site_xmat as Float64Array).subarray(this.imuSite * 9, this.imuSite * 9 + 9);
     const ip = this.imuSite * 3;
+    const xm = sd.site_xmat as Float64Array;
+    const toImu = (d: number[]): V3 => [
+      R[0] * d[0] + R[3] * d[1] + R[6] * d[2],
+      R[1] * d[0] + R[4] * d[1] + R[7] * d[2],
+      R[2] * d[0] + R[5] * d[1] + R[8] * d[2],
+    ];
     return this.footSites.map((f) => {
-      const d = [xp[f * 3] - xp[ip], xp[f * 3 + 1] - xp[ip + 1], xp[f * 3 + 2] - xp[ip + 2]];
-      return [
-        R[0] * d[0] + R[3] * d[1] + R[6] * d[2],
-        R[1] * d[0] + R[4] * d[1] + R[7] * d[2],
-        R[2] * d[0] + R[5] * d[1] + R[8] * d[2],
-      ] as V3;
+      const p = toImu([xp[f * 3] - xp[ip], xp[f * 3 + 1] - xp[ip + 1], xp[f * 3 + 2] - xp[ip + 2]]);
+      // Foot rotation in the IMU frame: R_imu^T R_foot (columns = foot axes).
+      const F = xm.subarray(f * 9, f * 9 + 9);
+      const c0 = toImu([F[0], F[3], F[6]]), c1 = toImu([F[1], F[4], F[7]]), c2 = toImu([F[2], F[5], F[8]]);
+      return { p, R: [c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]] };
     });
   }
 
@@ -247,6 +273,30 @@ export class SensorSuite {
     else this.gravity.set(this.trueGravity());
     const g: V3 = [this.gravity[0], this.gravity[1], this.gravity[2]];
     this.estimator.step(dt, [this.gyro[0], this.gyro[1], this.gyro[2]], [this.accel[0], this.accel[1], this.accel[2]], g, this.legKinematics());
+    this.integrateOdometry(dt);
+  }
+
+  private integrateOdometry(dt: number): void {
+    const v = this.estimator.v;
+    const w = qrot(this.attitude, [v[0], v[1], v[2]]); // start-heading frame
+    const c = Math.cos(this.yaw0), s = Math.sin(this.yaw0);
+    const dx = (c * w[0] - s * w[1]) * dt, dy = (s * w[0] + c * w[1]) * dt;
+    this.odom.x += dx;
+    this.odom.y += dy;
+    this.odom.z += w[2] * dt;
+    this.odomDistance += Math.hypot(dx, dy);
+    const [qw, qx, qy, qz] = this.attitude;
+    this.odom.yaw = this.yaw0 + Math.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz));
+  }
+
+  /** Evaluation only: odometry error against the true IMU pose (m, rad). */
+  odomError(): { xy: number; yaw: number } {
+    const ip = this.imuSite * 3;
+    const xp = this.data.site_xpos as Float64Array;
+    const R = (this.data.site_xmat as Float64Array).subarray(this.imuSite * 9, this.imuSite * 9 + 9);
+    let dyaw = this.odom.yaw - Math.atan2(R[3], R[0]);
+    dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+    return { xy: Math.hypot(this.odom.x - xp[ip], this.odom.y - xp[ip + 1]), yaw: dyaw };
   }
 
   /** Base linear velocity, IMU frame: the estimate, or the sim-only velocimeter in truth mode. */

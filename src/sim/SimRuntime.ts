@@ -233,6 +233,8 @@ export class SimRuntime {
       }
       this.autoReset(wallDt);
     }
+    const odo = controller.sensors?.odom;
+    if (odo) this.renderer.setOdomMarker(odo.x, odo.y, odo.z, odo.yaw);
     if (this.lidar) {
       try {
         this.lidar.update(frameSim, this.simTime);

@@ -26,6 +26,18 @@ export interface EstimatorConfig {
   stanceSigma?: number;
   /** Correction time constant (s): smaller trusts the legs more, larger trusts the IMU more. */
   tau?: number;
+  /**
+   * Ball-foot radius (m), 0 for flat feet. A ball foot rolls: its centre moves even
+   * when the contact point is stuck, so the estimator tracks the contact point.
+   */
+  footRadius?: number;
+}
+
+/** One foot from encoder kinematics: centre position and foot-frame rotation, both in the IMU frame. */
+export interface FootKinematics {
+  p: V3;
+  /** Row-major 3x3, columns = foot (site) axes in the IMU frame. */
+  R: ArrayLike<number>;
 }
 
 export type V3 = [number, number, number];
@@ -39,7 +51,8 @@ export const cross = (a: V3, b: V3): V3 => [
 export class BaseVelocityEstimator {
   private readonly sigma: number;
   private readonly tau: number;
-  private prevR: V3[] | null = null;
+  private readonly radius: number;
+  private prev: { p: V3; R: number[] }[] | null = null;
   /** Estimated linear velocity of the IMU, in the IMU frame (m/s). */
   readonly v = new Float64Array(3);
   /** Last leg-only estimate, for diagnostics. */
@@ -50,13 +63,14 @@ export class BaseVelocityEstimator {
   constructor(cfg: EstimatorConfig) {
     this.sigma = cfg.stanceSigma ?? 0.002;
     this.tau = cfg.tau ?? 0.06;
+    this.radius = cfg.footRadius ?? 0;
   }
 
   /** Robot was reset: it starts standing still. */
   reset(): void {
     this.v.fill(0);
     this.vLeg.fill(0);
-    this.prevR = null;
+    this.prev = null;
   }
 
   /**
@@ -64,24 +78,41 @@ export class BaseVelocityEstimator {
    * @param omega   gyro reading (rad/s, IMU frame)
    * @param acc     accelerometer reading (specific force, m/s^2, IMU frame)
    * @param gravity unit gravity direction in the IMU frame (attitude filter)
-   * @param feet    foot positions relative to the IMU, IMU frame (encoder kinematics)
+   * @param feet    foot centres + orientations relative to the IMU (encoder kinematics)
    */
-  step(dt: number, omega: V3, acc: V3, gravity: V3, feet: V3[]): void {
+  step(dt: number, omega: V3, acc: V3, gravity: V3, feet: FootKinematics[]): void {
     const g = 9.81;
     const wxv = cross(omega, [this.v[0], this.v[1], this.v[2]]);
     for (let i = 0; i < 3; i++) this.v[i] += (acc[i] + g * gravity[i] - wxv[i]) * dt;
 
-    if (this.prevR) {
-      const depth = feet.map((r) => r[0] * gravity[0] + r[1] * gravity[1] + r[2] * gravity[2]);
+    if (this.prev) {
+      const depth = feet.map(({ p }) => p[0] * gravity[0] + p[1] * gravity[1] + p[2] * gravity[2]);
       const dMax = Math.max(...depth);
       const w = depth.map((d) => Math.exp((d - dMax) / this.sigma));
       const wSum = w.reduce((a, b) => a + b, 0);
       this.stance = w.map((x) => x / wSum);
       const leg: V3 = [0, 0, 0];
-      feet.forEach((r, k) => {
-        const p = this.prevR![k];
-        const wr = cross(omega, r);
-        for (let i = 0; i < 3; i++) leg[i] -= this.stance[k] * (wr[i] + (r[i] - p[i]) / dt);
+      const rad = this.radius;
+      feet.forEach((f, k) => {
+        const pr = this.prev![k];
+        // Contact point: centre + radius along gravity. Track that material point
+        // (fixed in the foot frame) across the step, so rolling is not read as motion.
+        const off: V3 = [rad * gravity[0], rad * gravity[1], rad * gravity[2]];
+        const R = f.R;
+        const loc: V3 = [
+          R[0] * off[0] + R[3] * off[1] + R[6] * off[2],
+          R[1] * off[0] + R[4] * off[1] + R[7] * off[2],
+          R[2] * off[0] + R[5] * off[1] + R[8] * off[2],
+        ];
+        const P = pr.R;
+        const now: V3 = [f.p[0] + off[0], f.p[1] + off[1], f.p[2] + off[2]];
+        const was: V3 = [
+          pr.p[0] + P[0] * loc[0] + P[1] * loc[1] + P[2] * loc[2],
+          pr.p[1] + P[3] * loc[0] + P[4] * loc[1] + P[5] * loc[2],
+          pr.p[2] + P[6] * loc[0] + P[7] * loc[1] + P[8] * loc[2],
+        ];
+        const wr = cross(omega, now);
+        for (let i = 0; i < 3; i++) leg[i] -= this.stance[k] * (wr[i] + (now[i] - was[i]) / dt);
       });
       const k = Math.min(1, dt / this.tau);
       for (let i = 0; i < 3; i++) {
@@ -89,6 +120,6 @@ export class BaseVelocityEstimator {
         this.v[i] += k * (leg[i] - this.v[i]);
       }
     }
-    this.prevR = feet.map((r) => [r[0], r[1], r[2]] as V3);
+    this.prev = feet.map((f) => ({ p: [f.p[0], f.p[1], f.p[2]] as V3, R: Array.from(f.R) }));
   }
 }

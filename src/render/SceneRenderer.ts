@@ -485,6 +485,30 @@ export class SceneRenderer {
   private lidarPoints: THREE.Points | null = null;
   lidarVisible = false;
 
+  private odomMarker: THREE.Group | null = null;
+
+  /** Draw where the robot thinks it is (odometry), MuJoCo world frame. */
+  setOdomMarker(x: number, y: number, z: number, yaw: number): void {
+    if (!this.odomMarker) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0xf472b6, depthTest: false, transparent: true, opacity: 0.9 });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.26, 40), mat);
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 3), mat);
+      arrow.rotation.z = -Math.PI / 2; // cone points +x (heading)
+      arrow.position.x = 0.36;
+      arrow.scale.z = 0.25;
+      g.add(ring, arrow);
+      g.renderOrder = 10;
+      for (const c of g.children) c.renderOrder = 10;
+      this.root.add(g);
+      this.odomMarker = g;
+    }
+    const m = this.odomMarker;
+    m.visible = this.lidarVisible && this.mode !== 'eye';
+    m.position.set(x, y, z);
+    m.rotation.set(0, 0, yaw);
+  }
+
   /** Upload the LiDAR display buffer (MuJoCo world frame, xyz interleaved). */
   setLidarCloud(buf: Float32Array, count: number): void {
     if (!this.lidarVisible && !this.lidarPoints) return;

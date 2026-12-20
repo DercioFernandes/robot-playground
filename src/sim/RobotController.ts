@@ -100,6 +100,7 @@ export class MujocoRobotController implements RobotController {
   enableSensors(cfg: EstimatorConfig): void {
     this.sensors?.dispose();
     this.sensors = new SensorSuite(this.mj, this.model, this.data, cfg, this.rootBody, this.freeQposAdr);
+    if (this.ctx) this.ctx.sensors = this.sensors;
   }
 
   /** 'real' (default): noisy sensors + estimators. 'truth': exact sim state, for comparison only. */
