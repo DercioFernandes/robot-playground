@@ -221,7 +221,41 @@ Measured against truth (eval only, real GPU, operator walks at 3× time):
 - Focus is moved to Hide on open and back to the pill on close. The pill is named "Robot map: <room>" with aria-controls.
 - Short status text and a nowrap "Stop" on phones. The N marker is excluded from label placement.
 
+## Milestone 3: classical navigation (2026-12-22)
+
+Room picker and map tap send the robot to a room or spot. The stack uses only the robot's belief: localized pose, saved map, live scans and IMU. Truth appears only in `tools/nav-tour.js` scoring and the labelled debug overlay.
+
+**Decisions:**
+- Room graph (BFS over `regions.json`) for reachability and reasons, grid A\* on a costmap for the actual path. The room graph never shapes the path; the "via" label comes from the rooms the planned path crosses.
+- Costmap with one live layer per sensor. With a shared layer, the head LiDAR cleared cells the depth camera had marked and the route flip-flopped between 3 m and 16 m paths.
+- Replan every 1 s with hysteresis (switch only if blocked, or the new path is under 0.8x - 0.3 m).
+- G1 got a head depth camera (D435-like, ray-cast, 15 Hz). The MID-360's vertical field (-7 to 52 deg) can't see tables, chairs or the stairwell drop. Returns more than 0.12 m below the floor are cliff obstacles. The Go2 uses its L1 for the near-field layer.
+- Collider geoms were alpha 0, which MuJoCo ray casts skip, so rays went through furniture. They are now alpha 0.002 and the renderer skips the `collider` material.
+- Perception skips sweeps while not upright, so a fall doesn't corrupt AMCL or the costmap.
+- All four house maps rebuilt after the collider fix. SLAM error vs truth (mean / max): G1 f1 0.075 / 0.225 m, G1 f2 0.064 / 0.124, Go2 f1 0.056 / 0.142, Go2 f2 0.095 / 0.22.
+- The Agent mode stays a placeholder ("soon"); agent tools are not wired to this stack (owner decision).
+
+**Tours (real GPU, `nav-tour.js`, 0 falls in all):**
+
+| Robot / floor | Reached | Worst localization error |
+|---|---|---|
+| G1 f1 | 16/16 (incl. yards, driveway) | 0.21 m |
+| G1 f2 | 9/10 (bedroom_2 fails at its door) | 0.13 m |
+| Go2 f1 | 10/10 | 0.14 m |
+| Go2 f2 | 8/8 (bedroom_2 greyed out "too tight") | 0.21 m |
+
+Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Classical mode).
+
+**UI checked at 375 / 768 / 1440:** picker with greyed-out reasons, status + Stop in Controls, minimap path / goal / live obstacles, status on the collapsed phone pill, picker follows goals set by map tap. No console errors; build passes.
+
 ## Known issues / limits
+
+- **Navigation limits (milestone 3):**
+  - `bedroom_2` doorway is narrower on the map than the robots need: the Go2 shows it as "too tight", the G1 jams there and fails after about 80 s.
+  - Not on the saved maps: `front_terrace` (Go2 f2, SLAM drifted there), `bedroom_2` (G1 f2, operator trapped), side yard (G1 f1). They show as "not mapped".
+  - Go2 reaches the butler's pantry via the kitchen: its door from the dining side is drawn closed in the wall line.
+  - No global relocalization: if the robot falls down the stairwell, localization does not recover without a reset.
+  - The classical stack doesn't handle stairs (blocked in the room graph).
 
 - **Navigation limits (milestone 2):**
   - No loop closure, so maps bend about 0.4 m across the house yards.
@@ -264,9 +298,8 @@ Measured against truth (eval only, real GPU, operator walks at 3× time):
 1. **Realistic nav stack** (owner approved the plan; no ground truth in the loop):
    - ~~**Milestone 1:** sensors, attitude filter, real camera mount, LiDAR, odometry~~: **done**, 2026-12-20.
    - ~~**Milestone 2:** SLAM mapping walk, saved maps, particle-filter localization, HUD minimap~~: **done**, 2026-12-20. See "Milestone 2" above.
-     - Still to add to the minimap in milestone 3: Classical-mode path and goal.
      - Possible later work: loop closure (pose graph), global relocalization, a park solution (3D LIO on the L1 cloud, or simulated GNSS).
-   - **Milestone 3:** room-graph planner, a live obstacle layer, a path follower to `setVelocityCommand`, and the room picker, map tap, path drawing and status UI.
+   - ~~**Milestone 3:** room-graph planner, live obstacle layer, path follower, room picker, map tap, path drawing, status UI~~: **done**, 2026-12-22. See "Milestone 3" above.
    - **Navigation modes** (owner, 2026-12-20): Manual, Classical, and Agent (marked "soon").
      - The Claude agent is a **separate, agentic way of navigating**, not a caller of the classical planner. Do **not** wire agent tools into the classical stack.
      - Agent mode needs only the robot interface: camera feed, LiDAR sweeps, IMU and odometry estimates, and `setVelocityCommand`. No ground truth.

@@ -154,7 +154,27 @@ await __mapDrive.run({ floor: 'f1', timeScale: 3 });  // operator walks every ro
 await __mapDrive.save({ floor: 'f1', z: 0 });         // writes the PNG/JSON + maps.json
 ```
 
-For the upper floor, put the robot upstairs with **Teleport to floor** first. The operator steers with the simulator's pose and geometry, like a person watching with a joystick. Only the robot's SLAM, which uses its sensors alone, makes the map. `__mapDrive.run({ startMapping: false })` repeats the walk while localizing and reports the error against truth.
+For the upper floor, put the robot upstairs with **Teleport to floor** first. The operator steers with the simulator's pose and geometry, like a person watching with a joystick. Only the robot's SLAM, which uses its sensors alone, makes the map. `__mapDrive.run({ startMapping: false })` repeats the walk while localizing and reports the error against truth. Pass `include: [...]` (a list of room ids) to walk only some rooms. The current maps skip `bedroom_2` (G1 f2) and `front_terrace` (Go2 f2), and the G1 f1 map has no side yard.
+
+### Classical navigation: send the robot to a room
+
+Open **Controls**, switch the mode to **Classical**, pick a room and press **Go**, or tap a spot on the minimap. The stack (`src/nav/costmap.ts`, `planner.ts`, `NavigationService.ts`) uses only what the robot believes: its localized pose, its saved map and its live scans.
+
+1. **Room graph** (`regions.json` connections) decides which rooms are reachable at all. Stairs, other floors and unmapped rooms show up greyed out under "Can't reach from here" with a short reason. A flood fill over the costmap marks rooms whose doorway is too narrow for the robot as "too tight".
+2. **Costmap** (ROS costmap_2d style): the static layer comes from the saved map (unknown cells are lethal), plus one live obstacle layer per sensor (LiDAR, and on the G1 a head D435-style depth camera that sees low furniture and stair drop-offs). Each layer clears only its own marks; a cell blocks after 2 hits and expires after 20 s. Inflation uses each robot's `nav` radius from `catalog.ts`.
+3. **Grid A\*** on the costmap, with line-of-sight smoothing. It replans every second (keeping the current path unless the new one is clearly shorter) and at once when the path ahead gets blocked.
+4. **Pure-pursuit follower** at the 50 Hz policy rate, through `SimRuntime.autopilot`, outputs `setVelocityCommand`. It slows near obstacles, turns in place in tight spots, side-steps away from close obstacles (scan-based guard), backs up when stuck, and waits while the robot is down.
+
+Driving by hand (any key or stick) cancels the goal. The status shows in the Controls panel and on the minimap header (or the collapsed pill on phones), with a Stop button.
+
+**Tour test** (dev console, truth used only to score):
+
+```js
+const { tour } = await import('/tools/nav-tour.js');
+await tour(['kitchen', 'den', 'sun_room'], { timeScale: 2 });
+```
+
+Each goal reports the result, the planned length, sim seconds, the true distance to the goal, the worst localization error and falls.
 
 ### Observation terms implemented
 

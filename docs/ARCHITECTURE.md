@@ -42,7 +42,7 @@ Each `requestAnimationFrame`:
 
 1. Add the elapsed wall time to a physics budget, capped at 50 ms so a background tab doesn't cause a catch-up spiral.
 2. While the budget allows, step the physics. Each 5 ms step:
-   - **Every `decimation` steps** (control_dt / timestep = 4), run `controller.controlStep()`:
+   - **Every `decimation` steps** (control_dt / timestep = 4), call `autopilot(simTime, dt)` if set (Classical navigation), then run `controller.controlStep()`:
      - build the observation from `SensorSuite` readings only;
      - run ONNX;
      - queue `default + scale·action` as motor targets.
@@ -52,7 +52,7 @@ Each `requestAnimationFrame`:
    - `controller.physicsTick()` delivers queued targets whose latency has passed (per robot, default 1 step = 5 ms).
    - `mj_step`.
    - `controller.sensorStep()` takes one IMU sample. It runs the noise models, the attitude filter, encoder forward kinematics, the velocity estimator and odometry.
-   - Every 20 ms of sim time the LiDAR fires the rays due (`mj_multiRay`, 128-ray chunks). Each batch goes to `RobotPerception`, which places it in the odometry frame at once (de-skew). At the end of a sweep, the 2D scan updates SLAM or the particle filter.
+   - Every 20 ms of sim time the LiDAR fires the rays due (`mj_multiRay`, 128-ray chunks). Each batch goes to `RobotPerception`, which places it in the odometry frame at once (de-skew). At the end of a sweep, the 2D scan updates SLAM or the particle filter, and the costmap. The G1 head depth camera fires the same way at 15 Hz and feeds only the costmap.
 3. Copy the LiDAR display buffer to the point cloud. `timeScale` (default 1) lets operator mapping walks run faster than real time.
 4. Copy body poses into the three.js scene, update the camera, the cutaway and the occluder fade, then render. The eye view draws the onboard camera letterboxed to its real aspect.
 5. Every 0.5 s, publish telemetry: sim Hz, policy Hz, inference ms, real-time factor.
@@ -125,22 +125,34 @@ interface LocalizationService {
 
 ### NavigationService (`src/nav/NavigationService.ts`)
 
+`ClassicalNavigator` is the Classical mode. It reads only perception output (pose estimate, saved map, live scans, IMU uprightness) and writes only `setVelocityCommand`.
+
 ```ts
-type NavState = 'idle' | 'planning' | 'following' | 'arrived' | 'failed' | 'unavailable';
-interface NavigationService {
-  goToRegion(regionId: string): Promise<NavStatus>;
-  followPath(points: [number, number][]): Promise<NavStatus>;
-  stop(): void;
-  getStatus(): NavStatus;
-  onStatus(listener: (s: NavStatus) => void): () => void;
+type NavState = 'idle' | 'following' | 'turning' | 'blocked' | 'recovering'
+              | 'waiting' | 'arrived' | 'failed' | 'unavailable';
+class ClassicalNavigator {
+  regionOptions(): RegionOption[];          // reachable / reason for the picker
+  goToRegion(id: string): NavStatus;
+  goToPoint(x: number, y: number): NavStatus;
+  cancel(msg?: string): void;
+  reset(): void;
+  tick(simTime: number, dt: number): void;  // installed as SimRuntime.autopilot
+  readonly events: string[];                // debug log
 }
 ```
 
-`StubNavigationService` answers `unavailable`. A real implementation would work like this:
+Pieces:
 
-1. Plan over `regions.json`: A* on the `connections` graph between regions, then a grid or visibility path inside each region.
-2. Track the path with a pure-pursuit controller that outputs `setVelocityCommand`.
-3. Refuse edges marked `traversable: false` until a stair-capable policy exists.
+- **`RoomGraph`** (`planner.ts`): BFS over `regions.json` connections on the current floor. Refuses `traversable: false` edges (stairs) and rooms not on the loaded map.
+- **`Costmap`** (`costmap.ts`): static layer from the saved map (unknown = lethal), one `LiveLayer` per sensor source (0 = LiDAR, 1 = depth camera or the Go2's L1 near-field projector). A layer marks a cell after 2 consecutive hits, ignores hits within 2 cells of a static wall, clears only its own marks along free rays and expires marks after 20 s. A chamfer distance transform gives lethal (inside the robot radius) and a quadratic cost out to `inflation`.
+- **`planPath`** (`planner.ts`): 8-connected A\* with cost weighting and no corner cutting, start and goal snapped to the nearest free cell, greedy line-of-sight pruning, resampled at 0.1 m. About 0.6 ms on the house.
+- **Follower** (`NavigationService.ts`): pure pursuit with speed- and clearance-scaled lookahead, cross-track side-step, turn-in-place, acceleration limits, a scan-based collision guard, replanning with hysteresis, a stall watchdog with back-up recovery, a goal deadline and a final turn to the room's heading.
+
+**`SimRuntime.autopilot(simTime, dt)`** is called before each `controlStep`, so the follower runs at the policy rate in sim time, unaffected by frame rate or `timeScale`.
+
+**Perception gating:** when the IMU says the robot is not upright, AMCL, SLAM, the costmap and the depth projector skip that sweep, so a fall doesn't write a tilted scan into the map or the pose.
+
+The Agent mode is separate: it will drive through the robot interface only, not through this planner.
 
 ### AgentBridge (`src/agent/AgentBridge.ts`)
 
