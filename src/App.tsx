@@ -4,7 +4,7 @@ import { StubAgentBridge } from './agent/AgentBridge';
 import { ROBOTS, SCENES } from './config/catalog';
 import { InputManager } from './input/InputManager';
 import { EstimatedLocalization, GroundTruthLocalization, type LocalizationService } from './nav/LocalizationService';
-import { StubNavigationService } from './nav/NavigationService';
+import { ClassicalNavigator, type NavStatus, type RegionOption } from './nav/NavigationService';
 import { floorAt, loadRegions, type RegionsDoc } from './nav/regions';
 import type { CameraMode, RenderQuality } from './render/SceneRenderer';
 import { SimRuntime } from './sim/SimRuntime';
@@ -14,6 +14,7 @@ import { AgentPanel } from './ui/AgentPanel';
 import { Controls } from './ui/Controls';
 import { InfoDrawer } from './ui/InfoDrawer';
 import { Minimap } from './ui/Minimap';
+import { NavControls, type NavMode } from './ui/NavControls';
 import { Joystick } from './ui/Joystick';
 import { Telemetry } from './ui/Telemetry';
 import { TopBar } from './ui/TopBar';
@@ -42,7 +43,8 @@ export interface PlaygroundServices {
   localization: LocalizationService;
   /** Simulator truth: debug panels only. */
   truth: GroundTruthLocalization;
-  navigation: StubNavigationService;
+  /** Classical navigation (room picker / map goals). The agent does not use it. */
+  navigation: ClassicalNavigator;
   agent: StubAgentBridge;
   regions: () => RegionsDoc | null;
 }
@@ -83,6 +85,10 @@ export default function App() {
   const [labels, setLabels] = useState<{ id: string; label: string; x: number; y: number }[]>([]);
   const touch = useMemo(isTouch, []);
   const services = useRef<PlaygroundServices | null>(null);
+  const [navMode, setNavModeState] = useState<NavMode>('manual');
+  const [navStatus, setNavStatus] = useState<NavStatus>({ state: 'idle', goal: null, path: [], route: [] });
+  const [navOptions, setNavOptions] = useState<RegionOption[]>([]);
+  const [navUnavailable, setNavUnavailable] = useState<string | null>(null);
 
   speedRef.current = speed;
 
@@ -98,13 +104,25 @@ export default function App() {
       runtime: rt,
       localization: new EstimatedLocalization(() => rt.perception, robot, regionsGetter),
       truth: new GroundTruthLocalization(robot, regionsGetter),
-      navigation: new StubNavigationService(robot, regionsGetter),
+      navigation: new ClassicalNavigator(
+        () => rt.perception,
+        robot,
+        regionsGetter,
+        () => ROBOTS[rt.controller?.robotId ?? 'g1'].nav,
+        () => speedRef.current,
+      ),
       agent: new StubAgentBridge(),
       regions: regionsGetter,
     };
     (window as unknown as { playground: PlaygroundServices }).playground = services.current;
+    const nav = services.current.navigation;
+    rt.autopilot = (t, dt) => nav.tick(t, dt);
+    const unsubNav = nav.onStatus(setNavStatus);
     input.onAction = (a) => {
-      if (a === 'reset') rt.reset();
+      if (a === 'reset') {
+        nav.reset();
+        rt.reset();
+      }
       else if (a === 'pause') {
         rt.setPaused(!rt.isPaused);
         setPaused(rt.isPaused);
@@ -121,6 +139,11 @@ export default function App() {
       const ctl = rt.controller;
       if (!ctl) return;
       const a = input.sample(dt);
+      if (nav.active) {
+        // Driving by hand takes over from the navigator.
+        if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) return;
+        nav.cancel('Cancelled: you took manual control.');
+      }
       const r = ROBOTS[ctl.robotId].maxSpeed;
       const s = speedRef.current;
       ctl.setVelocityCommand(a.forward * r.vx * s, a.left * r.vy * s, a.turn * r.wz * Math.max(s, 0.5));
@@ -128,6 +151,7 @@ export default function App() {
     const unsub = rt.subscribe(() => setTelemetry(rt.telemetry));
     return () => {
       unsub();
+      unsubNav();
       input.dispose();
       rt.dispose();
       rtRef.current = null;
@@ -149,6 +173,7 @@ export default function App() {
     history.replaceState(null, '', url);
     regionsRef.current = null;
     setRegions(null);
+    services.current?.navigation.reset();
     rt.renderer.setRegions([], {});
     Promise.all([
       rt.load({
@@ -160,6 +185,7 @@ export default function App() {
         eye: robot.eye,
         estimator: robot.estimator,
         lidar: robot.lidar,
+        depth: robot.depth,
         latencyMs: robot.latencyMs,
         outdoor: SCENES[sceneId]?.outdoor,
         onProgress: (m) => !cancelled && setLoading(m),
@@ -226,6 +252,29 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
+  // Classical mode: refresh which rooms are reachable (1 Hz; uses the robot's estimate only).
+  useEffect(() => {
+    if (navMode !== 'classical') return;
+    const refresh = () => {
+      const nav = services.current?.navigation;
+      if (!nav || !rtRef.current?.isLoaded) return;
+      setNavUnavailable(nav.unavailableReason());
+      const next = nav.regionOptions();
+      setNavOptions((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+    };
+    refresh();
+    const id = setInterval(refresh, 1000);
+    return () => clearInterval(id);
+  }, [navMode, regions]);
+
+  const setNavMode = useCallback((m: NavMode) => {
+    setNavModeState(m);
+    if (m !== 'classical') services.current?.navigation.cancel('Switched to manual driving.');
+  }, []);
+  const onNavGo = useCallback((id: string) => services.current?.navigation.goToRegion(id), []);
+  const onNavCancel = useCallback(() => services.current?.navigation.cancel('Stopped.'), []);
+  const onMapGoal = useCallback((x: number, y: number) => services.current?.navigation.goToPoint(x, y), []);
+
   // Phones: the camera feed is a short 16:9 band, so don't let the Drive sheet cover it.
   useEffect(() => {
     if (camera === 'eye' && isSmall()) setControlsOpen(false);
@@ -253,6 +302,7 @@ export default function App() {
     const target = onFloor.find((r) => r.tags.includes('stairs')) ?? onFloor[0];
     const floor = doc.floors.find((f) => f.id === floorId)!;
     const { x, y, yaw } = target.waypoint;
+    services.current?.navigation.reset();
     rt.teleport(x, y, ctl.getSpawnHeightNear([x, y, floor.z + 0.5]), yaw);
   };
 
@@ -366,13 +416,27 @@ export default function App() {
                 rt.setPaused(!rt.isPaused);
                 setPaused(rt.isPaused);
               }}
-              onReset={() => rtRef.current?.reset()}
+              onReset={() => {
+                services.current?.navigation.reset();
+                rtRef.current?.reset();
+              }}
               floors={regions && regions.floors.length > 1 ? regions.floors : []}
               currentFloor={floor?.id ?? null}
               onTeleport={onTeleport}
               device={device}
               touch={touch}
-            />
+            >
+              <NavControls
+                mode={navMode}
+                onMode={setNavMode}
+                status={navStatus}
+                options={navOptions}
+                floorLabels={Object.fromEntries((regions?.floors ?? []).map((f) => [f.id, f.label]))}
+                unavailable={navUnavailable}
+                onGo={onNavGo}
+                onCancel={onNavCancel}
+              />
+            </Controls>
             <button
               type="button"
               aria-label="Hide controls"
@@ -396,13 +460,13 @@ export default function App() {
       {/* the robot's minimap: bottom-centre on wide screens (clear of telemetry), else stacked over the agent pill */}
       {wide && !loading && (
         <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2">
-          <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} />
+          <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} nav={services.current?.navigation ?? null} navMode={navMode} navStatus={navStatus} onGoal={onMapGoal} onCancelNav={onNavCancel} />
         </div>
       )}
 
       {/* bottom-right: agent placeholder */}
       <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
-        {!wide && !sheet && !loading && <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} />}
+        {!wide && !sheet && !loading && <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} nav={services.current?.navigation ?? null} navMode={navMode} navStatus={navStatus} onGoal={onMapGoal} onCancelNav={onNavCancel} />}
         {!sheet && <AgentPanel />}
       </div>
 

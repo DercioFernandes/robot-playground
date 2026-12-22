@@ -313,7 +313,8 @@ MATERIALS = {
   "dirt": "0.55 0.45 0.36 1",
   "stone": "0.7 0.68 0.64 1",
   "cabinet_fence": "0.98 0.98 0.96 1",
-  "collider": "0 0 0 0",
+  # alpha must be > 0: MuJoCo ray casts (LiDAR, depth) skip alpha-0 geoms; the renderer skips this material by name
+  "collider": "0 0 0 0.002",
 }
 
 

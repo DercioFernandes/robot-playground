@@ -49,6 +49,8 @@ export interface ScanBand {
 }
 
 export const INDOOR_BAND: ScanBand = { min: 0.12, max: 1.8, slopeDeg: 1.5, slopeCap: 0.25, minRange: 0.25, voxel: 0.04 };
+/** Depth camera, near field: lower cut just above floor noise, for chair rungs and low tables. */
+export const DEPTH_BAND: ScanBand = { min: 0.08, max: 1.8, slopeDeg: 1.5, slopeCap: 0.25, minRange: 0.2, voxel: 0.04 };
 export const OUTDOOR_BAND: ScanBand = { min: 0.15, max: 1.8, slopeDeg: 8, slopeCap: 0.4, minRange: 0.25, voxel: 0.05 };
 
 export interface LidarMount {

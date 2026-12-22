@@ -294,8 +294,10 @@ export class SceneRenderer {
         matid[i] >= 0
           ? [matRgba[matid[i] * 4], matRgba[matid[i] * 4 + 1], matRgba[matid[i] * 4 + 2], matRgba[matid[i] * 4 + 3]]
           : [rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]];
-      if (color[3] === 0) continue;
       const matName = matid[i] >= 0 ? mj.mj_id2name(model, mj.mjtObj.mjOBJ_MATERIAL.value, matid[i]) ?? '' : '';
+      // Invisible colliders (alpha 0, or the near-zero "collider" material that
+      // keeps them visible to LiDAR/depth rays) are not drawn: props draw them.
+      if (color[3] < 0.01 || matName === 'collider') continue;
       const geomName = mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM.value, i) ?? '';
       if (!isRobot && (t === GEOM.HFIELD || isOutdoorMaterial(matName))) this.outdoor = true;
       const material = materialFor({ color, matName, geomName, isRobot, type: t, palette, size: sz });

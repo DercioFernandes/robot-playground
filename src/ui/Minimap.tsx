@@ -1,6 +1,8 @@
-import { ChevronDown, Compass, Eye, Map as MapIcon, Maximize2, Minimize2, ScanLine, Undo2 } from 'lucide-react';
+import { ChevronDown, Compass, Eye, Map as MapIcon, Maximize2, Minimize2, ScanLine, Square, Undo2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { OccupancyGrid } from '../nav/grid';
+import { navSummary, type ClassicalNavigator, type NavStatus } from '../nav/NavigationService';
+import type { NavMode } from './NavControls';
 import type { RobotPerception } from '../nav/perception';
 import { pointInPolygon, type Region, type RegionsDoc } from '../nav/regions';
 import type { Pose2D } from '../nav/scan2d';
@@ -17,7 +19,15 @@ interface Props {
   wide: boolean;
   /** Reports the panel's top edge (px from the viewport top), or null when hidden, so the 3D view can keep the robot above it. */
   onOcclude?: (top: number | null) => void;
+  nav?: ClassicalNavigator | null;
+  navMode?: NavMode;
+  navStatus?: NavStatus;
+  /** Tap on the map in Classical mode: drive to this map-frame point. */
+  onGoal?: (x: number, y: number) => void;
+  onCancelNav?: () => void;
 }
+
+const NAV_ACTIVE = new Set(['following', 'turning', 'blocked', 'recovering', 'waiting']);
 
 /** View options survive the remount when the layout moves the map (wide <-> narrow). */
 const viewPrefs = { expanded: false, headingUp: false, ghost: false };
@@ -78,7 +88,10 @@ function statusText(p: RobotPerception, small: boolean): string {
  * current LiDAR scan, the particle cloud and its pose estimate. The true pose
  * can be overlaid for comparison (debug, off by default).
  */
-export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude }: Props) {
+export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude, nav, navMode, navStatus, onGoal, onCancelNav }: Props) {
+  const view = useRef<{ cx: number; cy: number; s: number; rot: number; x: number; y: number } | null>(null);
+  const navRef = useRef(nav);
+  navRef.current = nav;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
@@ -180,6 +193,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
       const rot = headingUp ? Math.PI / 2 - pose.theta : 0;
       const cxp = w / 2, cyp = h / 2 + (headingUp ? h * 0.15 : 0);
       const cr = Math.cos(rot), sr = Math.sin(rot);
+      view.current = { cx: cxp, cy: cyp, s, rot, x: pose.x, y: pose.y };
       const toScreen = (x: number, y: number): [number, number] => {
         const dx = x - pose.x, dy = y - pose.y;
         return [cxp + s * (cr * dx - sr * dy), cyp - s * (sr * dx + cr * dy)];
@@ -223,7 +237,44 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
         const r = 0.6 / s;
         for (let i = 0; i < a.x.length; i += 2) g.fillRect(a.x[i] - r, a.y[i] - r, 2 * r, 2 * r);
       }
+      // classical navigation: live obstacles the map didn't have, the path and the goal
+      const nv = navRef.current;
+      const cm = nv?.costmap;
+      if (cm && cm.liveObstacles > 0) {
+        g.fillStyle = 'rgba(251,146,60,0.95)';
+        const span = Math.hypot(w, h) / s / 2 + 0.5;
+        const x0 = Math.max(0, cm.cellX(pose.x - span)), x1 = Math.min(cm.width - 1, cm.cellX(pose.x + span));
+        const y0 = Math.max(0, cm.cellY(pose.y - span)), y1 = Math.min(cm.height - 1, cm.cellY(pose.y + span));
+        for (let cy = y0; cy <= y1; cy++)
+          for (let cx = x0; cx <= x1; cx++)
+            if (cm.isLive(cy * cm.width + cx)) g.fillRect(cm.ox + cx * cm.res - cm.res / 2, cm.oy + cy * cm.res - cm.res / 2, cm.res * 2, cm.res * 2);
+      }
+      const ns = nv?.getStatus();
+      if (ns && ns.path.length > 1 && NAV_ACTIVE.has(ns.state)) {
+        g.strokeStyle = 'rgba(94,234,212,0.95)';
+        g.lineWidth = 2.5 / s;
+        g.lineJoin = 'round';
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(ns.path[0][0], ns.path[0][1]);
+        for (let i = 1; i < ns.path.length; i++) g.lineTo(ns.path[i][0], ns.path[i][1]);
+        g.stroke();
+      }
       g.restore();
+      if (ns?.goal && (NAV_ACTIVE.has(ns.state) || ns.state === 'arrived')) {
+        const [gu, gv] = toScreen(ns.goal.x, ns.goal.y);
+        g.strokeStyle = ns.state === 'arrived' ? 'rgba(110,231,183,0.95)' : 'rgba(94,234,212,0.95)';
+        g.fillStyle = 'rgba(2,6,23,0.6)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(gu, gv, 6, 0, 2 * Math.PI);
+        g.fill();
+        g.stroke();
+        g.beginPath();
+        g.arc(gu, gv, 2, 0, 2 * Math.PI);
+        g.fillStyle = g.strokeStyle;
+        g.fill();
+      }
 
       // current scan (robot frame, placed at the estimate)
       const sc = p.lastScan;
@@ -301,6 +352,17 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
 
   const p = runtime?.perception;
   if (!p) return null;
+  const navActive = !!navStatus && NAV_ACTIVE.has(navStatus.state);
+  const navLine = navMode === 'classical' && navStatus && navStatus.state !== 'idle' ? navSummary(navStatus) : null;
+  const tapToGo = navMode === 'classical' && !!onGoal;
+  const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const v = view.current;
+    if (!tapToGo || !v) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const a = (e.clientX - r.left - v.cx) / v.s, b = (v.cy - (e.clientY - r.top)) / v.s;
+    const c = Math.cos(v.rot), sn = Math.sin(v.rot);
+    onGoal!(v.x + c * a + sn * b, v.y - sn * a + c * b);
+  };
 
   if (!open) {
     return (
@@ -331,8 +393,8 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
       <div className="flex items-center gap-1 px-1 pb-1.5">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-semibold text-white">{info.region ?? (info.mode === 'off' ? 'Robot map' : 'Unlabelled area')}</p>
-          <p className="truncate text-[10px] text-slate-300" title={info.note ?? info.status}>
-            {info.status}
+          <p className={cx('truncate text-[10px]', navLine ? 'text-teal-200' : 'text-slate-300')} title={navLine ?? info.note ?? info.status}>
+            {navLine ?? info.status}
           </p>
         </div>
         {wide && (
@@ -344,7 +406,13 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
           <ChevronDown size={16} />
         </button>
       </div>
-      <canvas ref={canvasRef} className="aspect-square w-full rounded-xl" aria-label="Robot's map with its position, LiDAR scan and particle cloud" role="img" />
+      <canvas
+        ref={canvasRef}
+        onClick={onCanvasClick}
+        className={cx('aspect-square w-full rounded-xl', tapToGo && 'cursor-crosshair')}
+        aria-label={`Robot's map with its position, LiDAR scan and particle cloud${tapToGo ? '. Tap a spot to send the robot there (or use the room picker in Controls).' : ''}`}
+        role="img"
+      />
       <div className="flex items-center gap-1 pt-1.5">
         <button type="button" className={cx(btn, headingUp && 'bg-teal-300/15 text-teal-200')} aria-pressed={headingUp} aria-label="Heading up" title="Heading up" onClick={() => setHeadingUp((v) => !v)}>
           <Compass size={15} />
@@ -353,7 +421,11 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
           <Eye size={15} />
         </button>
         <div className="flex-1" />
-        {info.mode === 'mapping' ? (
+        {navActive && onCancelNav ? (
+          <button type="button" onClick={onCancelNav} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white/10 px-2 text-[11px] text-slate-100 hover:bg-white/15" title="Stop navigating">
+            <Square size={12} /> Stop
+          </button>
+        ) : info.mode === 'mapping' ? (
           <button type="button" onClick={() => void p.localizeOnSavedMap()} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] text-slate-200 hover:bg-white/10" title="Stop mapping and go back to the saved map">
             <Undo2 size={14} /> {small ? 'Stop' : 'Stop mapping'}
           </button>

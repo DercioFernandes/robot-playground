@@ -5,6 +5,7 @@
 import type { RobotId } from '../sim/types';
 import type { EstimatorConfig } from '../sim/estimation';
 import type { LidarSpec } from '../sim/lidar';
+import type { NavParams } from '../nav/NavigationService';
 
 export interface RobotEntry {
   id: RobotId;
@@ -22,11 +23,18 @@ export interface RobotEntry {
   estimator: EstimatorConfig;
   lidar: LidarSpec;
   /**
+   * Near-field depth camera for obstacle avoidance (navigation costmap only,
+   * not localization). Simulated as a ray-cast sensor over its field of view.
+   */
+  depth?: LidarSpec;
+  /**
    * Sensor-read to motor-command latency (ms), rounded to 5 ms physics steps.
    * 5 ms = a 500 Hz low-level loop plus ~1 ms inference (assumed). Measured
    * tolerance: G1 walks at up to 30 ms; the Go2 policy starts wandering at 10 ms.
    */
   latencyMs: number;
+  /** Classical navigation: footprint, speeds and follower tuning. */
+  nav: NavParams;
 }
 
 export interface EyeMount {
@@ -74,6 +82,26 @@ export const ROBOTS: Record<string, RobotEntry> = {
     eye: { label: 'Head camera · RealSense D435 RGB', body: 'torso_link', pos: [0.0576235, 0.01753, 0.41987], pitch: 0.8307767, hfov: 69, aspect: 16 / 9 },
     estimator: { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'] },
     latencyMs: 5,
+    // The head MID-360 sees -7 to +52 deg, so from 1.2 m up it misses anything
+    // lower than ~1 m nearby (tables, chairs). The head D435 (same mount as the
+    // eye camera, pitched 47.6 deg down) covers that, as on the real robot.
+    depth: {
+      label: 'Head depth · RealSense D435',
+      body: 'torso_link',
+      pos: [0.0576235, 0.01753, 0.41987],
+      pitch: 0.8307767,
+      vfov: [-29, 29],
+      hfov: [-43.5, 43.5],
+      pointsPerSecond: 12000,
+      rate: 15,
+      range: [0.3, 3],
+      rangeNoise: 0.015,
+      dropout: 0.03,
+      note: 'Intel spec: 87 x 58 deg depth FOV, 0.3-3 m useful range, ~2% error at 2 m. Simulated at 12k pts/s (the real camera gives ~9M).',
+    },
+    // Unitree spec: 1320 x 450 x 200 mm standing, so a 0.23 m radius (half the width).
+    // Speeds are kept below the policy's limits for tight indoor turns.
+    nav: { radius: 0.23, inflation: 0.75, obstacleRange: 3, obstacleTtl: 20, maxSpeed: 0.6, maxTurn: 0.8, accel: 0.5, lookahead: 0.7, goalTolerance: 0.2 },
     // Livox MID-360: unitree_ros g1_29dof.urdf mid360_joint on torso_link,
     // xyz (0.0002835, 0.00003, 0.40618), rpy (0, 0.0401426, 0).
     lidar: {
@@ -108,6 +136,8 @@ export const ROBOTS: Record<string, RobotEntry> = {
     eye: { label: 'Front camera', body: 'base_link', pos: [0.32715, -0.00003, 0.04297], pitch: 0, hfov: 90, aspect: 16 / 9 },
     estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'], footRadius: 0.022 },
     latencyMs: 5,
+    // Body 0.70 x 0.31 m; the radius covers the width plus margin (it turns in place to fit doors).
+    nav: { radius: 0.25, inflation: 0.7, obstacleRange: 3, obstacleTtl: 20, maxSpeed: 0.8, maxTurn: 1.0, accel: 1.0, lookahead: 0.7, goalTolerance: 0.2 },
     // Unitree 4D LiDAR L1 under the chin: go2_description.urdf radar_joint on base,
     // xyz (0.28945, 0, -0.046825), rpy (0, 2.8782, 0) (mounted flipped).
     lidar: {

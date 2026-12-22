@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Gauge, Layers, Pause, Play, RotateCcw } from 'lucide-react';
 import { IconButton, Kbd, Panel, SectionLabel } from './primitives';
 
@@ -12,6 +13,8 @@ interface Props {
   onTeleport: (floorId: string) => void;
   device: 'keyboard' | 'gamepad' | 'touch' | null;
   touch: boolean;
+  /** Navigation mode switch and room picker. */
+  children?: ReactNode;
 }
 
 export function Controls(p: Props) {
@@ -28,6 +31,8 @@ export function Controls(p: Props) {
           </IconButton>
         </div>
       </div>
+
+      {p.children}
 
       <label className="block">
         <span className="mb-1.5 flex items-center justify-between text-xs text-slate-300">

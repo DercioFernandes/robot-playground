@@ -14,7 +14,7 @@ import type { SensorSuite } from '../sim/sensors';
 import { ParticleFilter } from './amcl';
 import type { OccupancyGrid } from './grid';
 import { loadMap, type SavedMap } from './mapStore';
-import { ScanProjector, type LidarMount, type Pose2D, type Scan2D, type ScanBand } from './scan2d';
+import { DEPTH_BAND, ScanProjector, type LidarMount, type Pose2D, type Scan2D, type ScanBand } from './scan2d';
 import { ScanMatchSlam, compose } from './slam';
 
 export type PerceptionMode = 'off' | 'mapping' | 'localizing';
@@ -36,6 +36,10 @@ export class RobotPerception {
   floor: string | null = null;
   /** Latest 2D scan (robot frame). */
   lastScan: Scan2D | null = null;
+  /** Latest depth-camera obstacle scan (robot frame), for the costmap only. */
+  lastDepthScan: Scan2D | null = null;
+  private depthLidar: Lidar | null = null;
+  private depthProjector: ScanProjector | null = null;
   /** Wall-clock ms spent in the last sweep's processing. */
   lastMs = 0;
   /** Why there is no localization (shown in the UI), or null. */
@@ -55,10 +59,25 @@ export class RobotPerception {
     lidar.onSweep = (s) => this.onSweep(s.stamp);
   }
 
+  /** Add a near-field depth camera: its points feed obstacle avoidance, not localization. */
+  attachDepth(depth: Lidar, mount: LidarMount): void {
+    const proj = new ScanProjector(this.sensors, mount, DEPTH_BAND);
+    this.depthLidar = depth;
+    this.depthProjector = proj;
+    depth.onPoints = (p, n) => proj.addPoints(p, n);
+    depth.onSweep = (s) => {
+      this.lastDepthScan = proj.endSweep(s.stamp);
+    };
+  }
+
   dispose(): void {
     this.token++;
     this.lidar.onPoints = undefined;
     this.lidar.onSweep = undefined;
+    if (this.depthLidar) {
+      this.depthLidar.onPoints = undefined;
+      this.depthLidar.onSweep = undefined;
+    }
     this.listeners.clear();
   }
 
@@ -145,6 +164,7 @@ export class RobotPerception {
    */
   onOperatorPose(): void {
     this.projector.reset();
+    this.depthProjector?.reset();
     const p = this.odomPose();
     if (this.mode === 'mapping' && this.slam) {
       this.slam.anchor(p, p);

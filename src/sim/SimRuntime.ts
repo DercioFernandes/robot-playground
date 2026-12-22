@@ -26,6 +26,8 @@ export interface LoadOptions {
   eye?: EyeMount;
   estimator?: EstimatorConfig;
   lidar?: LidarSpec;
+  /** Near-field depth camera (obstacle avoidance). */
+  depth?: LidarSpec;
   latencyMs?: number;
   /** Outdoor scene (2D scan ground filter allows slopes). */
   outdoor?: boolean;
@@ -60,6 +62,8 @@ export class SimRuntime {
   private eye: { body: number; mount: EyeMount } | null = null;
   /** Onboard LiDAR (null if the robot has none). */
   lidar: Lidar | null = null;
+  /** Onboard depth camera (null if none). */
+  depth: Lidar | null = null;
   /** LiDAR mapping / localization pipeline (null without LiDAR + sensors). */
   perception: RobotPerception | null = null;
   private perceptionListeners = new Set<() => void>();
@@ -73,6 +77,11 @@ export class SimRuntime {
   telemetry: SimTelemetry = { simFps: 0, renderFps: 0, realtimeFactor: 1, inferenceMs: 0, policyHz: 0 };
   private listeners = new Set<() => void>();
   onFrame?: (dt: number) => void;
+  /**
+   * Runs before each policy step, in sim time (50 Hz): the classical navigator
+   * sets the velocity command here, so it keeps pace with time scaling.
+   */
+  autopilot?: (simTime: number, dt: number) => void;
 
   /** Initial quality was reduced (touch / small screen): decor builds a lighter version. */
   private lowQuality: boolean;
@@ -128,6 +137,11 @@ export class SimRuntime {
     if (this.lidar && ctl.sensors && opts.lidar) {
       const body = mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.lidar.body);
       this.perception = new RobotPerception(ctl.sensors, this.lidar, { body, pos: opts.lidar.pos, pitch: opts.lidar.pitch }, opts.outdoor ? OUTDOOR_BAND : INDOOR_BAND);
+      if (opts.depth) {
+        this.depth = new Lidar(mj, this.model, this.data, opts.depth, 0.2);
+        const dBody = mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.depth.body);
+        this.perception.attachDepth(this.depth, { body: dBody, pos: opts.depth.pos, pitch: opts.depth.pitch });
+      }
     }
     for (const fn of this.perceptionListeners) fn();
     this.simTime = 0;
@@ -236,6 +250,7 @@ export class SimRuntime {
       if (this.budget > maxSim) this.budget = maxSim; // drop time we can't simulate
       while (this.budget >= dt) {
         if (this.substep % this.decimation === 0) {
+          this.autopilot?.(this.simTime, dt * this.decimation);
           await controller.controlStep();
           this.stats.controls++;
           this.stats.inference += controller.lastInferenceMs;
@@ -277,6 +292,7 @@ export class SimRuntime {
     if (!this.lidar) return;
     try {
       this.lidar.update(dt, this.simTime);
+      this.depth?.update(dt, this.simTime);
     } catch (e) {
       // A sensor fault must not stop the robot: drop the LiDAR, keep simulating.
       console.error('LiDAR disabled:', e);
@@ -284,6 +300,8 @@ export class SimRuntime {
       this.perception = null;
       this.lidar.dispose();
       this.lidar = null;
+      this.depth?.dispose();
+      this.depth = null;
     }
   }
 
@@ -455,6 +473,8 @@ export class SimRuntime {
     this.perception = null;
     this.lidar?.dispose();
     this.lidar = null;
+    this.depth?.dispose();
+    this.depth = null;
     this.controller?.dispose();
     this.controller = null;
     this.data?.delete();

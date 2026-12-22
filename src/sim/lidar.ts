@@ -25,6 +25,8 @@ export interface LidarSpec {
   pitch: number;
   /** Vertical field of view in the sensor frame (deg): [min, max] elevation. */
   vfov: [number, number];
+  /** Horizontal field of view (deg, [min, max] azimuth, CCW from forward). Omit for 360 degrees. */
+  hfov?: [number, number];
   /** Points per second simulated (may be decimated from the real sensor, see note). */
   pointsPerSecond: number;
   /** Sweep (frame) rate (Hz). */
@@ -158,10 +160,11 @@ export class Lidar {
     ];
     const cp = Math.cos(s.pitch), sp = Math.sin(s.pitch);
     const e0 = (s.vfov[0] * Math.PI) / 180, e1 = (s.vfov[1] * Math.PI) / 180;
+    const a0 = s.hfov ? (s.hfov[0] * Math.PI) / 180 : 0, a1 = s.hfov ? (s.hfov[1] * Math.PI) / 180 : 2 * Math.PI;
     const local = new Float64Array(k * 3);
     const vec = new Array<number>(k * 3);
     for (let i = 0; i < k; i++, this.n++) {
-      const az = 2 * Math.PI * ((this.n * R2A) % 1);
+      const az = a0 + (a1 - a0) * ((this.n * R2A) % 1);
       const el = e0 + (e1 - e0) * ((this.n * R2B) % 1);
       const lx = Math.cos(el) * Math.cos(az), ly = Math.cos(el) * Math.sin(az), lz = Math.sin(el);
       local[i * 3] = lx;
