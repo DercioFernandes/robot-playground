@@ -77,7 +77,7 @@ function statusText(p: RobotPerception, small: boolean): string {
   }
   if (p.mode === 'mapping') {
     const n = p.slam?.stats.scans ?? 0;
-    if (p.slam && p.slam.inserted < 6) return small ? 'SLAM · drive to map' : 'Mapping (SLAM) · drive to build it';
+    if (p.slam && p.slam.inserted < 6) return small ? 'SLAM · drive to map' : 'Mapping · drive around';
     return small ? `SLAM · ${n}` : `Mapping (SLAM) · ${n} sweeps`;
   }
   return small ? 'Odometry only' : 'Odometry only · no map';
@@ -101,6 +101,27 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
   const [headingUp, setHeadingUp] = useState(viewPrefs.headingUp);
   const [ghost, setGhost] = useState(viewPrefs.ghost);
   const expanded = expandedPref && wide;
+  // When navigation ends, Re-map appears where Stop was: hold it back briefly so a
+  // double click on Stop can't start a re-map, and keep the outcome on the pill.
+  const navActiveNow = !!navStatus && NAV_ACTIVE.has(navStatus.state);
+  const [remapHold, setRemapHold] = useState(false);
+  const [recentEnd, setRecentEnd] = useState(false);
+  const wasNav = useRef(false);
+  useEffect(() => {
+    const ended = wasNav.current && !navActiveNow;
+    wasNav.current = navActiveNow;
+    if (!ended) return;
+    setRemapHold(true);
+    setRecentEnd(true);
+    const a = setTimeout(() => setRemapHold(false), 1500);
+    const b = setTimeout(() => setRecentEnd(false), 6000);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+      setRemapHold(false);
+      setRecentEnd(false);
+    };
+  }, [navActiveNow]);
   useEffect(() => {
     Object.assign(viewPrefs, { expanded: expandedPref, headingUp, ghost });
   }, [expandedPref, headingUp, ghost]);
@@ -353,7 +374,9 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
   const p = runtime?.perception;
   if (!p) return null;
   const navActive = !!navStatus && NAV_ACTIVE.has(navStatus.state);
-  const navLine = navMode === 'classical' && navStatus && navStatus.state !== 'idle' ? navSummary(navStatus) : null;
+  const navLine = navStatus && navStatus.state !== 'idle' ? navSummary(navStatus) : null;
+  // the collapsed pill: live status while navigating, then the outcome for a few seconds
+  const pillNav = navActive ? navLine : recentEnd && navStatus?.message ? navStatus.message : recentEnd ? navLine : null;
   const tapToGo = navMode === 'classical' && !!onGoal;
   const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const v = view.current;
@@ -372,14 +395,14 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
         onClick={() => toggle(true)}
         aria-expanded={false}
         aria-controls="robot-map-panel"
-        aria-label={`Robot map: ${navActive && navLine ? navLine : info.region ?? 'show'}`}
+        aria-label={`Robot map: ${pillNav ?? info.region ?? 'show'}`}
         className={cx(
           'pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border bg-slate-950/85 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md hover:bg-slate-900/80',
-          navActive && navLine ? 'border-teal-300/40 text-teal-100' : 'border-white/10 text-slate-200',
+          pillNav ? 'border-teal-300/40 text-teal-100' : 'border-white/10 text-slate-200',
         )}
       >
         <MapIcon size={15} className="shrink-0 text-pink-300" />
-        <span className="truncate">{navActive && navLine ? navLine : info.region ?? 'Robot map'}</span>
+        <span className="truncate">{pillNav ?? info.region ?? 'Robot map'}</span>
       </button>
     );
   }
@@ -392,6 +415,8 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
       aria-label="Robot map"
       id="robot-map-panel"
       ref={panelRef}
+      tabIndex={-1}
+      style={{ outline: 'none' }}
     >
       <div className="flex items-center gap-1 px-1 pb-1.5">
         <div className="min-w-0 flex-1">
@@ -425,15 +450,24 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
         </button>
         <div className="flex-1" />
         {navActive && onCancelNav ? (
-          <button type="button" onClick={onCancelNav} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white/10 px-2 text-[11px] text-slate-100 hover:bg-white/15" title="Stop navigating">
-            <Square size={12} /> Stop
+          <button
+            type="button"
+            onClick={() => {
+              onCancelNav();
+              panelRef.current?.focus(); // not onto Re-map, which takes this slot
+            }}
+            className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white/10 px-2 text-[11px] text-slate-100 hover:bg-white/15"
+            title="Stop navigating"
+            aria-label="Stop navigation"
+          >
+            <Square size={12} aria-hidden="true" /> Stop
           </button>
         ) : info.mode === 'mapping' ? (
           <button type="button" onClick={() => void p.localizeOnSavedMap()} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] text-slate-200 hover:bg-white/10" title="Stop mapping and go back to the saved map">
             <Undo2 size={14} /> {small ? 'Stop' : 'Stop mapping'}
           </button>
         ) : (
-          <button type="button" onClick={() => p.startMapping()} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] text-slate-200 hover:bg-white/10" title="Build a new map from here with SLAM as you drive">
+          <button type="button" disabled={remapHold} onClick={() => p.startMapping()} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] text-slate-200 hover:bg-white/10 disabled:opacity-40" title="Build a new map from here with SLAM as you drive">
             <ScanLine size={14} /> Re-map
           </button>
         )}

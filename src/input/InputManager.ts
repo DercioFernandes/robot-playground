@@ -42,6 +42,8 @@ export class InputManager {
   private isTyping(e: KeyboardEvent) {
     const t = e.target as HTMLElement | null;
     if (document.querySelector('[aria-modal="true"]')) return true;
+    // arrow keys move between options of a focused radio group (WASD still drives)
+    if (t instanceof Element && t.getAttribute('role') === 'radio' && e.key.startsWith('Arrow')) return true;
     return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   }
 

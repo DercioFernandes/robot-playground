@@ -302,7 +302,9 @@ export default function App() {
     const target = onFloor.find((r) => r.tags.includes('stairs')) ?? onFloor[0];
     const floor = doc.floors.find((f) => f.id === floorId)!;
     const { x, y, yaw } = target.waypoint;
-    services.current?.navigation.reset();
+    const nav = services.current?.navigation;
+    if (nav?.active) nav.cancel('Cancelled: the robot was moved to another floor.');
+    else nav?.reset();
     rt.teleport(x, y, ctl.getSpawnHeightNear([x, y, floor.z + 0.5]), yaw);
   };
 
@@ -319,10 +321,30 @@ export default function App() {
       if (!o && small) setControlsOpen(false);
       return !o;
     });
+  // Keyboard focus follows the Controls sheet open/close; Escape closes it on phones.
+  const controlsBtnRef = useRef<HTMLButtonElement>(null);
+  const controlsPanelRef = useRef<HTMLDivElement>(null);
+  const controlsToggled = useRef(false);
   const openControls = () => {
     if (small) setTelemetryOpen(false);
+    controlsToggled.current = true;
     setControlsOpen(true);
   };
+  const closeControls = useCallback(() => {
+    controlsToggled.current = true;
+    setControlsOpen(false);
+  }, []);
+  useEffect(() => {
+    if (!controlsToggled.current) return;
+    controlsToggled.current = false;
+    (controlsOpen ? controlsPanelRef.current : controlsBtnRef.current)?.focus();
+  }, [controlsOpen]);
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeControls();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheet, closeControls]);
 
   useEffect(() => {
     const onResize = () => {
@@ -407,6 +429,8 @@ export default function App() {
         {touch && !sheet && <Joystick onChange={(f, t) => inputRef.current?.setJoystick(f, 0, t)} />}
         {controlsOpen ? (
           <div className="relative">
+            {/* capped below the header/toolbar so short screens scroll the panel instead of clipping it */}
+            <div ref={controlsPanelRef} tabIndex={-1} style={{ outline: 'none' }} className="pointer-events-auto max-h-[calc(100dvh-13rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:max-h-[calc(100dvh-11rem)] xl:max-h-[calc(100dvh-7rem)]">
             <Controls
               speed={speed}
               onSpeed={setSpeed}
@@ -437,10 +461,11 @@ export default function App() {
                 onCancel={onNavCancel}
               />
             </Controls>
+            </div>
             <button
               type="button"
               aria-label="Hide controls"
-              onClick={() => setControlsOpen(false)}
+              onClick={closeControls}
               className="pointer-events-auto absolute -top-3 right-2 grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-slate-900 text-slate-200 hover:text-white sm:hidden"
             >
               <X size={16} />
@@ -449,7 +474,9 @@ export default function App() {
         ) : (
           <button
             type="button"
+            ref={controlsBtnRef}
             onClick={openControls}
+            aria-expanded={false}
             className="pointer-events-auto rounded-full border border-white/10 bg-slate-950/85 px-4 py-2 text-sm text-slate-200 backdrop-blur-md"
           >
             Controls

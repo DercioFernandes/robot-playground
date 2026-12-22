@@ -158,6 +158,6 @@ export const ROBOTS: Record<string, RobotEntry> = {
 
 export const SCENES: Record<string, SceneEntry> = {
   flat: { id: 'flat', name: 'Test floor', description: 'Flat ground plane', background: 0x0d1117, mapExtent: 8 },
-  house: { id: 'house', name: 'Two-floor house', description: 'Kitchen, living room, office, bedroom, stairs', background: 0x0d1117, mapExtent: 9 },
+  house: { id: 'house', name: 'Two-floor house', description: 'Kitchen, living room, study, bedrooms, stairs', background: 0x0d1117, mapExtent: 9 },
   park: { id: 'park', name: 'Park terrain', description: 'Hills, slopes, steps and rubble', background: 0x9fb8cf, mapExtent: 16, mapFollow: true, outdoor: true },
 };

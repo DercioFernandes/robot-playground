@@ -44,7 +44,7 @@ export function TopBar(p: Props) {
               onClick={() => !p.loading && p.robotId !== r.id && p.onRobot(r.id)}
               className={cx(
                 'rounded-lg px-3 py-1.5 text-left transition-colors aria-disabled:cursor-wait',
-                p.robotId === r.id ? 'bg-teal-300 text-slate-950' : 'text-slate-300 hover:bg-white/10',
+                p.robotId === r.id ? 'bg-teal-300 text-slate-950 focus-visible:outline-white' : 'text-slate-300 hover:bg-white/10',
               )}
             >
               <span className="block text-xs font-semibold leading-tight">{r.name.replace('Unitree ', '')}</span>

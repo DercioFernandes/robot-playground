@@ -1,5 +1,5 @@
 import { Bot, Hand, Navigation, Sparkles, Square } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { navSummary, type NavStatus, type RegionOption } from '../nav/NavigationService';
 import { cx } from './primitives';
 
@@ -48,20 +48,43 @@ export function NavControls(p: Props) {
       : p.status.state === 'arrived'
         ? 'text-emerald-200'
         : 'text-slate-200';
+  // Screen readers hear state changes only, not the distance ticking down.
+  const announce =
+    p.mode !== 'classical' || (p.status.state === 'idle' && !p.status.message)
+      ? ''
+      : p.status.state === 'following'
+        ? `Going to ${p.status.goal?.label ?? ''}`
+        : navSummary(p.status);
+  const radios = useRef<(HTMLButtonElement | null)[]>([]);
+  const enabled = MODES.filter((m) => m.id !== 'agent');
+  const onRadioKey = (e: React.KeyboardEvent) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const i = enabled.findIndex((m) => m.id === p.mode);
+    const next = enabled[(i + step + enabled.length) % enabled.length];
+    p.onMode(next.id);
+    radios.current[MODES.findIndex((m) => m.id === next.id)]?.focus();
+  };
 
   return (
     <div className="space-y-2.5">
       <div role="radiogroup" aria-label="Navigation mode" className="grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1">
-        {MODES.map((m) => {
+        {MODES.map((m, i) => {
           const soon = m.id === 'agent';
           const on = p.mode === m.id;
           const Icon = m.icon;
           return (
             <button
               key={m.id}
+              ref={(el) => {
+                radios.current[i] = el;
+              }}
               type="button"
               role="radio"
               aria-checked={on}
+              tabIndex={on ? 0 : -1}
+              onKeyDown={onRadioKey}
               aria-disabled={soon || undefined}
               title={soon ? 'Agent navigation: coming soon (a separate, agentic way to drive)' : `${m.label} navigation`}
               onClick={() => !soon && p.onMode(m.id)}
@@ -110,7 +133,7 @@ export function NavControls(p: Props) {
                     <optgroup label="Can't reach from here">
                       {blocked.map((o) => (
                         <option key={o.id} value={o.id} disabled>
-                          {o.label} ({p.floorLabels[o.floor] ?? o.floor}): {shortReason(o.reason)}
+                          {o.label} — {(p.floorLabels[o.floor] ?? o.floor).toLowerCase()} · {shortReason(o.reason)}
                         </option>
                       ))}
                     </optgroup>
@@ -125,21 +148,22 @@ export function NavControls(p: Props) {
                   Go
                 </button>
               </div>
-              <p className="text-[10px] leading-snug text-slate-300">Or tap a spot on the robot map. Driving by hand cancels the goal.</p>
+              <p className="text-[11px] leading-snug text-slate-300">Or tap a spot on the robot map. Driving by hand cancels the goal.</p>
             </>
           )}
           {(p.status.goal || p.status.message) && p.status.state !== 'idle' ? (
-            <div className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-1.5" role="status" aria-live="polite">
+            <div className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-1.5">
               <p className={cx('min-w-0 flex-1 text-[11px] leading-snug', tone)}>
                 {navSummary(p.status)}
                 {active && p.status.route.length > 2 && (
-                  <span className="block truncate text-[10px] text-slate-300">via {p.status.route.slice(1, -1).join(' › ')}</span>
+                  <span className="block truncate text-[11px] text-slate-300">via {p.status.route.slice(1, -1).join(' › ')}</span>
                 )}
               </p>
               {active && (
                 <button
                   type="button"
                   onClick={p.onCancel}
+                  aria-label="Stop navigation"
                   className="flex h-7 shrink-0 items-center gap-1 rounded-md bg-white/10 px-2 text-[11px] text-slate-100 hover:bg-white/15"
                 >
                   <Square size={11} aria-hidden="true" /> Stop
@@ -147,10 +171,13 @@ export function NavControls(p: Props) {
               )}
             </div>
           ) : (
-            p.status.state === 'idle' && p.status.message && <p className="text-[11px] text-slate-300" role="status">{p.status.message}</p>
+            p.status.state === 'idle' && p.status.message && <p className="text-[11px] text-slate-300">{p.status.message}</p>
           )}
         </div>
       )}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announce}
+      </p>
       {p.mode === 'agent' && <p className="text-[11px] text-slate-300">Agent navigation is coming soon.</p>}
     </div>
   );
@@ -158,7 +185,7 @@ export function NavControls(p: Props) {
 
 function shortReason(r?: string): string {
   if (!r) return 'unreachable';
-  if (r.startsWith('Other floor')) return 'stairs';
+  if (r.startsWith('Other floor')) return 'needs stairs';
   if (r.startsWith('Not on')) return 'not mapped';
   if (r.startsWith('No passable')) return 'no route';
   if (r.startsWith('Too tight')) return 'too tight';

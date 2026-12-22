@@ -244,7 +244,7 @@ export class ClassicalNavigator implements NavigationService {
     return this.start(goal, route);
   }
 
-  goToPoint(x: number, y: number, label = 'Map point'): NavStatus {
+  goToPoint(x: number, y: number, label = 'the selected spot'): NavStatus {
     const goal: NavGoal = { label, x, y };
     const why = this.unavailableReason();
     if (why) return this.fail(goal, why, 'unavailable');

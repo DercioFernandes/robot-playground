@@ -248,6 +248,11 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 
 **UI checked at 375 / 768 / 1440:** picker with greyed-out reasons, status + Stop in Controls, minimap path / goal / live obstacles, status on the collapsed phone pill, picker follows goals set by map tap. No console errors; build passes.
 
+### Web-qa pass on the nav UI (2026-12-22): 13 found, 11 fixed
+
+- Fixed: double-clicking the minimap Stop started Re-map (Re-map now held back 1.5 s after navigation ends; focus moves to the panel, not onto Re-map); Controls panel/sheet clipped on short screens (now capped below the header and scrolls); status box spammed screen readers (one sr-only live region announces state changes only); mode radios now use roving tabindex and arrow keys (arrows no longer drive the robot from a focused radio); phone sheet: focus moves in on open, back to the Controls button on close, Escape closes, `aria-expanded`; collapsed pill keeps the outcome for 6 s; teleport during navigation gives a reason; both Stop buttons named "Stop navigation"; picker wording ("— upper floor · needs stairs", "Going to the selected spot"); "Mapping · drive around" fits; 11 px minimum for nav hints; Go2/G1 selected-button focus ring now white; agent example says "study", not "office".
+- Not done: "(you're here)" marker on the current room in the picker; stale "Stopped." under the picker stays until the next goal.
+
 ## Known issues / limits
 
 - **Navigation limits (milestone 3):**

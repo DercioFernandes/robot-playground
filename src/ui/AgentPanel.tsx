@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AGENT_TOOLS } from '../agent/AgentBridge';
 import { Panel } from './primitives';
 
-const EXAMPLES = ['Go to the kitchen', 'Walk to the office upstairs', 'Stop and look at the stairs'];
+const EXAMPLES = ['Go to the kitchen', 'Walk to the study upstairs', 'Stop and look at the stairs'];
 
 /** Placeholder for the future LLM agent. Wired to nothing: the input stays disabled. */
 export function AgentPanel() {
