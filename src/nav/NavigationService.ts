@@ -20,7 +20,7 @@ import type { RobotPerception } from './perception';
 import { Costmap, LETHAL, type CostmapParams } from './costmap';
 import type { OccupancyGrid } from './grid';
 import { RoomGraph, nearestFree, planPath, reachableMask, type Point, type Reachability } from './planner';
-import type { RegionsDoc } from './regions';
+import { pointInPolygon, type RegionsDoc } from './regions';
 import type { MujocoRobotController } from '../sim/RobotController';
 
 export type NavState = 'idle' | 'following' | 'turning' | 'blocked' | 'recovering' | 'waiting' | 'arrived' | 'failed' | 'unavailable';
@@ -286,7 +286,7 @@ export class ClassicalNavigator implements NavigationService {
     this.set({ goal, route, path: [], message: undefined });
     if (!this.replan()) return this.status;
     this.deadline = this.now + 40 + 8 * (this.status.remaining ?? 0);
-    this.set({ state: 'following', message: route.length > 1 ? `Via ${route.slice(1, -1).join(', ') || 'a direct route'}` : undefined });
+    this.set({ state: 'following', message: undefined });
     return this.status;
   }
 
@@ -320,8 +320,22 @@ export class ClassicalNavigator implements NavigationService {
     // progress is measured along the new path from here
     this.bestRemaining = res.length;
     this.progressAt = this.now;
-    this.set({ path: res.path, remaining: res.length });
+    this.set({ path: res.path, remaining: res.length, route: this.routeOf(res.path) });
     return true;
+  }
+
+  /** Rooms the path passes through, in order (labels). */
+  private routeOf(path: Point[]): string[] {
+    const doc = this.regions();
+    const floor = this.perception()?.floor;
+    if (!doc || !floor) return [];
+    const rooms = doc.regions.filter((r) => r.floor === floor);
+    const out: string[] = [];
+    for (let i = 0; i < path.length; i += 3) {
+      const r = rooms.find((q) => pointInPolygon(path[i][0], path[i][1], q.polygon));
+      if (r && out[out.length - 1] !== r.label) out.push(r.label);
+    }
+    return out;
   }
 
   /** The rest of `path` (from index `from`) crosses a lethal cell. */

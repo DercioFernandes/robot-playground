@@ -36,6 +36,11 @@ export function NavControls(p: Props) {
   useEffect(() => {
     if (choice && !reachable.some((o) => o.id === choice)) setChoice('');
   }, [choice, reachable]);
+  // follow goals set elsewhere (map tap, API): show the room, or clear for a point goal
+  const goalRegion = p.status.goal ? (p.status.goal.regionId ?? '') : null;
+  useEffect(() => {
+    if (goalRegion !== null) setChoice(goalRegion);
+  }, [goalRegion]);
   const active = ACTIVE.has(p.status.state);
   const tone =
     p.status.state === 'failed' || p.status.state === 'unavailable'

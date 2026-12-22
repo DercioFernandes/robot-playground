@@ -372,11 +372,14 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
         onClick={() => toggle(true)}
         aria-expanded={false}
         aria-controls="robot-map-panel"
-        aria-label={`Robot map: ${info.region ?? 'show'}`}
-        className="pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-white/10 bg-slate-950/85 px-3.5 py-2 text-xs text-slate-200 shadow-lg backdrop-blur-md hover:bg-slate-900/80"
+        aria-label={`Robot map: ${navActive && navLine ? navLine : info.region ?? 'show'}`}
+        className={cx(
+          'pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border bg-slate-950/85 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md hover:bg-slate-900/80',
+          navActive && navLine ? 'border-teal-300/40 text-teal-100' : 'border-white/10 text-slate-200',
+        )}
       >
         <MapIcon size={15} className="shrink-0 text-pink-300" />
-        <span className="truncate">{info.region ?? 'Robot map'}</span>
+        <span className="truncate">{navActive && navLine ? navLine : info.region ?? 'Robot map'}</span>
       </button>
     );
   }
