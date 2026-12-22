@@ -182,6 +182,31 @@ export function nearestFree(cm: Costmap, k: number, maxDist: number): number {
   return -1;
 }
 
+/**
+ * Cells reachable from `start` through non-lethal cells (4-connected flood),
+ * as a 0/1 mask. One pass answers "can the robot fit there" for every room.
+ */
+export function reachableMask(cm: Costmap, start: Point, startSnap = 0.6): Uint8Array | null {
+  cm.update();
+  const s = nearestFree(cm, cm.index(start[0], start[1]), startSnap);
+  if (s < 0) return null;
+  const W = cm.width, H = cm.height;
+  const mask = new Uint8Array(W * H);
+  const queue = new Int32Array(W * H);
+  let head = 0, tail = 0;
+  mask[s] = 1;
+  queue[tail++] = s;
+  while (head < tail) {
+    const k = queue[head++];
+    const x = k % W, y = (k - x) / W;
+    if (x > 0 && !mask[k - 1] && cm.cost[k - 1] < LETHAL) { mask[k - 1] = 1; queue[tail++] = k - 1; }
+    if (x < W - 1 && !mask[k + 1] && cm.cost[k + 1] < LETHAL) { mask[k + 1] = 1; queue[tail++] = k + 1; }
+    if (y > 0 && !mask[k - W] && cm.cost[k - W] < LETHAL) { mask[k - W] = 1; queue[tail++] = k - W; }
+    if (y < H - 1 && !mask[k + W] && cm.cost[k + W] < LETHAL) { mask[k + W] = 1; queue[tail++] = k + W; }
+  }
+  return mask;
+}
+
 const NB4 = [
   [1, 0],
   [-1, 0],

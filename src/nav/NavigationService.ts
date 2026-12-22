@@ -19,7 +19,7 @@
 import type { RobotPerception } from './perception';
 import { Costmap, LETHAL, type CostmapParams } from './costmap';
 import type { OccupancyGrid } from './grid';
-import { RoomGraph, nearestFree, planPath, type Point, type Reachability } from './planner';
+import { RoomGraph, nearestFree, planPath, reachableMask, type Point, type Reachability } from './planner';
 import type { RegionsDoc } from './regions';
 import type { MujocoRobotController } from '../sim/RobotController';
 
@@ -192,10 +192,16 @@ export class ClassicalNavigator implements NavigationService {
     const floor = p?.floor ?? null;
     const here = pose && floor ? graph.locate(pose.x, pose.y, floor) : null;
     const blocked = this.unavailableReason();
+    // one flood fill on the costmap: which free cells the robot's footprint can reach
+    const mask = cm && pose ? reachableMask(cm, [pose.x, pose.y]) : null;
     return doc.regions.map((r) => {
       const base = { id: r.id, label: r.label, floor: r.floor };
       if (blocked) return { ...base, reachable: false, reason: blocked };
       const res = this.checkRegion(r.id, here?.id ?? null, cm);
+      if (res.reachable && cm && mask) {
+        const k = nearestFree(cm, cm.index(r.waypoint.x, r.waypoint.y), 0.8);
+        if (k >= 0 && !mask[k]) return { ...base, reachable: false, reason: 'Too tight: no gap on its map wide enough for this robot' };
+      }
       return { ...base, reachable: res.reachable, reason: res.reason };
     });
   }
@@ -349,8 +355,8 @@ export class ClassicalNavigator implements NavigationService {
       return;
     }
 
-    // new LiDAR sweep -> obstacle layer
-    const scan = p.lastScan;
+    // new LiDAR sweep -> obstacle layer (not while tilted: those scans are garbage)
+    const scan = p.upright() ? p.lastScan : null;
     if (scan && scan.stamp !== this.lastScanStamp) {
       this.lastScanStamp = scan.stamp;
       cm.addScan(scan, pose, now);

@@ -59,6 +59,31 @@ export class RobotPerception {
     lidar.onSweep = (s) => this.onSweep(s.stamp);
   }
 
+  /**
+   * Without a depth camera, the main LiDAR also feeds a near-field obstacle
+   * scan (with cliff detection) for navigation. Used for the Go2, whose L1
+   * looks down at the ground around it.
+   */
+  useLidarForObstacles(mount: LidarMount): void {
+    const proj = new ScanProjector(this.sensors, mount, DEPTH_BAND);
+    this.depthProjector = proj;
+    const main = this.lidar.onPoints;
+    this.lidar.onPoints = (p, n) => {
+      main?.(p, n);
+      proj.addPoints(p, n);
+    };
+    const sweep = this.lidar.onSweep;
+    this.lidar.onSweep = (s) => {
+      sweep?.(s);
+      this.lastDepthScan = this.upright() ? proj.endSweep(s.stamp) : (proj.reset(), null);
+    };
+  }
+
+  /** The robot's own attitude estimate says it is upright (not fallen or being carried tilted). */
+  upright(): boolean {
+    return -this.sensors.gravity[2] > 0.85; // within ~32 deg of level
+  }
+
   /** Add a near-field depth camera: its points feed obstacle avoidance, not localization. */
   attachDepth(depth: Lidar, mount: LidarMount): void {
     const proj = new ScanProjector(this.sensors, mount, DEPTH_BAND);
@@ -66,7 +91,7 @@ export class RobotPerception {
     this.depthProjector = proj;
     depth.onPoints = (p, n) => proj.addPoints(p, n);
     depth.onSweep = (s) => {
-      this.lastDepthScan = proj.endSweep(s.stamp);
+      this.lastDepthScan = this.upright() ? proj.endSweep(s.stamp) : (proj.reset(), null);
     };
   }
 
@@ -199,6 +224,12 @@ export class RobotPerception {
     const t0 = performance.now();
     const scan = this.projector.endSweep(stamp);
     this.lastScan = scan;
+    // A fallen robot's scans are tilted garbage: keep dead-reckoning, don't update the map or the particles.
+    if (!this.upright()) {
+      this.lastMs = performance.now() - t0;
+      this.emit();
+      return;
+    }
     if (this.mode === 'mapping' && this.slam) this.slam.process(scan);
     else if (this.mode === 'localizing' && this.amcl) this.amcl.process(scan);
     this.lastMs = performance.now() - t0;

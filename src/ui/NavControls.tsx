@@ -156,5 +156,6 @@ function shortReason(r?: string): string {
   if (r.startsWith('Other floor')) return 'stairs';
   if (r.startsWith('Not on')) return 'not mapped';
   if (r.startsWith('No passable')) return 'no route';
+  if (r.startsWith('Too tight')) return 'too tight';
   return 'unavailable';
 }

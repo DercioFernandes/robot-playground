@@ -46,11 +46,17 @@ export interface ScanBand {
   minRange: number;
   /** Thinning cell size (m). */
   voxel: number;
+  /**
+   * Cliff detection (navigation only): returns this far (m) below the floor
+   * are kept as obstacles, so open stairwells and drops block the costmap.
+   * Leave unset for scans used by SLAM / localization.
+   */
+  cliff?: number;
 }
 
 export const INDOOR_BAND: ScanBand = { min: 0.12, max: 1.8, slopeDeg: 1.5, slopeCap: 0.25, minRange: 0.25, voxel: 0.04 };
 /** Depth camera, near field: lower cut just above floor noise, for chair rungs and low tables. */
-export const DEPTH_BAND: ScanBand = { min: 0.08, max: 1.8, slopeDeg: 1.5, slopeCap: 0.25, minRange: 0.2, voxel: 0.04 };
+export const DEPTH_BAND: ScanBand = { min: 0.08, max: 1.8, slopeDeg: 1.5, slopeCap: 0.25, minRange: 0.2, voxel: 0.04, cliff: 0.12 };
 export const OUTDOOR_BAND: ScanBand = { min: 0.15, max: 1.8, slopeDeg: 8, slopeCap: 0.4, minRange: 0.25, voxel: 0.05 };
 
 export interface LidarMount {
@@ -97,7 +103,8 @@ export class ScanProjector {
       const d = Math.hypot(wx, wy);
       if (d < b.minRange) continue;
       const h = wz - floor;
-      if (h < b.min + Math.min(this.tanSlope * d, b.slopeCap) || h > b.max) continue;
+      const cliff = b.cliff !== undefined && h < -b.cliff;
+      if (!cliff && (h < b.min + Math.min(this.tanSlope * d, b.slopeCap) || h > b.max)) continue;
       if (this.n * 2 + 2 > this.buf.length) this.grow();
       this.buf[this.n * 2] = ox + wx;
       this.buf[this.n * 2 + 1] = oy + wy;

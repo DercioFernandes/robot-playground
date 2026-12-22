@@ -141,7 +141,7 @@ export class SimRuntime {
         this.depth = new Lidar(mj, this.model, this.data, opts.depth, 0.2);
         const dBody = mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.depth.body);
         this.perception.attachDepth(this.depth, { body: dBody, pos: opts.depth.pos, pitch: opts.depth.pitch });
-      }
+      } else this.perception.useLidarForObstacles({ body, pos: opts.lidar.pos, pitch: opts.lidar.pitch });
     }
     for (const fn of this.perceptionListeners) fn();
     this.simTime = 0;
