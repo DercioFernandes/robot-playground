@@ -11,7 +11,7 @@
 
   "vars": {
     // Your GitHub Pages origin goes here (scheme + host, no path), plus local dev.
-    "ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173",
+    "ALLOWED_ORIGINS": "https://derciofernandes.github.io,http://localhost:5173,http://127.0.0.1:5173",
     // Default per the project's Claude API guidance. claude-haiku-5-5 is ~40x cheaper.
     "MODEL": "claude-opus-5-5",
     "MAX_TOKENS": "1024",
