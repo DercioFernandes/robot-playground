@@ -253,6 +253,15 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 - Fixed: double-clicking the minimap Stop started Re-map (Re-map now held back 1.5 s after navigation ends; focus moves to the panel, not onto Re-map); Controls panel/sheet clipped on short screens (now capped below the header and scrolls); status box spammed screen readers (one sr-only live region announces state changes only); mode radios now use roving tabindex and arrow keys (arrows no longer drive the robot from a focused radio); phone sheet: focus moves in on open, back to the Controls button on close, Escape closes, `aria-expanded`; collapsed pill keeps the outcome for 6 s; teleport during navigation gives a reason; both Stop buttons named "Stop navigation"; picker wording ("— upper floor · needs stairs", "Going to the selected spot"); "Mapping · drive around" fits; 11 px minimum for nav hints; Go2/G1 selected-button focus ring now white; agent example says "study", not "office".
 - Not done: "(you're here)" marker on the current room in the picker; stale "Stopped." under the picker stays until the next goal.
 
+## Agent mode, basic version (2026-12-23)
+
+- The owner asked for a basic agent now. Claude (Haiku 5.5, owner choice) plans routes itself from the labelled floor plan and drives with `walk_to` / `walk` / `turn` on the robot's pose estimate. It does not use the classical planner; the old `go_to` stub that assumed it is gone.
+- Proxy deployed at `https://robot-playground-agent-proxy.dercio-demo.workers.dev`. `/health` returns 200. The first test requests returned **401 from Anthropic**: the stored key was rejected (the masked paste was 212 characters, about twice a normal key). Re-run `npx wrangler secret put ANTHROPIC_API_KEY` with only the key.
+- Verified without Claude: a scripted reception → dining route through the doorway approach points arrived on every leg, 0.13–0.16 m from target (truth used to score only). The chat shows proxy errors cleanly.
+- Not verified yet: a full Claude-driven run (blocked on the key).
+- Known: the dining → pantry door is drawn closed, so the agent has to discover it is blocked and go round through the kitchen.
+- Next: camera image tool (needs image downscaling and history pruning under the 64 KB proxy cap), and showing the agent's waypoints on the minimap.
+
 ## Known issues / limits
 
 - **Navigation limits (milestone 3):**

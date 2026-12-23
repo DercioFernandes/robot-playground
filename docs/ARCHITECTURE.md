@@ -154,36 +154,29 @@ Pieces:
 
 The Agent mode is separate: it will drive through the robot interface only, not through this planner.
 
-### AgentBridge (`src/agent/AgentBridge.ts`)
+### Agent mode (`src/agent/`)
 
-```ts
-interface AgentBridge {
-  readonly enabled: boolean;
-  readonly tools: ToolDefinition[];             // JSON-schema tool definitions
-  execute(call: { name: string; input: object }): Promise<{ ok: boolean; content: unknown; error?: string }>;
-}
+```
+AgentPanel (chat) -> AgentBrain (tool-use loop) -> ProxyTransport -> proxy/ Worker (key, model) -> Claude
+                                   |
+                                   v
+                     RobotAgentBridge.execute(tool) -> AgentRobot (sensing + motion primitives)
 ```
 
-#### Agent tool schema (`AGENT_TOOLS`)
+The agent is a separate way of navigating. It never calls the classical planner and never reads simulator truth.
 
-| Tool | Input | Maps to |
+- **`AgentRobot`** reads only the robot's belief: `perception.pose()` on its saved map, `lastScan` / `lastDepthScan`, `upright()`, plus the labelled floor plan from `regions.json`. Its motion primitives run at the policy rate through `SimRuntime.autopilot`, alongside the classical navigator (only one is active at a time). `walk_to` turns toward the point and walks to it, stopping if an obstacle stays within reach for 1.5 s (3rd-closest return in a corridor 0.8×radius wide) or after 6 s with no progress.
+- **`AgentBrain`** runs a manual tool-use loop (up to 24 steps per message). It sends assistant content back unchanged, trims history at user-turn boundaries to stay under the proxy limits (40 messages, 64 KB), and shortens older tool results inside one long task. Stop, manual driving, reset, teleport and mode changes cancel it. A cancelled tool call still gets a `tool_result`.
+- The proxy decides the model (`claude-haiku-5-5`) and `max_tokens`. The browser only knows the Worker URL (`VITE_AGENT_PROXY_URL`).
+
+| Tool | Input | Does |
 |---|---|---|
-| `list_regions` | none | `regions.json` (ids, labels, floors, connections) |
-| `get_status` | none | `LocalizationService.getPose/getCurrentRegion` + `RobotController.getState` + `NavigationService.getStatus` |
-| `go_to` | `{ region: string }` | `NavigationService.goToRegion` |
-| `stop` | none | `NavigationService.stop` + `setVelocityCommand(0,0,0)` |
-| `set_speed` | `{ scale: 0.1–1.0 }` | Speed scale applied to navigation and manual commands |
-| `set_style` | `{ style: string }` | `RobotController.loadPolicy` with a style-specific checkpoint (walk, march, dance, SONIC…) |
-| `look_at` | `{ region?: string, heading_deg?: number }` | Turn-in-place controller over `setVelocityCommand` |
-
-The definitions use the `{ name, description, input_schema }` shape that Claude and most tool-use APIs accept.
-
-There is no backend, so the LLM call needs one of the following:
-- a user-supplied API key kept only in the browser;
-- a small serverless proxy (out of scope for "no backend");
-- an in-browser model (WebLLM). That is feasible for tool routing, but heavy on download and VRAM.
-
-The agent should observe before it acts: call `list_regions`/`get_status`, then `go_to`, then poll `get_status`.
+| `observe` | none | Pose estimate, uncertainty, room, floor, upright, nearest obstacle in 12 sectors |
+| `list_rooms` | none | Rooms on this floor (id, label, centre) and doorways (point, passable, approach points 0.6 m into each room) |
+| `walk_to` | `{ x, y }` | Straight-line walk to a map point (at most 8 m) |
+| `walk` | `{ distance_m }` | Walk straight ahead (-1 to 4 m) |
+| `turn` | `{ degrees }` | Turn in place (-180 to 180) |
+| `stop` | none | Stand still |
 
 ## Data files
 
