@@ -12,8 +12,8 @@
   "vars": {
     // Your GitHub Pages origin goes here (scheme + host, no path), plus local dev.
     "ALLOWED_ORIGINS": "https://derciofernandes.github.io,http://localhost:5173,http://127.0.0.1:5173",
-    // Default per the project's Claude API guidance. claude-haiku-5-5 is ~40x cheaper.
-    "MODEL": "claude-opus-5-5",
+    // Owner choice: Haiku 5.5 (cheapest; ~20k agent turns per $10).
+    "MODEL": "claude-haiku-5-5",
     "MAX_TOKENS": "1024",
     // Soft daily cap, only enforced if the BUDGET KV binding below is enabled.
     "DAILY_BUDGET_USD": "0.50"
