@@ -1,6 +1,9 @@
 import { TriangleAlert, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StubAgentBridge } from './agent/AgentBridge';
+import { AgentBrain } from './agent/AgentBrain';
+import { RobotAgentBridge } from './agent/AgentBridge';
+import { AgentRobot } from './agent/AgentRobot';
+import { ProxyTransport } from './agent/transport';
 import { ROBOTS, SCENES } from './config/catalog';
 import { InputManager } from './input/InputManager';
 import { EstimatedLocalization, GroundTruthLocalization, type LocalizationService } from './nav/LocalizationService';
@@ -45,7 +48,8 @@ export interface PlaygroundServices {
   truth: GroundTruthLocalization;
   /** Classical navigation (room picker / map goals). The agent does not use it. */
   navigation: ClassicalNavigator;
-  agent: StubAgentBridge;
+  /** Agent mode: Claude drives through the robot's sensors and motion primitives (not the classical planner). */
+  agent: { body: AgentRobot; bridge: RobotAgentBridge; brain: AgentBrain };
   regions: () => RegionsDoc | null;
 }
 
@@ -111,16 +115,26 @@ export default function App() {
         () => ROBOTS[rt.controller?.robotId ?? 'g1'].nav,
         () => speedRef.current,
       ),
-      agent: new StubAgentBridge(),
+      agent: (() => {
+        const body = new AgentRobot(() => rt.perception, robot, regionsGetter);
+        const bridge = new RobotAgentBridge(body);
+        const brain = new AgentBrain(new ProxyTransport(), bridge, (why) => body.stop('cancelled', why));
+        return { body, bridge, brain };
+      })(),
       regions: regionsGetter,
     };
     (window as unknown as { playground: PlaygroundServices }).playground = services.current;
     const nav = services.current.navigation;
-    rt.autopilot = (t, dt) => nav.tick(t, dt);
+    const agent = services.current.agent;
+    rt.autopilot = (t, dt) => {
+      nav.tick(t, dt);
+      agent.body.tick(t, dt);
+    };
     const unsubNav = nav.onStatus(setNavStatus);
     input.onAction = (a) => {
       if (a === 'reset') {
         nav.reset();
+        agent.brain.cancel('Robot reset.');
         rt.reset();
       }
       else if (a === 'pause') {
@@ -143,6 +157,11 @@ export default function App() {
         // Driving by hand takes over from the navigator.
         if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) return;
         nav.cancel('Cancelled: you took manual control.');
+      }
+      if (agent.body.busy || agent.brain.running) {
+        if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) {
+          if (agent.body.busy) return;
+        } else agent.brain.cancel('Cancelled: you took manual control.');
       }
       const r = ROBOTS[ctl.robotId].maxSpeed;
       const s = speedRef.current;
@@ -174,6 +193,7 @@ export default function App() {
     regionsRef.current = null;
     setRegions(null);
     services.current?.navigation.reset();
+    services.current?.agent.brain.cancel('Robot or scene changed.');
     rt.renderer.setRegions([], {});
     Promise.all([
       rt.load({
@@ -269,7 +289,8 @@ export default function App() {
 
   const setNavMode = useCallback((m: NavMode) => {
     setNavModeState(m);
-    if (m !== 'classical') services.current?.navigation.cancel('Switched to manual driving.');
+    if (m !== 'classical') services.current?.navigation.cancel(m === 'agent' ? 'Switched to the agent.' : 'Switched to manual driving.');
+    if (m !== 'agent') services.current?.agent.brain.cancel('Switched away from the agent.');
   }, []);
   const onNavGo = useCallback((id: string) => services.current?.navigation.goToRegion(id), []);
   const onNavCancel = useCallback(() => services.current?.navigation.cancel('Stopped.'), []);
@@ -305,6 +326,7 @@ export default function App() {
     const nav = services.current?.navigation;
     if (nav?.active) nav.cancel('Cancelled: the robot was moved to another floor.');
     else nav?.reset();
+    services.current?.agent.brain.cancel('The robot was moved to another floor.');
     rt.teleport(x, y, ctl.getSpawnHeightNear([x, y, floor.z + 0.5]), yaw);
   };
 
@@ -442,6 +464,7 @@ export default function App() {
               }}
               onReset={() => {
                 services.current?.navigation.reset();
+                services.current?.agent.brain.cancel('Robot reset.');
                 rtRef.current?.reset();
               }}
               floors={regions && regions.floors.length > 1 ? regions.floors : []}
@@ -494,7 +517,9 @@ export default function App() {
       {/* bottom-right: agent placeholder */}
       <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
         {!wide && !sheet && !loading && <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} nav={services.current?.navigation ?? null} navMode={navMode} navStatus={navStatus} onGoal={onMapGoal} onCancelNav={onNavCancel} />}
-        {!sheet && <AgentPanel />}
+        {!sheet && services.current && (
+          <AgentPanel brain={services.current.agent.brain} body={services.current.agent.body} active={navMode === 'agent'} onActivate={() => setNavMode('agent')} />
+        )}
       </div>
 
       {slowWarning && !slowDismissed && (

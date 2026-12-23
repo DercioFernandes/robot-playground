@@ -56,7 +56,7 @@ export function NavControls(p: Props) {
         ? `Going to ${p.status.goal?.label ?? ''}`
         : navSummary(p.status);
   const radios = useRef<(HTMLButtonElement | null)[]>([]);
-  const enabled = MODES.filter((m) => m.id !== 'agent');
+  const enabled = MODES;
   const onRadioKey = (e: React.KeyboardEvent) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
@@ -71,7 +71,6 @@ export function NavControls(p: Props) {
     <div className="space-y-2.5">
       <div role="radiogroup" aria-label="Navigation mode" className="grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1">
         {MODES.map((m, i) => {
-          const soon = m.id === 'agent';
           const on = p.mode === m.id;
           const Icon = m.icon;
           return (
@@ -85,18 +84,15 @@ export function NavControls(p: Props) {
               aria-checked={on}
               tabIndex={on ? 0 : -1}
               onKeyDown={onRadioKey}
-              aria-disabled={soon || undefined}
-              title={soon ? 'Agent navigation: coming soon (a separate, agentic way to drive)' : `${m.label} navigation`}
-              onClick={() => !soon && p.onMode(m.id)}
+              title={`${m.label} navigation`}
+              onClick={() => p.onMode(m.id)}
               className={cx(
                 'flex h-8 items-center justify-center gap-1 rounded-lg text-[11px] font-medium',
                 on ? 'bg-teal-300/20 text-teal-100 ring-1 ring-teal-300/40' : 'text-slate-300 hover:bg-white/5',
-                soon && 'cursor-not-allowed text-slate-400 hover:bg-transparent',
               )}
             >
               <Icon size={13} aria-hidden="true" />
               {m.label}
-              {soon && <span className="sr-only"> (coming soon)</span>}
             </button>
           );
         })}
@@ -178,7 +174,9 @@ export function NavControls(p: Props) {
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
-      {p.mode === 'agent' && <p className="text-[11px] text-slate-300">Agent navigation is coming soon.</p>}
+      {p.mode === 'agent' && (
+        <p className="text-[11px] leading-snug text-slate-300">Open the Agent chat and tell the robot where to go. Claude plans the route itself from the robot's sensors and floor plan. Driving by hand stops it.</p>
+      )}
     </div>
   );
 }
