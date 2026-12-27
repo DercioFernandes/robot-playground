@@ -819,7 +819,7 @@ def build_tokyo_apartment() -> None:
   place(b, "exterior_aircon_unit", -3.55, YBAL0 + 0.22, 0.006, N, "f1", fit=("w", 1.6), label="ac units")
 
   # ---------------------------------------------------------------------------------------
-  # Outside (visual): neighbour units, our tower's lower floors, dusk skyline
+  # Outside (visual): neighbour units, our tower's lower floors, night skyline
   # ---------------------------------------------------------------------------------------
   g = dict(collide=False, group=2)
   # neighbour unit masses on both sides and the common corridor block, cut at our ceiling and kept
@@ -849,7 +849,7 @@ def build_tokyo_apartment() -> None:
     b.box_minmax("ext_tower", (ux, YBAL0 - 0.02, z), (ux + rng.uniform(2.5, 4.0), YBAL0, z + 2.4),
                  rng.choice(["light_win_warm", "light_win_dim"]), **g)
 
-  # dusk skyline: one generated glTF prop (window-grid emissive texture, far silhouette band,
+  # night skyline: one generated glTF prop (window-grid emissive texture, far silhouette band,
   # Tokyo-Tower-style landmark, beacons, horizon glow); see tokyo_assets.build_skyline
   sky_info = tokyo_assets.build_skyline(props_dir / "city")
   b.props.append({"url": "props/city/skyline.gltf", "pos": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.0, "floor": "city"})
@@ -981,10 +981,14 @@ def build_tokyo_apartment() -> None:
     "props": b.props,
     "decor": [],
     "sky": False,
-    # dusk: the sun is down (no sun, no shadow pass), low cool ambient, warm 2700-3000 K lamps
+    # night: no sun (no shadow pass), a dark navy sky over a magenta/sodium city glow, light haze
+    # so the far towers still read, low cool ambient and warm 2700-3000 K lamps inside
     "sun": False,
-    "exposure": 1.15,
-    "ambient": 0.42,
+    "exposure": 1.1,
+    "ambient": 0.3,
+    "skyGradient": [[90, "#03050c"], [40, "#070b1c"], [14, "#0f1330"], [4, "#1d1a3a"], [0, "#2a1f3a"],
+                    [-6, "#2a1a26"], [-90, "#07070b"]],
+    "fog": {"color": "#16142a", "near": 45, "far": 190},
     "lights": [
       {"type": "point", "pos": [1.2, 3.6, 2.35], "color": warm, "intensity": 4.5, "distance": 5.5},  # living downlights
       {"type": "spot", "pos": [dx, dy, 1.5], "target": [dx, dy, 0.7], "angle": 55, "penumbra": 0.7, "color": "#ffd29a", "intensity": 16, "distance": 4},

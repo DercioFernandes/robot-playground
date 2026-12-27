@@ -233,8 +233,43 @@
  "decor": [],
  "sky": false,
  "sun": false,
- "exposure": 1.15,
- "ambient": 0.42,
+ "exposure": 1.1,
+ "ambient": 0.3,
+ "skyGradient": [
+  [
+   90,
+   "#03050c"
+  ],
+  [
+   40,
+   "#070b1c"
+  ],
+  [
+   14,
+   "#0f1330"
+  ],
+  [
+   4,
+   "#1d1a3a"
+  ],
+  [
+   0,
+   "#2a1f3a"
+  ],
+  [
+   -6,
+   "#2a1a26"
+  ],
+  [
+   -90,
+   "#07070b"
+  ]
+ ],
+ "fog": {
+  "color": "#16142a",
+  "near": 45,
+  "far": 190
+ },
  "lights": [
   {
    "type": "point",

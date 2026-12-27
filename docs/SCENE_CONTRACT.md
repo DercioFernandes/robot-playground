@@ -107,6 +107,8 @@ Coordinates are MuJoCo world (z up, metres). Implemented in `SceneRenderer.setLi
 - `sun`: `false` removes the directional sun and its shadow pass (use for windowless or night interiors, e.g. the conbini, factory hall, hotel at night). `{ "intensity": 1.5, "color": "#ffd8a8" }` overrides it (soft evening sun through the windows). Omit to keep the default sun.
 - `exposure`: tone-mapping exposure, default 0.95. Interiors lit only by lamps usually want 1.0 to 1.3.
 - `ambient`: multiplies the hemisphere fill and the environment-map light (default 1; 0.5 for a moodier room, 1.5 for a flat bright store).
+- `fog` (indoor scenes): `{"color": "#16142a", "near": 45, "far": 190}` overrides the default background-coloured 25-90 m fog; `false` turns it off.
+- `skyGradient` (indoor scenes): `[[elevationDeg, "#rrggbb"], ...]` draws a world-locked gradient sky instead of the flat background colour (e.g. the Tokyo night sky over the city glow).
 - `sky`: `true` shows the HDRI sky behind the scene even indoors (city view behind the Tokyo apartment's or hotel's windows); `false` forces the dark studio background even if outdoor materials (asphalt, gravel...) are present.
 - `lights`: at most **16** are used (8 on low-quality devices); keep it to **≤ 8** for a fast scene: every light costs shader time on every pixel. Prefer one light per room plus emissive `light_*` panels for the look.
   - `point`: bulb / downlight. `intensity` is in candela (three.js physical units, inverse-square falloff). Rule of thumb at 2.6 m ceiling height with `exposure` 1: **4 to 8** for a room light, 2 to 3 for a lamp.

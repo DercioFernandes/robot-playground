@@ -137,6 +137,9 @@ def write_gltf(path: Path, prims: list[tuple[Mesh, dict]], images: list[str]) ->
     "bufferViews": views,
     "accessors": accs,
   }
+  used = sorted({k for m in mats for k in m.get("extensions", {})})
+  if used:
+    g["extensionsUsed"] = used
   if images:
     g["images"] = [{"uri": u} for u in images]
     g["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
@@ -165,7 +168,7 @@ def window_texture(path: Path, seed: int = 3) -> None:
   for blk in range(4):
     style = blk
     for s in range(NS):
-      floor_lit = rng.random() < (0.35 if style == 3 else 0.1)  # whole office floor on
+      floor_lit = rng.random() < (0.55 if style == 3 else 0.16)  # whole office floor on (night)
       floor_col = rng.choice(cool + warm[2:]) if floor_lit else None
       for bb in range(8):
         bx = blk * 8 + bb
@@ -173,7 +176,7 @@ def window_texture(path: Path, seed: int = 3) -> None:
         if floor_col is not None:
           col = floor_col
           k = rng.uniform(0.75, 1.0)
-        elif rng.random() < 0.32:
+        elif rng.random() < 0.5:
           col = rng.choice(warm * 3 + cool + dim)
           k = rng.uniform(0.7, 1.0)
         else:
@@ -199,13 +202,13 @@ def glow_texture(path: Path, z0: float, z1: float) -> None:
   h = 128
   img = np.zeros((h, 4, 4), np.float32)
   keys = [  # (z, rgb, alpha)
-    (z0, (70, 52, 60), 0.75),
-    (-20.0, (150, 92, 84), 0.85),
-    (-4.0, (255, 150, 96), 0.95),
-    (2.0, (255, 170, 120), 0.95),
-    (9.0, (214, 122, 128), 0.8),
-    (17.0, (130, 96, 140), 0.45),
-    (z1, (60, 70, 110), 0.0),
+    (z0, (60, 40, 34), 0.85),
+    (-20.0, (120, 70, 52), 0.8),
+    (-4.0, (112, 62, 66), 0.6),
+    (2.0, (74, 46, 82), 0.45),
+    (9.0, (40, 34, 72), 0.3),
+    (17.0, (30, 30, 66), 0.2),
+    (z1, (12, 16, 36), 0.0),
   ]
   for r in range(h):
     z = z0 + (z1 - z0) * r / (h - 1)
@@ -219,6 +222,107 @@ def glow_texture(path: Path, z0: float, z1: float) -> None:
   Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA").save(path, optimize=True)
 
 
+NEON_V = ["カラオケ", "居酒屋", "ラーメン", "焼肉", "ホテル", "寿司", "喫茶", "薬局"]
+NEON_H = ["24時間営業", "BAR  バー", "OPEN", "ゲーム", "SALE", "居酒屋", "牛丼", "パチンコ"]
+NEON_COLS = [(255, 60, 150), (60, 230, 255), (255, 70, 60), (255, 200, 60), (170, 90, 255), (80, 255, 140),
+             (255, 120, 40), (255, 255, 255)]
+
+
+def _jp_font(size: int):
+  from PIL import ImageFont
+  for f in ("C:/Windows/Fonts/YuGothB.ttc", "C:/Windows/Fonts/msgothic.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"):
+    try:
+      return ImageFont.truetype(f, size)
+    except OSError:
+      continue
+  return None
+
+
+def neon_atlas(path: Path) -> dict:
+  """Neon sign atlas (1024 x 1024): 8 vertical signs (128 x 512) on top, 8 horizontal (512 x 128) below.
+  Generic shop words only (no brands). Returns {"v": [uv rects], "h": [uv rects]} as (u0, v0, u1, v1)
+  in glTF UV space (v down from the top of the image)."""
+  W = H = 1024
+  img = Image.new("RGB", (W, H), (6, 6, 10))
+  glow = Image.new("RGB", (W, H), (0, 0, 0))
+  dimg, dglow = ImageDraw.Draw(img), ImageDraw.Draw(glow)
+  fv, fh = _jp_font(92), _jp_font(78)
+  rects = {"v": [], "h": []}
+
+  def sign(box, text, col, vertical):
+    x0, y0, x1, y1 = box
+    back = tuple(int(c * 0.12) for c in col)
+    dimg.rectangle((x0 + 4, y0 + 4, x1 - 4, y1 - 4), fill=back)
+    for d in (dimg, dglow):  # neon tube border
+      d.rectangle((x0 + 10, y0 + 10, x1 - 10, y1 - 10), outline=col, width=5)
+    if vertical:
+      chars = list(text)
+      step = (y1 - y0 - 40) / max(len(chars), 1)
+      for i, ch in enumerate(chars):
+        cy = y0 + 20 + step * (i + 0.5)
+        for d in (dimg, dglow):
+          if fv:
+            d.text(((x0 + x1) / 2, cy), ch, font=fv, fill=col, anchor="mm")
+          else:
+            d.rectangle(((x0 + x1) / 2 - 30, cy - 30, (x0 + x1) / 2 + 30, cy + 30), outline=col, width=6)
+    else:
+      for d in (dimg, dglow):
+        if fh:
+          d.text(((x0 + x1) / 2, (y0 + y1) / 2), text, font=fh, fill=col, anchor="mm")
+        else:
+          d.rectangle((x0 + 40, y0 + 40, x1 - 40, y1 - 40), outline=col, width=6)
+
+  for i, t in enumerate(NEON_V):
+    box = (i * 128, 0, (i + 1) * 128, 512)
+    sign(box, t, NEON_COLS[i % len(NEON_COLS)], True)
+    rects["v"].append((box[0] / W, box[1] / H, box[2] / W, box[3] / H))
+  for i, t in enumerate(NEON_H):
+    cx, cy = (i % 2) * 512, 512 + (i // 2) * 128
+    box = (cx, cy, cx + 512, cy + 128)
+    sign(box, t, NEON_COLS[(i + 3) % len(NEON_COLS)], False)
+    rects["h"].append((box[0] / W, box[1] / H, box[2] / W, box[3] / H))
+  # soft bloom baked in: blurred copy of the tubes added on top
+  halo = glow.filter(ImageFilter.GaussianBlur(9))
+  out = np.clip(np.asarray(img, np.float32) + np.asarray(halo, np.float32) * 0.9, 0, 255).astype(np.uint8)
+  path.parent.mkdir(parents=True, exist_ok=True)
+  Image.fromarray(out).save(path, optimize=True)
+  return rects
+
+
+def street_texture(path: Path, seed: int = 5) -> None:
+  """Tileable night street grid seen from above: sodium/LED street lines, car light streaks, lit lots."""
+  rng = random.Random(seed)
+  n = 512
+  img = np.zeros((n, n, 3), np.float32)
+  img[:] = (8, 8, 12)
+  for k in range(4):  # blocks between streets: scattered lit lots / signs
+    for _ in range(60):
+      x, y = rng.randrange(n), rng.randrange(n)
+      w, h = rng.randint(2, 9), rng.randint(2, 9)
+      col = rng.choice([(90, 70, 40), (60, 70, 90), (120, 40, 80), (40, 90, 110), (110, 90, 50)])
+      img[y:y + h, x:x + w] = col
+  for pos, width, col in ((0, 14, (255, 170, 80)), (256, 10, (255, 190, 110)), (128, 6, (230, 220, 200)),
+                          (384, 6, (230, 220, 200))):
+    for axis in (0, 1):
+      sl = slice(pos, pos + width)
+      if axis == 0:
+        img[:, sl] = np.maximum(img[:, sl], np.array(col) * 0.55)
+      else:
+        img[sl, :] = np.maximum(img[sl, :], np.array(col) * 0.55)
+  for _ in range(260):  # head/tail lights along the big streets
+    axis, lane = rng.randrange(2), rng.choice([2, 5, 8, 11, 258, 262])
+    t, L = rng.randrange(n), rng.randint(4, 14)
+    col = (255, 245, 220) if lane in (2, 5, 258) else (255, 50, 40)
+    if axis == 0:
+      img[t:t + L, lane:lane + 2] = col
+    else:
+      img[lane:lane + 2, t:t + L] = col
+  im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))
+  path.parent.mkdir(parents=True, exist_ok=True)
+  im.save(path, optimize=True)
+
+
 def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> dict:
   """Write out_dir/skyline.gltf (+ .bin, textures). Returns a summary."""
   rng = random.Random(seed)
@@ -226,7 +330,11 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
   towers = Mesh()
   roofs = Mesh()
   beacons = Mesh()
+  neon = Mesh()
+  street = Mesh()
+  crowns = Mesh()
   placed: list[tuple[float, float, float, float]] = []
+  signable: list[tuple[float, float, float, float, float]] = []  # (x, y, w, d, top)
   lm_r = 57.0
   lmx, lmy = cx0 + lm_r * math.cos(landmark_dir), cy0 + lm_r * math.sin(landmark_dir)
 
@@ -248,25 +356,28 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
     roofs.box((x - w / 2, y - d / 2, top - 0.01), (x + w / 2, y + d / 2, top + 0.6 * uvs ** -1), faces="xXyYZ")
 
   n_near = n_far = tries = 0
-  while n_near < 24 and tries < 30000:
+  while n_near < 40 and tries < 30000:
     tries += 1
     ang = rng.uniform(-0.12 * math.pi, 1.12 * math.pi)
-    dist = rng.uniform(26, 48)
+    dist = rng.uniform(22, 56)
     x, y = cx0 + dist * math.cos(ang), cy0 + dist * math.sin(ang)
     if y < 9 and abs(x) < 20:
       continue
-    w, d = rng.uniform(9, 22), rng.uniform(9, 18)
+    w, d = rng.uniform(7, 18), rng.uniform(7, 15)
     r = rng.random()
     top = rng.uniform(-32, 6) if r < 0.55 else (rng.uniform(6, 18) if r < 0.9 else rng.uniform(18, 34))
     if blocks_landmark(x, y, w, d, top):
       continue
-    if any(abs(x - px) < (w + pw) / 2 + 2 and abs(y - py) < (d + pd) / 2 + 2 for px, py, pw, pd in placed):
+    if any(abs(x - px) < (w + pw) / 2 + 1.5 and abs(y - py) < (d + pd) / 2 + 1.5 for px, py, pw, pd in placed):
       continue
     placed.append((x, y, w, d))
     tower(x, y, w, d, top)
+    signable.append((x, y, w, d, top))
     n_near += 1
     if top > 12:
-      beacons.box((x - 0.45, y - 0.45, top + 0.6), (x + 0.45, y + 0.45, top + 1.4))
+      beacons.box((x - 0.6, y - 0.6, top + 0.6), (x + 0.6, y + 0.6, top + 1.6))
+    if top > 4 and rng.random() < 0.6:
+      crowns.box((x - w / 2 - 0.05, y - d / 2 - 0.05, top - 0.9), (x + w / 2 + 0.05, y + d / 2 + 0.05, top - 0.5), faces="xXyY")
   # far band: scaled-down blocks (windows at half size) so they read as 2-3x farther away
   placed_far: list[tuple[float, float, float]] = []
   tries = 0
@@ -284,6 +395,70 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
     placed_far.append((ang, dist, w))
     tower(x, y, w, w * rng.uniform(0.7, 1.2), top, uvs=2.2, bottom=-60.0)
     n_far += 1
+
+  # low street district below the balcony: dense mid-rises, where most of the neon lives
+  n_low = 0
+  tries = 0
+  while n_low < 70 and tries < 30000:
+    tries += 1
+    ang = rng.uniform(-0.15 * math.pi, 1.15 * math.pi)
+    dist = rng.uniform(12, 56)
+    x, y = cx0 + dist * math.cos(ang), cy0 + dist * math.sin(ang)
+    if y < 8 and abs(x) < 16:
+      continue
+    w, d = rng.uniform(5, 11), rng.uniform(5, 10)
+    top = rng.uniform(-80, -44)
+    if any(abs(x - px) < (w + pw) / 2 + 0.8 and abs(y - py) < (d + pd) / 2 + 0.8 for px, py, pw, pd in placed):
+      continue
+    placed.append((x, y, w, d))
+    tower(x, y, w, d, top)
+    signable.append((x, y, w, d, top))
+    n_low += 1
+
+  # neon: vertical signs on the faces looking at the apartment, rooftop billboards on low blocks
+  rects = neon_atlas(out_dir / "textures" / "neon_atlas.png")
+
+  def facing(x, y, w, d):
+    dx, dy = cx0 - x, cy0 - y
+    if abs(dx) / w > abs(dy) / d:
+      sg = 1.0 if dx > 0 else -1.0
+      return (x + sg * (w / 2 + 0.3), y), (sg, 0.0, 0.0), d
+    sg = 1.0 if dy > 0 else -1.0
+    return (x, y + sg * (d / 2 + 0.3)), (0.0, sg, 0.0), w
+
+  def sign_quad(c, out, hw, hh, uv):
+    right = np.cross(-np.asarray(out), (0.0, 0.0, 1.0))
+    c = np.asarray(c, float)
+    up = np.array((0.0, 0.0, 1.0))
+    u0, v0, u1, v1 = uv
+    neon.quad([c - right * hw - up * hh, c + right * hw - up * hh, c + right * hw + up * hh, c - right * hw + up * hh],
+              [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], out)
+
+  n_signs = 0
+  for (x, y, w, d, top) in signable:
+    (fx, fy), out, span = facing(x, y, w, d)
+    right = np.cross(-np.asarray(out), (0.0, 0.0, 1.0))
+    low = top < -40
+    for k in range(rng.randint(1, 3) if low else (rng.randint(1, 2) if rng.random() < 0.8 else 0)):
+      off = rng.uniform(-0.4, 0.4) * span
+      hh = rng.uniform(3.5, 6.0) if low else rng.uniform(5.0, 8.0)
+      zc = top - hh - rng.uniform(0.5, 6.0) if low else rng.uniform(max(top - 30.0, -60.0), top - hh - 1.0)
+      c = (fx + right[0] * off, fy + right[1] * off, zc)
+      sign_quad(c, out, hh / 4.0, hh, rng.choice(rects["v"]))
+      n_signs += 1
+    if low and rng.random() < 0.6:  # rooftop billboard, standing on the roof edge
+      hw = min(span * 0.45, rng.uniform(4.0, 6.5))
+      sign_quad((fx - out[0] * 0.3, fy - out[1] * 0.3, top + 0.8 + hw / 4), out, hw, hw / 4, rng.choice(rects["h"]))
+      n_signs += 1
+    elif low and rng.random() < 0.5:  # horizontal shop sign low on the face
+      hw = min(span * 0.4, 4.0)
+      sign_quad((fx, fy, top - rng.uniform(8, 20)), out, hw, hw / 4, rng.choice(rects["h"]))
+      n_signs += 1
+
+  # street grid far below (night streets, car lights); tiles every 40 m
+  G = 80.0
+  street.quad([(cx0 - G, cy0 - G, -95.9), (cx0 + G, cy0 - G, -95.9), (cx0 + G, cy0 + G, -95.9), (cx0 - G, cy0 + G, -95.9)],
+              [(0, 0), (2 * G / 40, 0), (2 * G / 40, 2 * G / 40), (0, 2 * G / 40)], (0, 0, 1))
 
   # landmark: Tokyo-Tower-style lattice (orange), base well below the horizon
   lattice = Mesh()
@@ -324,25 +499,44 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
   tex = out_dir / "textures"
   window_texture(tex / "city_windows.png")
   glow_texture(tex / "horizon_glow.png", gz0, gz1)
+  street_texture(tex / "streets.png")
+
+  def strength(m, k):
+    m["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": k}}
+    return m
+
   facade = {"name": "city_facade", "pbrMetallicRoughness": {"baseColorFactor": [0.07, 0.08, 0.1, 1], "metallicFactor": 0.0,
                                                             "roughnessFactor": 0.6},
             "emissiveTexture": {"index": 0}, "emissiveFactor": [1.0, 1.0, 1.0]}
+  strength(facade, 1.15)
   roof = {"name": "city_roof", "pbrMetallicRoughness": {"baseColorFactor": [0.09, 0.1, 0.12, 1], "metallicFactor": 0.0,
                                                         "roughnessFactor": 0.9}}
   orange = {"name": "landmark_orange", "pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.03, 0.0, 1], "metallicFactor": 0.0},
-            "emissiveFactor": [1.0, 0.36, 0.06]}
+            "emissiveFactor": [1.0, 0.22, 0.015]}
+  strength(orange, 1.5)
   whitem = {"name": "landmark_white", "pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.1, 0.1, 1], "metallicFactor": 0.0},
             "emissiveFactor": [1.0, 0.86, 0.66]}
+  strength(whitem, 1.3)
   red = {"name": "beacon_red", "pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.0, 0.0, 1], "metallicFactor": 0.0},
          "emissiveFactor": [1.0, 0.08, 0.04]}
+  strength(red, 6.0)
+  neonm = strength({"name": "neon_signs", "doubleSided": False,
+                    "pbrMetallicRoughness": {"baseColorFactor": [0.02, 0.02, 0.03, 1], "metallicFactor": 0.0, "roughnessFactor": 0.5},
+                    "emissiveTexture": {"index": 2}, "emissiveFactor": [1.0, 1.0, 1.0]}, 2.4)
+  crownm = strength({"name": "crown_led", "pbrMetallicRoughness": {"baseColorFactor": [0.05, 0.05, 0.06, 1], "metallicFactor": 0.0},
+                     "emissiveFactor": [0.75, 0.88, 1.0]}, 1.2)
+  streetm = strength({"name": "night_streets", "pbrMetallicRoughness": {"baseColorFactor": [0.02, 0.02, 0.03, 1], "metallicFactor": 0.0,
+                                                                         "roughnessFactor": 1.0},
+                      "emissiveTexture": {"index": 3}, "emissiveFactor": [1.0, 1.0, 1.0]}, 1.6)
   glowm = {"name": "horizon_glow", "alphaMode": "BLEND", "doubleSided": True,
            "pbrMetallicRoughness": {"baseColorTexture": {"index": 1}, "baseColorFactor": [0, 0, 0, 1], "metallicFactor": 0.0,
                                     "roughnessFactor": 1.0},
            "emissiveTexture": {"index": 1}, "emissiveFactor": [1.0, 1.0, 1.0]}
   write_gltf(out_dir / "skyline.gltf",
-             [(towers, facade), (roofs, roof), (lattice, orange), (white, whitem), (beacons, red), (glow, glowm)],
-             ["textures/city_windows.png", "textures/horizon_glow.png"])
-  return {"near": n_near, "far": n_far, "landmark": (round(lmx, 1), round(lmy, 1))}
+             [(towers, facade), (roofs, roof), (lattice, orange), (white, whitem), (beacons, red), (glow, glowm),
+              (neon, neonm), (street, streetm), (crowns, crownm)],
+             ["textures/city_windows.png", "textures/horizon_glow.png", "textures/neon_atlas.png", "textures/streets.png"])
+  return {"near": n_near, "far": n_far, "low": n_low, "signs": n_signs, "landmark": (round(lmx, 1), round(lmy, 1))}
 
 
 # ---------------------------------------------------------------------------------------------

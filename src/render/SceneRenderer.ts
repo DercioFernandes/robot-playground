@@ -49,6 +49,13 @@ export interface SceneLighting {
   sky?: boolean;
   /** Multiplies the hemisphere fill and environment-map lighting (default 1). */
   ambient?: number;
+  /** Indoor scenes: fog override (default: background colour, 25-90 m), or false for none. */
+  fog?: false | { color?: string; near?: number; far?: number };
+  /**
+   * Indoor scenes: a world-locked gradient sky instead of the flat background colour.
+   * Stops are [elevation in degrees (-90..90), CSS colour], e.g. a night sky over a city glow.
+   */
+  skyGradient?: [number, string][];
 }
 
 const MAX_LIGHTS = 16;
@@ -442,10 +449,19 @@ export class SceneRenderer {
       this.scene.background = this.skyTex;
       this.scene.backgroundIntensity = 1.0;
       this.scene.backgroundBlurriness = 0.0;
+    } else if (!outdoor && L.skyGradient?.length) {
+      this.scene.background = this.gradientSky(L.skyGradient);
+      this.scene.backgroundIntensity = 1.0;
+      this.scene.backgroundBlurriness = 0.0;
     } else {
       this.scene.background = new THREE.Color(outdoor ? 0xb8cde0 : this.bgColor);
     }
-    this.scene.fog = outdoor ? new THREE.Fog(0xc4d3e0, 30, 140) : new THREE.Fog(this.bgColor, 25, 90);
+    const fogCfg = L.fog;
+    this.scene.fog = outdoor
+      ? new THREE.Fog(0xc4d3e0, 30, 140)
+      : fogCfg === false
+        ? null
+        : new THREE.Fog(fogCfg?.color ? new THREE.Color(fogCfg.color) : this.bgColor, fogCfg?.near ?? 25, fogCfg?.far ?? 90);
     this.scene.environment = outdoor ? (this.skyEnv ?? this.roomEnv) : this.roomEnv;
     const ambient = L.ambient ?? 1;
     this.scene.environmentIntensity = (outdoor ? 0.6 : 0.5) * ambient;
@@ -457,6 +473,30 @@ export class SceneRenderer {
     const sunCfg = typeof L.sun === 'object' ? L.sun : null;
     this.sun.intensity = sunCfg?.intensity ?? (outdoor ? 3.0 : 2.4);
     this.sun.color.set(sunCfg?.color ?? 0xfff0d8);
+  }
+
+  private gradientTex: { key: string; tex: THREE.Texture } | null = null;
+
+  /** Vertical gradient as an equirect texture: background that stays put when the camera tilts. */
+  private gradientSky(stops: [number, string][]): THREE.Texture {
+    const key = JSON.stringify(stops);
+    if (this.gradientTex?.key === key) return this.gradientTex.tex;
+    this.gradientTex?.tex.dispose();
+    const c = document.createElement('canvas');
+    c.width = 4;
+    c.height = 512;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createLinearGradient(0, 0, 0, c.height);
+    for (const [elev, col] of [...stops].sort((a, b) => b[0] - a[0])) {
+      g.addColorStop(THREE.MathUtils.clamp((90 - elev) / 180, 0, 1), col);
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, c.width, c.height);
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.gradientTex = { key, tex };
+    return tex;
   }
 
   private meshGeometry(model: MjModel, m: number): THREE.BufferGeometry {
