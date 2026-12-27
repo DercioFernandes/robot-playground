@@ -26,6 +26,8 @@ export interface RobotController {
    */
   setVelocityCommand(vx: number, vy: number, yawRate: number, headingError?: number): void;
   getVelocityCommand(): VelocityCommand;
+  /** How far the robot typically keeps going after a stop command (m). */
+  readonly stoppingDistance: number;
   /** Reset to the spawn pose (or a given pose) with joints at the policy default. */
   /** keepOdometry: the robot got back up by itself, so its odometry carries on (no operator pose). */
   reset(pose?: { position?: [number, number, number]; yaw?: number; keepOdometry?: boolean }): void;
@@ -265,6 +267,11 @@ export class MujocoRobotController implements RobotController {
     this.command[0] = clamp(vx, r.vx[0], r.vx[1]);
     this.command[1] = clamp(vy, r.vy[0], r.vy[1]);
     this.command[2] = clamp(yawRate, r.wz[0], r.wz[1]);
+  }
+
+  get stoppingDistance(): number {
+    // SONIC finishes its step before standing: 0.1-0.25 m in the house.
+    return this.sonic ? 0.15 : 0;
   }
 
   getVelocityCommand(): VelocityCommand {
