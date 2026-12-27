@@ -43,7 +43,10 @@ const MODEL_PRICES: Record<string, { input: number; output: number }> = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
 };
 
-const MAX_BODY_BYTES = 64 * 1024;
+// Room for a few robot-camera JPEGs (the agent's look tool) plus text history.
+const MAX_BODY_BYTES = 384 * 1024;
+const MAX_IMAGES = 8;
+const MAX_IMAGE_B64_CHARS = 120_000;
 const MAX_MESSAGES = 40;
 const MAX_TOOLS = 16;
 const MAX_SYSTEM_CHARS = 8_000;
@@ -119,6 +122,34 @@ function validate(body: unknown): string | null {
         return 'Each tool needs name and input_schema, and server tools are not allowed.';
     }
   }
+  return checkImages(b.messages);
+}
+
+/** Images only as small inline JPEG/PNG (no URLs, no files), and only a few per request. */
+function checkImages(messages: unknown[]): string | null {
+  let count = 0;
+  const visit = (blocks: unknown): string | null => {
+    if (!Array.isArray(blocks)) return null;
+    for (const blk of blocks as Record<string, unknown>[]) {
+      if (!blk || typeof blk !== 'object') continue;
+      if (blk.type === 'image' || blk.type === 'document') {
+        const src = blk.source as Record<string, unknown> | undefined;
+        if (blk.type !== 'image' || src?.type !== 'base64' || (src.media_type !== 'image/jpeg' && src.media_type !== 'image/png'))
+          return 'Only inline JPEG or PNG images are accepted.';
+        if (typeof src.data !== 'string' || src.data.length > MAX_IMAGE_B64_CHARS) return 'Image too large.';
+        if (++count > MAX_IMAGES) return `At most ${MAX_IMAGES} images per request.`;
+      }
+      if (blk.type === 'tool_result') {
+        const e = visit(blk.content);
+        if (e) return e;
+      }
+    }
+    return null;
+  };
+  for (const m of messages as Record<string, unknown>[]) {
+    const e = visit(m?.content);
+    if (e) return e;
+  }
   return null;
 }
 
@@ -172,10 +203,16 @@ export default {
         messages: req.messages,
         ...(req.system ? { system: req.system } : {}),
         ...(req.tools?.length ? { tools: req.tools } : {}),
-        // Server-side fallback when a safety classifier declines (Opus/Sonnet 5.5 only).
-        ...(env.MODEL === 'claude-haiku-5-5'
-          ? {}
-          : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
+        // The client trims long histories (old camera frames, old turns). Thinking blocks are
+        // bound to the conversation before them, so after a trim the API drops the stale
+        // blocks instead of rejecting the request.
+        thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
+        betas: [
+          'thinking-binding-controls-2026-08-01',
+          // Server-side fallback when a safety classifier declines (Opus/Sonnet 5.5 only).
+          ...(env.MODEL === 'claude-haiku-5-5' ? [] : ['server-side-fallback-2026-07-01']),
+        ],
+        ...(env.MODEL === 'claude-haiku-5-5' ? {} : { fallbacks: 'default' as const }),
       });
       const usd = costUsd(env.MODEL, msg.usage);
       await addSpend(env, usd);
@@ -186,8 +223,8 @@ export default {
       );
     } catch (err) {
       if (err instanceof Anthropic.APIError) {
-        // Log status only: the error body never contains the key, but keep logs minimal anyway.
-        console.error(`anthropic error ${err.status}`);
+        // Status plus the API's short reason (it never contains the key), for debugging bad requests.
+        console.error(`anthropic error ${err.status}: ${String(err.message).replace(/sk-ant-[\w-]+/g, '[key]').slice(0, 300)}`);
         const status = err.status === 429 ? 429 : 502;
         const reason =
           err.status === 400 && /spend|credit/i.test(err.message)

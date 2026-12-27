@@ -275,7 +275,7 @@ export class SimRuntime {
     if (this.lidar && frameSim > 0) this.renderer.setLidarCloud(this.lidar.display, this.lidar.displayCount);
     this.renderer.sync(data);
     const eyeView = this.renderer.getCameraMode() === 'eye';
-    if (eyeView) this.updateEye();
+    if (eyeView || this.renderer.capturePending) this.updateEye();
     const cut = this.scene?.cutaway;
     // The onboard camera sees the real ceiling, so no cut-away in the eye view.
     if (cut) this.renderer.setCutawayHidden(!eyeView && controller.getBasePose().position[2] < cut.showAboveZ);
@@ -324,6 +324,12 @@ export class SimRuntime {
       xmat[r + 3] * d[0] + xmat[r + 4] * d[1] + xmat[r + 5] * d[2],
       xmat[r + 6] * d[0] + xmat[r + 7] * d[1] + xmat[r + 8] * d[2],
     ];
+  }
+
+  /** One JPEG frame from the onboard camera (null when the robot has none). */
+  captureEye(width = 512): Promise<Blob | null> {
+    if (!this.eye) return Promise.resolve(null);
+    return this.renderer.captureEye(width);
   }
 
   get hasEye(): boolean {

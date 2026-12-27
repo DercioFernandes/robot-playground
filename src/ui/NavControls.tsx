@@ -175,7 +175,7 @@ export function NavControls(p: Props) {
         {announce}
       </p>
       {p.mode === 'agent' && (
-        <p className="text-[11px] leading-snug text-slate-300">Open the Agent chat and tell the robot where to go. Claude plans the route itself from the robot's sensors and floor plan. Driving by hand stops it.</p>
+        <p className="text-[11px] leading-snug text-slate-300">Open the Agent chat and tell the robot where to go. Claude plans and searches on its own, using only the robot's sensors, camera and map. Driving by hand stops it.</p>
       )}
     </div>
   );

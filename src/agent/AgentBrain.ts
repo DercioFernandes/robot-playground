@@ -14,24 +14,24 @@ import { AgentTransportError, type AgentMessage, type AgentTransport } from './t
 export type ChatEntry =
   | { kind: 'user'; text: string }
   | { kind: 'assistant'; text: string }
-  | { kind: 'tool'; text: string; ok: boolean }
+  | { kind: 'tool'; text: string; ok: boolean; image?: string }
   | { kind: 'error'; text: string };
 
 const MAX_STEPS = 24;
 const MAX_BODY_CHARS = 48_000;
 const MAX_MESSAGES = 36;
 
-const SYSTEM = `You are the navigation agent of a legged robot in a physics simulation of a two-floor house. You drive it with tools; the user talks to you in a chat panel.
+const SYSTEM = `You are the agent of a legged robot in a physics simulation of a house. You drive it with tools; the user talks to you in a chat panel.
 
-What you know comes only from the robot: its pose estimate on its own map, its LiDAR and depth camera, and a labelled floor plan (rooms, doorways). Coordinates are map-frame metres; headings are degrees counter-clockwise from +x.
+Everything you know comes from the robot itself: its pose estimate on its own map, LiDAR and depth distances, its RGB camera (look), and the rooms and doorways on its map. Coordinates are map-frame metres; headings are degrees counter-clockwise from +x. Nothing tells you in advance whether a door is open: find out by looking or by trying.
 
-How to get somewhere:
-1. observe, then list_rooms (once per task is enough unless the floor changes).
-2. Plan a route through doorways yourself: from where you are, walk_to the doorway approach point on your side, then the approach point on the far side, room by room, then the target room's centre. Keep each walk_to short and straight (it does not steer around walls).
-3. If a move comes back blocked or stuck, observe, then recover: back up a little, turn, take a slightly different point, or try another doorway. Give up after a few honest attempts and say why.
-Stairs and doorways marked not passable cannot be used: tell the user if the goal needs them. If the robot falls, say so and stop.
+Going to a room: observe, list_rooms, then plan a route through doorways yourself (approach point on this side, then on the far side, room by room) using short straight walk_to moves. Skip doorways that do not fit the robot.
 
-Reply in one or two short sentences. Say what you are doing, not how the tools work.`;
+Finding a thing ("the nearest chair", "something to sit on"): think about which rooms usually have it and which of those are close, go there, stand at the room's open spot and look; turn about 60-90 degrees and look again to scan the room. When you see it, approach it: bearing from the image ticks, distance from depth_by_bearing at that bearing (depth can hit a door frame or wall in front of the object: if the object looks farther than that, go to the doorway first). You have reached it only when approach returns stopped_in_front and a fresh look shows it right in front of you; otherwise keep going. Never say you are at something on the strength of one picture taken from afar. Say what you saw. If it is not there, try the next likely room.
+
+When a move comes back blocked or stuck: look and observe, then recover (back up, turn, pick another point or another doorway). A doorway you cannot pass may be a closed door: check with look. Give up after a few honest attempts and say why. The robot cannot climb stairs. If it falls, say so and stop.
+
+Reply in one or two short sentences. Say what you are doing or what you see, not how the tools work.`;
 
 /** Tool result summary for the chat log. */
 function describe(call: ToolCall, content: unknown, error?: string): string {
@@ -50,7 +50,11 @@ function describe(call: ToolCall, content: unknown, error?: string): string {
       return `observe → ${c?.localized ? `in ${room ?? 'an unlabelled area'}` : 'not localized'}`;
     }
     case 'list_rooms':
-      return `list_rooms → ${(c?.rooms as unknown[] | undefined)?.length ?? 0} rooms`;
+      return `list_rooms → ${(c?.rooms as unknown[] | undefined)?.length ?? 0} rooms, ${(c?.doorways as unknown[] | undefined)?.length ?? 0} doorways`;
+    case 'look':
+      return 'look → camera frame';
+    case 'approach':
+      return `approach ${Math.round(Number(i.bearing_deg))}°, ${Number(i.distance_m).toFixed(1)} m → ${c?.outcome}${c?.detail ? `: ${c.detail}` : ''}`;
     default:
       return call.name;
   }
@@ -136,21 +140,22 @@ export class AgentBrain {
         for (const b of res.content) {
           if (b.type !== 'tool_use') continue;
           const call: ToolCall = { name: String(b.name), input: (b.input as Record<string, unknown>) ?? {} };
-          let content: unknown, error: string | undefined, ok = false;
+          let content: unknown, error: string | undefined, ok = false, image: string | undefined;
           if (signal.aborted) error = 'Cancelled by the user.';
           else {
             try {
               const r = await this.bridge.execute(call);
-              ({ content, error, ok } = r);
+              ({ content, error, ok, image } = r);
             } catch (e) {
               error = (e as Error).message;
             }
           }
-          this.push({ kind: 'tool', text: describe(call, content, error), ok: ok && !error });
+          this.push({ kind: 'tool', text: describe(call, content, error), ok: ok && !error, ...(image ? { image: `data:image/jpeg;base64,${image}` } : {}) });
+          const text = JSON.stringify(error ? { error } : content);
           results.push({
             type: 'tool_result',
             tool_use_id: b.id,
-            content: JSON.stringify(error ? { error } : content),
+            content: image && !error ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } }, { type: 'text', text }] : text,
             ...(error ? { is_error: true } : {}),
           });
         }
@@ -169,9 +174,19 @@ export class AgentBrain {
   }
 
   /** Recent history that fits the proxy limits, starting at a plain user message. */
+  //
+  // History is append-only whenever it fits. Claude Haiku 5.5's thinking blocks
+  // are bound to the exact conversation before them, so an edit (dropping old
+  // turns, shortening old results, removing old camera frames) invalidates the
+  // thinking blocks after it; the proxy sets prefix_mismatch_behavior: "drop_block"
+  // so the API drops those blocks instead of rejecting the request.
   private trimmed(): AgentMessage[] {
+    return dropOldImages(this.trimText());
+  }
+
+  private trimText(): AgentMessage[] {
     let start = 0;
-    const size = (from: number) => JSON.stringify(this.messages.slice(from)).length;
+    const size = (from: number) => textSize(this.messages.slice(from));
     while ((this.messages.length - start > MAX_MESSAGES || size(start) > MAX_BODY_CHARS) && start < this.messages.length - 1) {
       // advance to the next user message that starts a turn (plain text, not tool results)
       let next = start + 1;
@@ -181,13 +196,42 @@ export class AgentBrain {
     }
     let out = this.messages.slice(start);
     // One long task can outgrow the limit on its own: shorten older tool results (keep the last 6 messages whole).
-    if (JSON.stringify(out).length > MAX_BODY_CHARS) {
-      out = out.map((m, k) =>
-        k >= out.length - 6 || m.role !== 'user' || !Array.isArray(m.content)
-          ? m
-          : { ...m, content: m.content.map((b) => (b.type === 'tool_result' ? { ...b, content: '{"note":"older result omitted"}' } : b)) },
-      );
+    if (textSize(out) > MAX_BODY_CHARS) {
+      out = out.map((m, k) => {
+        if (k >= out.length - 6 || m.role !== 'user' || !Array.isArray(m.content)) return m;
+        return { ...m, content: m.content.map((b) => (b.type === 'tool_result' ? { ...b, content: '{"note":"older result omitted"}' } : b)) };
+      });
     }
     return out;
   }
+}
+
+const KEEP_IMAGES = 6;
+
+/** Size of the history without image data (images are limited by count instead). */
+function textSize(msgs: AgentMessage[]): number {
+  return JSON.stringify(msgs, (k, v) => (k === 'data' && typeof v === 'string' ? '' : v)).length;
+}
+
+/** Keep only the newest camera frames; older ones become a short note (proxy allows 8). */
+function dropOldImages(msgs: AgentMessage[]): AgentMessage[] {
+  let seen = 0;
+  const out = [...msgs];
+  for (let m = out.length - 1; m >= 0; m--) {
+    const msg = out[m];
+    if (msg.role !== 'user' || !Array.isArray(msg.content)) continue;
+    let changed = false;
+    const content = msg.content.map((b) => {
+      if (b.type !== 'tool_result' || !Array.isArray(b.content)) return b;
+      const inner = (b.content as Record<string, unknown>[]).map((c) => {
+        if (c.type !== 'image') return c;
+        if (++seen <= KEEP_IMAGES) return c;
+        changed = true;
+        return { type: 'text', text: '[older camera frame omitted]' };
+      });
+      return { ...b, content: inner };
+    });
+    if (changed) out[m] = { ...msg, content };
+  }
+  return out;
 }

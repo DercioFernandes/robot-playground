@@ -3,9 +3,10 @@
  *
  *   chat -> Claude (tool use, via proxy/) -> AgentBridge.execute(call) -> AgentRobot
  *
- * The agent is its own way of navigating: it reads the robot's sensors and its
- * labelled floor plan, plans a route through doors itself, and moves with small
- * motion primitives. It does not call the classical planner (owner decision).
+ * The agent is its own way of navigating: it reads the robot's sensors, looks
+ * through its camera, reads the rooms on its own SLAM map, plans a route through
+ * doorways itself, and moves with small motion primitives. It does not call the
+ * classical planner (owner decision).
  */
 import type { AgentRobot } from './AgentRobot';
 import { MAX_WALK_TO_M } from './AgentRobot';
@@ -31,6 +32,8 @@ export interface ToolResult {
   /** JSON-serializable payload returned to the model. */
   content: unknown;
   error?: string;
+  /** A camera frame to send with the result (base64 JPEG). */
+  image?: string;
 }
 
 const empty = { type: 'object' as const, properties: {}, additionalProperties: false as const };
@@ -45,16 +48,33 @@ export const AGENT_TOOLS: ToolDefinition[] = [
   {
     name: 'list_rooms',
     description:
-      "The labelled floor plan of the robot's current floor: rooms (id, label, centre point) and the doorways between them (point, passable, and approach points 0.6 m into each room on either side of the doorway). Use it to plan a route: room centre -> approach point in this room -> approach point in the next room -> ... -> target room centre.",
+      "Rooms and doorways on the robot's own map of this floor. Rooms: id, label, tags, open_spot (the most open point in the room, good to stand and look from), area. Doorways: the two rooms, the opening's point and clear width, fits_robot, and approach points about 0.6 m into each room lined up with the opening. The map shows openings as they were when it was built; it cannot tell whether a door is open right now. Plan routes as: approach point on this side -> approach point on the far side -> next room.",
+    input_schema: empty,
+  },
+  {
+    name: 'look',
+    description:
+      "Take a picture with the robot's onboard RGB camera, facing where the robot faces. Ticks along the bottom of the image give the bearing in degrees (+ = left). Also returns the nearest LiDAR / depth distance per 10-degree bearing, so you can tell how far away something you see is. Use it to find objects, check whether a doorway is open, and see what is in a room. Turn and look again to scan a room. Only works while standing still.",
     input_schema: empty,
   },
   {
     name: 'walk_to',
-    description: `Walk in a straight line to a point on the map (metres), turning to face it first. At most ${MAX_WALK_TO_M} m per call. Stops and reports 'blocked' if an obstacle is in the way, 'stuck' if it makes no progress. Returns the outcome and the new pose. Walls are not avoided: pick points with a clear straight line (use doorway approach points).`,
+    description: `Walk in a straight line to a point on the map (metres), turning to face it first. At most ${MAX_WALK_TO_M} m per call. Stops and reports 'blocked' if an obstacle is in the way, 'stuck' if it makes no progress. Returns the outcome and the new pose. Walls are not avoided: pick points with a clear straight line (doorway approach points, open spots).`,
     input_schema: {
       type: 'object',
       properties: { x: { type: 'number' }, y: { type: 'number' } },
       required: ['x', 'y'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'approach',
+    description:
+      "Walk toward something you saw with look: give its bearing from the image (degrees, + = left) and how far to go (metres, 0.2 to 5; use the depth at that bearing). The robot turns that way and walks, stopping in front of the first obstacle on the line ('stopped_in_front' counts as success: that is usually the object).",
+    input_schema: {
+      type: 'object',
+      properties: { bearing_deg: { type: 'number', minimum: -90, maximum: 90 }, distance_m: { type: 'number', minimum: 0.2, maximum: 5 } },
+      required: ['bearing_deg', 'distance_m'],
       additionalProperties: false,
     },
   },
@@ -107,6 +127,17 @@ export class RobotAgentBridge implements AgentBridge {
         return { ok: true, content: b.observe() };
       case 'list_rooms':
         return { ok: true, content: b.listRooms() };
+      case 'look': {
+        const r = await b.look();
+        if ('error' in r) return { ok: false, content: null, error: r.error };
+        return { ok: true, content: r.info, image: r.image };
+      }
+      case 'approach': {
+        const br = num(i.bearing_deg), d = num(i.distance_m);
+        if (br === null || d === null) return { ok: false, content: null, error: 'approach needs numeric bearing_deg and distance_m.' };
+        const r = await b.approach(br, d);
+        return { ok: r.ok, content: r };
+      }
       case 'walk_to': {
         const x = num(i.x), y = num(i.y);
         if (x === null || y === null) return { ok: false, content: null, error: 'walk_to needs numeric x and y.' };

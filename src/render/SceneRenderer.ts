@@ -693,8 +693,65 @@ export class SceneRenderer {
   }
 
   /** Per-frame: follow the robot, move the shadow frustum, draw. */
+  private captureQueue: { w: number; h: number; resolve: (v: Blob | null) => void }[] = [];
+
+  /**
+   * One RGB frame from the onboard camera, as the robot would see it: no debug
+   * overlays (LiDAR cloud, odometry marker, region lines, drag line), no faded
+   * walls and no cut-away ceiling. Rendered at the start of the next frame, into
+   * the corner of the canvas, then copied out before the normal frame paints over it.
+   */
+  captureEye(width: number): Promise<Blob | null> {
+    return new Promise((resolve) => this.captureQueue.push({ w: width, h: Math.round(width / this.eye.aspect), resolve }));
+  }
+
+  get capturePending(): boolean {
+    return this.captureQueue.length > 0;
+  }
+
+  private runCaptures(): void {
+    const jobs = this.captureQueue.splice(0);
+    if (!jobs.length) return;
+    const r = this.renderer;
+    const canvas = r.domElement;
+    const pr = r.getPixelRatio();
+    const hidden: { o: THREE.Object3D; v: boolean }[] = [];
+    const hide = (o: THREE.Object3D | null | undefined) => {
+      if (o && o.visible) { hidden.push({ o, v: true }); o.visible = false; }
+    };
+    hide(this.overlay); hide(this.regionLines); hide(this.dragLine); hide(this.dragDot);
+    hide(this.lidarPoints); hide(this.odomMarker);
+    const faded = [...this.faded];
+    for (const m of faded) m.material = m.userData.baseMaterial;
+    const cut = this.cutawayHidden;
+    if (cut) this.setCutawayHidden(false);
+    for (const job of jobs) {
+      // The capture must fit in the drawing buffer (small screens).
+      const maxW = Math.floor(canvas.width / pr), maxH = Math.floor(canvas.height / pr);
+      const s = Math.min(1, maxW / job.w, maxH / job.h);
+      const w = Math.max(16, Math.floor(job.w * s)), h = Math.max(9, Math.floor(job.h * s));
+      r.setScissorTest(true);
+      r.setViewport(0, 0, w, h);
+      r.setScissor(0, 0, w, h);
+      r.render(this.scene, this.eye);
+      r.setScissorTest(false);
+      const out = document.createElement('canvas');
+      out.width = job.w; out.height = job.h;
+      out.getContext('2d')!.drawImage(canvas, 0, canvas.height - h * pr, w * pr, h * pr, 0, 0, job.w, job.h);
+      out.toBlob((b) => job.resolve(b), 'image/jpeg', 0.72);
+    }
+    r.setViewport(0, 0, this.container.clientWidth || 1, this.container.clientHeight || 1);
+    if (cut) this.setCutawayHidden(true);
+    for (const m of faded) {
+      const f = this.fadeMats.get(m.userData.baseMaterial);
+      if (f) m.material = f;
+    }
+    for (const { o, v } of hidden) o.visible = v;
+  }
+
   render(focus: THREE.Vector3, drag: { anchorWorld: THREE.Vector3; target: THREE.Vector3 } | null): void {
     this.decor?.update?.((performance.now() - this.startTime) / 1000);
+    this.runCaptures();
     if (this.mode === 'follow') {
       const delta = focus.clone().sub(this.lastFocus);
       this.perspective.position.add(delta);

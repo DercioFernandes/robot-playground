@@ -1,0 +1,122 @@
+{
+ "format": "robot-playground/labels@1",
+ "scene": "park",
+ "source": "Operator name pins: one point (roughly the middle of the room) and a name per room, placed on the robot's map. Room extents and doorways are worked out from the SLAM map at run time (src/agent/roomMap.ts).",
+ "floor_labels": {
+  "ground": "Ground"
+ },
+ "floors": {
+  "ground": [
+   {
+    "id": "lawn",
+    "label": "Central lawn",
+    "point": [
+     0.0,
+     0.0
+    ],
+    "tags": [
+     "open"
+    ]
+   },
+   {
+    "id": "hill",
+    "label": "Big hill",
+    "point": [
+     9.0,
+     9.0
+    ],
+    "tags": [
+     "slope"
+    ]
+   },
+   {
+    "id": "mound",
+    "label": "Small mound",
+    "point": [
+     -10.0,
+     7.0
+    ],
+    "tags": [
+     "slope"
+    ]
+   },
+   {
+    "id": "ramp_bottom",
+    "label": "Ramp (bottom)",
+    "point": [
+     5.25,
+     -6.5
+    ],
+    "tags": [
+     "slope"
+    ]
+   },
+   {
+    "id": "plateau",
+    "label": "Plateau",
+    "point": [
+     11.75,
+     -6.5
+    ],
+    "tags": [
+     "open"
+    ]
+   },
+   {
+    "id": "steps",
+    "label": "Step plaza",
+    "point": [
+     -8.0,
+     -7.0
+    ],
+    "tags": [
+     "steps"
+    ]
+   },
+   {
+    "id": "rubble",
+    "label": "Rubble test pad",
+    "point": [
+     0.0,
+     -11.0
+    ],
+    "tags": [
+     "rough"
+    ]
+   },
+   {
+    "id": "pond",
+    "label": "Pond",
+    "point": [
+     -11.5,
+     0.6
+    ],
+    "tags": [
+     "open"
+    ]
+   },
+   {
+    "id": "playground",
+    "label": "Playground",
+    "point": [
+     0.0,
+     7.8
+    ],
+    "tags": [
+     "open"
+    ]
+   },
+   {
+    "id": "picnic",
+    "label": "Picnic area",
+    "point": [
+     13.5,
+     1.0
+    ],
+    "tags": [
+     "open"
+    ]
+   }
+  ]
+ }
+}

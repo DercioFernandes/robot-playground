@@ -1,11 +1,12 @@
 /**
  * The agent's body: what a language-model agent can sense and do on the robot.
  *
- * Realism rule: everything here comes from the robot's own belief (localized
- * pose on its saved map, LiDAR / depth scans, IMU uprightness) plus the labelled
- * floor plan (regions.json), which plays the part of a semantic map a real robot
- * would be given. No simulator truth, and no classical planner: the agent plans
- * routes itself and moves with small closed-loop motion primitives.
+ * Realism rule: everything here comes from the robot itself: its localized pose
+ * on its own SLAM map, LiDAR / depth scans, IMU uprightness, the onboard RGB
+ * camera, and rooms segmented from that SLAM map around operator name pins
+ * (roomMap.ts). No simulator truth, no scene geometry, no door states, and no
+ * classical planner: the agent plans routes itself, finds things by looking,
+ * and moves with small closed-loop motion primitives.
  *
  * Primitives run at the policy rate in sim time (SimRuntime.autopilot), so they
  * behave the same at any frame rate or time scale.
@@ -13,7 +14,7 @@
 import { ROBOTS } from '../config/catalog';
 import type { RobotId } from '../sim/types';
 import type { RobotPerception } from '../nav/perception';
-import { pointInPolygon, type RegionsDoc } from '../nav/regions';
+import { RoomMap, type LabelsDoc } from './roomMap';
 import type { Pose2D, Scan2D } from '../nav/scan2d';
 import type { RobotController } from '../sim/RobotController';
 
@@ -27,7 +28,7 @@ export interface MotionResult {
 }
 
 type Motion =
-  | { kind: 'goto'; x: number; y: number; tol: number }
+  | { kind: 'goto'; x: number; y: number; tol: number; approach?: boolean }
   | { kind: 'walk'; x: number; y: number; reverse: boolean; tol: number }
   | { kind: 'turn'; theta: number };
 
@@ -61,8 +62,31 @@ export class AgentRobot {
   constructor(
     private readonly perception: () => RobotPerception | null | undefined,
     private readonly robot: () => RobotController | null | undefined,
-    private readonly regions: () => RegionsDoc | null,
+    private readonly labels: () => LabelsDoc | null,
+    /** One JPEG from the onboard camera, or null when the robot has none. */
+    private readonly capture: (width: number) => Promise<Blob | null>,
   ) {}
+
+  private roomCache: { key: unknown; labels: LabelsDoc; floor: string; map: RoomMap } | null = null;
+
+  /** Rooms segmented from the map the robot is localized on (cached per map). */
+  private rooms(): RoomMap | null {
+    const per = this.perception();
+    const doc = this.labels();
+    const grid = per?.saved?.grid;
+    const floor = per?.floor;
+    if (!grid || !doc || !floor || !doc.floors[floor]) return null;
+    const c = this.roomCache;
+    if (c && c.key === grid && c.labels === doc && c.floor === floor) return c.map;
+    const map = new RoomMap(grid, doc.floors[floor]);
+    this.roomCache = { key: grid, labels: doc, floor, map };
+    return map;
+  }
+
+  private floorLabel(floor: string | null): string | null {
+    if (!floor) return null;
+    return this.labels()?.floor_labels?.[floor] ?? floor;
+  }
 
   get busy(): boolean {
     return this.active !== null;
@@ -151,11 +175,11 @@ export class AgentRobot {
   observe() {
     const per = this.perception();
     const p = this.pose();
-    const doc = this.regions();
     const floor = per?.floor ?? null;
     let room: { id: string; label: string } | null = null;
-    if (p && doc) {
-      const r = doc.regions.find((q) => q.floor === floor && pointInPolygon(p.x, p.y, q.polygon));
+    const rm = p ? this.rooms() : null;
+    if (p && rm) {
+      const r = rm.roomAt(p.x, p.y);
       if (r) room = { id: r.id, label: r.label };
     }
     const pts = this.points();
@@ -164,43 +188,88 @@ export class AgentRobot {
       perception_mode: per?.mode ?? 'off',
       pose: this.posePayload(p) ?? null,
       position_uncertainty_m: per?.uncertainty() != null ? r2(per.uncertainty()!) : null,
-      floor: floor ? (doc?.floors.find((f) => f.id === floor)?.label ?? floor) : null,
+      floor: this.floorLabel(floor),
       room,
       upright: per?.upright() ?? true,
       busy: this.activity,
-      robot: { kind: this.robotId() === 'g1' ? 'humanoid (Unitree G1)' : 'quadruped (Unitree Go2)', radius_m: this.radius(), walk_speed_mps: r2(this.maxSpeed()) },
+      robot: {
+        kind: this.robotId() === 'g1' ? 'humanoid (Unitree G1)' : 'quadruped (Unitree Go2)',
+        radius_m: this.radius(),
+        walk_speed_mps: r2(this.maxSpeed()),
+        can_climb_stairs: false,
+        camera: this.robotId() === 'g1' ? 'head RGB camera, tilted down toward the floor ahead' : 'front RGB camera, level',
+      },
       obstacles: this.sectors(pts),
     };
   }
 
-  /** The labelled floor plan for the robot's floor, with door approach points. */
+  /** Rooms and doorways from the robot's own map (segmented around operator name pins). */
   listRooms() {
-    const doc = this.regions();
-    const floor = this.perception()?.floor ?? null;
-    if (!doc) return { error: 'No floor plan for this scene.' };
-    const rooms = doc.regions
-      .filter((r) => r.floor === floor)
-      .map((r) => ({ id: r.id, label: r.label, centre: [r2(r.waypoint.x), r2(r.waypoint.y)], tags: r.tags }));
-    const byId = new Map(doc.regions.map((r) => [r.id, r]));
-    const doors = doc.connections
-      .filter((c) => byId.get(c.from)?.floor === floor || byId.get(c.to)?.floor === floor)
-      .map((c) => {
-        const a = byId.get(c.from), b = byId.get(c.to);
-        const passable = c.traversable && a?.floor === b?.floor;
-        const out: Record<string, unknown> = { between: [c.from, c.to], type: c.type, point: [r2(c.point[0]), r2(c.point[1])], passable };
-        if (!passable) out.note = c.type === 'stairs' ? 'stairs: this walking policy cannot climb them' : 'not passable';
-        else if (a && b) {
-          // Points 0.6 m either side of the doorway, so straight walks line up with it.
-          const ap = approach(c.point, a.polygon, b.polygon);
-          if (ap) out.approach = { [c.from]: ap.from, [c.to]: ap.to };
-        }
-        return out;
-      });
+    const per = this.perception();
+    const rm = this.rooms();
+    if (!rm) return { error: per?.saved ? 'No room names for this map.' : 'The robot is not localized on a saved map.' };
+    const fit = 2 * this.radius() + 0.1;
     return {
-      floor: doc.floors.find((f) => f.id === floor)?.label ?? floor,
+      floor: this.floorLabel(per?.floor ?? null),
       frame: 'map frame, metres; heading in degrees counter-clockwise from +x',
-      rooms,
-      doors,
+      source: "Rooms segmented from the robot's own SLAM map around operator name pins. The map shows openings as they were when it was built; it does not know whether a door is open now.",
+      rooms: rm.rooms.map((r) => ({ id: r.id, label: r.label, tags: r.tags, open_spot: r.open_spot, area_m2: r.area_m2 })),
+      doorways: rm.doorways.map((d) => ({ ...d, fits_robot: d.width_m >= fit })),
+      ...(rm.unplaced.length ? { not_on_map: rm.unplaced } : {}),
+    };
+  }
+
+  /**
+   * One frame from the onboard RGB camera, annotated with bearing ticks along
+   * the bottom (degrees, + = left), plus the nearest LiDAR / depth return per
+   * 10-degree bearing bin across the camera's field of view.
+   */
+  async look(): Promise<{ image: string; media_type: 'image/jpeg'; info: Record<string, unknown> } | { error: string }> {
+    const id = this.robotId();
+    const hfov = ROBOTS[id].eye?.hfov;
+    if (!hfov) return { error: 'This robot has no camera.' };
+    if (this.busy) return { error: 'The robot is moving; look when it stands still.' };
+    const blob = await this.capture(512);
+    if (!blob) return { error: 'The camera returned no frame.' };
+    const bmp = await createImageBitmap(blob);
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width; cv.height = bmp.height;
+    const g = cv.getContext('2d')!;
+    g.drawImage(bmp, 0, 0);
+    const f = cv.width / 2 / Math.tan((hfov * Math.PI) / 360);
+    g.font = '11px sans-serif';
+    g.textAlign = 'center';
+    for (let b = -Math.floor(hfov / 2 / 15) * 15; b <= hfov / 2; b += 15) {
+      const x = cv.width / 2 - f * Math.tan((b * Math.PI) / 180);
+      if (x < 16 || x > cv.width - 16) continue;
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillRect(x - 15, cv.height - 15, 30, 15);
+      g.fillStyle = '#fff';
+      g.fillRect(x - 0.5, cv.height - 22, 1, 7);
+      g.fillText(`${b > 0 ? '+' : ''}${b}°`, x, cv.height - 4);
+    }
+    const data = cv.toDataURL('image/jpeg', 0.72).split(',')[1];
+    const half = hfov / 2;
+    const bins: { bearing_deg: number; nearest_m: number | null }[] = [];
+    const pts = this.points();
+    for (let b = -Math.floor(half / 10) * 10; b <= half; b += 10) {
+      let m = Infinity;
+      for (const [x, y] of pts) {
+        const a = (Math.atan2(y, x) * 180) / Math.PI;
+        if (Math.abs(a - b) <= 5) m = Math.min(m, Math.hypot(x, y));
+      }
+      bins.push({ bearing_deg: b, nearest_m: Number.isFinite(m) ? r2(m) : null });
+    }
+    const p = this.pose();
+    return {
+      image: data,
+      media_type: 'image/jpeg',
+      info: {
+        pose: this.posePayload(p) ?? null,
+        camera: { horizontal_fov_deg: hfov, tilt: id === 'g1' ? 'tilted down about 48 degrees' : 'level' },
+        bearing: 'image centre = the robot heading; ticks along the bottom give the bearing in degrees, + = left',
+        depth_by_bearing: bins.reverse(),
+      },
     };
   }
 
@@ -214,6 +283,20 @@ export class AgentRobot {
       return Promise.resolve({ ok: false, outcome: 'too_far', detail: `Target is ${d.toFixed(1)} m away; walk_to accepts at most ${MAX_WALK_TO_M} m. Break the route into steps (doors, room centres).`, pose: this.posePayload(p) });
     this.activity = `Walking to (${x.toFixed(1)}, ${y.toFixed(1)})`;
     return this.begin({ kind: 'goto', x, y, tol: 0.2 }, 15 + d * 6, p);
+  }
+
+  /**
+   * Walk toward something seen in the camera: face `bearing` (degrees, + = left)
+   * and walk up to `distance` metres that way, stopping in front of the first
+   * obstacle on the line (that obstacle is usually the thing itself).
+   */
+  approach(bearing: number, distance: number): Promise<MotionResult> {
+    const p = this.pose();
+    if (!p) return Promise.resolve({ ok: false, outcome: 'not_localized', detail: 'The robot has no pose estimate on its map.' });
+    const d = clamp(distance, 0.2, 5);
+    const th = p.theta + (clamp(bearing, -90, 90) * Math.PI) / 180;
+    this.activity = `Approaching something ${Math.abs(Math.round(bearing))}° ${bearing >= 0 ? 'left' : 'right'}`;
+    return this.begin({ kind: 'goto', x: p.x + Math.cos(th) * d, y: p.y + Math.sin(th) * d, tol: 0.2, approach: true }, 15 + d * 6, p);
   }
 
   walk(distance: number): Promise<MotionResult> {
@@ -304,6 +387,10 @@ export class AgentRobot {
       const dist = Math.hypot(dx, dy);
       if (dist < m.tol) {
         this.halt();
+        if (m.kind === 'goto' && m.approach) {
+          const ahead = this.freeAhead(this.points(), false, radius * 0.8);
+          return this.finish({ ok: true, outcome: 'walked_full_distance', detail: `Nothing reached yet: the nearest thing straight ahead is ${Number.isFinite(ahead) ? `${ahead.toFixed(2)} m` : 'out of range'} away. Look again before saying you are there.` }, a);
+        }
         return this.finish({ ok: true, outcome: 'arrived' }, a);
       }
       // stall watchdog: must get 0.15 m closer every 6 s
@@ -324,6 +411,10 @@ export class AgentRobot {
         // stand still; report only if it stays blocked (passing returns, body pitch on start-up)
         if (a.blockedSince < 0) a.blockedSince = now;
         a.bestAt = now; // waiting isn't stalling
+        if (m.kind === 'goto' && m.approach && now - a.blockedSince > 0.5) {
+          this.halt();
+          return this.finish({ ok: true, outcome: 'stopped_in_front', detail: `Stopped ${free.toFixed(2)} m from the obstacle ahead.` }, a);
+        }
         if (now - a.blockedSince > 1.5) {
           this.halt();
           return this.finish({ ok: false, outcome: 'blocked', detail: `Obstacle ${free.toFixed(2)} m ${reverse ? 'behind' : 'ahead'}, ${dist.toFixed(2)} m short of the target.` }, a);
@@ -354,25 +445,4 @@ export class AgentRobot {
     this.cmd.wz += clamp(wz - this.cmd.wz, -2 * k, 2 * k);
     this.robot()?.setVelocityCommand(this.cmd.vx, this.cmd.vy, this.cmd.wz);
   }
-}
-
-/** Points 0.6 m into each room on either side of a doorway on the shared wall. */
-function approach(point: [number, number], from: [number, number][], to: [number, number][]) {
-  let best: { d: number; nx: number; ny: number } | null = null;
-  for (const poly of [from, to]) {
-    for (let i = 0; i < poly.length; i++) {
-      const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
-      const ex = bx - ax, ey = by - ay, len = Math.hypot(ex, ey);
-      if (len < 1e-6) continue;
-      const t = clamp(((point[0] - ax) * ex + (point[1] - ay) * ey) / (len * len), 0, 1);
-      const d = Math.hypot(ax + t * ex - point[0], ay + t * ey - point[1]);
-      if (!best || d < best.d) best = { d, nx: -ey / len, ny: ex / len };
-    }
-  }
-  if (!best || best.d > 0.3) return null;
-  const off = 0.6;
-  let tx = point[0] + best.nx * off, ty = point[1] + best.ny * off;
-  let fx = point[0] - best.nx * off, fy = point[1] - best.ny * off;
-  if (!pointInPolygon(tx, ty, to) && pointInPolygon(fx, fy, to)) [tx, ty, fx, fy] = [fx, fy, tx, ty];
-  return { from: [r2(fx), r2(fy)], to: [r2(tx), r2(ty)] };
 }

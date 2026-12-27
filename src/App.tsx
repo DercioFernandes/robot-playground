@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AgentBrain } from './agent/AgentBrain';
 import { RobotAgentBridge } from './agent/AgentBridge';
 import { AgentRobot } from './agent/AgentRobot';
+import { loadLabels, type LabelsDoc } from './agent/roomMap';
 import { ProxyTransport } from './agent/transport';
 import { ROBOTS, SCENES } from './config/catalog';
 import { InputManager } from './input/InputManager';
@@ -58,6 +59,7 @@ export default function App() {
   const rtRef = useRef<SimRuntime | null>(null);
   const inputRef = useRef<InputManager | null>(null);
   const regionsRef = useRef<RegionsDoc | null>(null);
+  const labelsRef = useRef<LabelsDoc | null>(null);
   const speedRef = useRef(0.7);
   const initial = useMemo(readUrl, []);
   const [robotId, setRobotId] = useState(initial.robot);
@@ -116,7 +118,7 @@ export default function App() {
         () => speedRef.current,
       ),
       agent: (() => {
-        const body = new AgentRobot(() => rt.perception, robot, regionsGetter);
+        const body = new AgentRobot(() => rt.perception, robot, () => labelsRef.current, (w) => rt.captureEye(w));
         const bridge = new RobotAgentBridge(body);
         const brain = new AgentBrain(new ProxyTransport(), bridge, (why) => body.stop('cancelled', why));
         return { body, bridge, brain };
@@ -211,10 +213,12 @@ export default function App() {
         onProgress: (m) => !cancelled && setLoading(m),
       }),
       loadRegions(sceneId).catch(() => null),
+      loadLabels(sceneId),
     ])
-      .then(([, doc]) => {
+      .then(([, doc, labels]) => {
         if (cancelled) return;
         regionsRef.current = doc;
+        labelsRef.current = labels;
         setRegions(doc);
         rt.renderer.setMapExtent(scene.mapExtent, scene.mapFollow ?? false);
         if (doc) rt.renderer.setRegions(doc.regions, Object.fromEntries(doc.floors.map((f) => [f.id, f.z])));

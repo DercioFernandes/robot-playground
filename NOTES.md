@@ -260,7 +260,24 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 - Verified without Claude: a scripted reception → dining route through the doorway approach points arrived on every leg, 0.13–0.16 m from target (truth used to score only). The chat shows proxy errors cleanly.
 - Not verified yet: a full Claude-driven run (blocked on the key).
 - Known: the dining → pantry door is drawn closed, so the agent has to discover it is blocked and go round through the kitchen.
-- Next: camera image tool (needs image downscaling and history pruning under the 64 KB proxy cap), and showing the agent's waypoints on the minimap.
+- Next: see "Agent mode v2" below.
+
+## Agent mode v2: sees and searches (2026-12-27)
+
+- Owner rules: door open / closed state must come from the robot, not the map file; room outlines must come from the robot's map; Claude must use the camera to do things like "go to the nearest chair" (reason which rooms have chairs, search, approach).
+- Key fixed: the stored secret was an old key (401). The owner stored a new one; `/health` and a test call work.
+- What changed:
+  - `src/agent/roomMap.ts`: rooms and doorways segmented from the saved SLAM map (watershed on the distance transform, seeded at operator name pins in `labels.json`). `regions.json` polygons and its `traversable` flags are no longer read by the agent. Go2 f1: 17 rooms, 16 doorways, 77 ms. Driveway and side yard aren't on the Go2 map, so they're listed as `not_on_map`.
+  - `look` tool: onboard RGB frame (no overlays), bearing ticks, depth per bearing. `approach` tool: walk toward a bearing, stop in front of the first obstacle.
+  - Proxy: images allowed (inline JPEG/PNG only, at most 8, 120 KB each, body cap 384 KB); `drop_block` thinking binding; logs the API's short error reason (never the key).
+- Verified with Claude (Go2 house, start in reception hall):
+  - "Go to the kitchen": 6 legs, all arrived, 95 s, $0.0035; ended 4 cm from where it thought it was (scored with truth).
+  - "Go to the nearest chair": looked in the hall (none), reasoned "living room", walked through, scanned by turning, approached, got boxed in by the fireplace wall, backed out, re-approached, stopped 0.37 m in front and confirmed with a look. 10 frames, $0.015, 114 s.
+  - Bug found and fixed on the way: replacing an old camera frame edited the history, which made Haiku's thinking blocks invalid (400 "bound to a different conversation"). Fixed with `drop_block`; the same run then went past 6 frames without errors.
+- Known gaps:
+  - Haiku's vision misnames things: it called the black sofa an "armchair", and once claimed to be 0.4 m from a chair it had only seen from 2 m (the prompt now requires `stopped_in_front` plus a fresh look). Sonnet 5.5 would likely see better, at roughly 20x the cost per run.
+  - The G1 head camera looks down about 48°, so it sees little beyond a couple of metres: searches with the G1 will need more turning and walking.
+  - The minimap doesn't show the agent's waypoints yet.
 
 ## Known issues / limits
 

@@ -4,7 +4,7 @@ import type { AgentBrain } from '../agent/AgentBrain';
 import type { AgentRobot } from '../agent/AgentRobot';
 import { Panel, cx } from './primitives';
 
-const EXAMPLES = ['Go to the kitchen', 'Walk to the den', 'Where are you right now?'];
+const EXAMPLES = ['Go to the nearest chair', 'Go to the kitchen', 'What can you see?'];
 
 interface Props {
   brain: AgentBrain;
@@ -102,7 +102,7 @@ export function AgentPanel({ brain, body, active, onActivate }: Props) {
           <div ref={logRef} role="log" aria-live="polite" aria-label="Conversation" className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
             {brain.log.length === 0 && (
               <p className="text-xs leading-relaxed text-slate-300">
-                Tell the robot where to go. Claude plans a route through the doorways on the robot's floor plan and walks it using only the robot's position estimate and its LiDAR.
+                Tell the robot where to go or what to find. Claude works only from the robot's own sensors: its position on its own map, LiDAR, depth and the onboard camera. It plans the route and searches rooms itself.
               </p>
             )}
             {brain.log.map((e, k) =>
@@ -114,6 +114,11 @@ export function AgentPanel({ brain, body, active, onActivate }: Props) {
                 <p key={k} className="mr-6 rounded-xl rounded-bl-sm bg-white/5 px-2.5 py-1.5 text-xs leading-relaxed text-slate-100">
                   {e.text}
                 </p>
+              ) : e.kind === 'tool' && e.image ? (
+                <figure key={k} className="px-1">
+                  <img src={e.image} alt="What the robot's camera saw" className="w-full max-w-[240px] rounded-md border border-white/10" />
+                  <figcaption className="mt-0.5 font-mono text-[11px] text-slate-400">{e.text}</figcaption>
+                </figure>
               ) : e.kind === 'tool' ? (
                 <p key={k} className={cx('truncate px-1 font-mono text-[11px]', e.ok ? 'text-slate-400' : 'text-amber-200/90')} title={e.text}>
                   {e.text}

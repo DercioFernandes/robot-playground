@@ -172,11 +172,19 @@ The agent is a separate way of navigating. It never calls the classical planner 
 | Tool | Input | Does |
 |---|---|---|
 | `observe` | none | Pose estimate, uncertainty, room, floor, upright, nearest obstacle in 12 sectors |
-| `list_rooms` | none | Rooms on this floor (id, label, centre) and doorways (point, passable, approach points 0.6 m into each room) |
+| `list_rooms` | none | Rooms and doorways segmented from the robot's own SLAM map (`roomMap.ts`): room id, label, tags, open spot, area; doorway point, clear width, `fits_robot`, approach points. No door states |
+| `look` | none | One RGB frame from the onboard camera (512 px JPEG, bearing ticks drawn along the bottom) plus the nearest LiDAR / depth return per 10° across the field of view |
 | `walk_to` | `{ x, y }` | Straight-line walk to a map point (at most 8 m) |
+| `approach` | `{ bearing_deg, distance_m }` | Face a bearing seen in the image and walk up to that far, stopping in front of the first obstacle (`stopped_in_front`) |
 | `walk` | `{ distance_m }` | Walk straight ahead (-1 to 4 m) |
 | `turn` | `{ degrees }` | Turn in place (-180 to 180) |
 | `stop` | none | Stand still |
+
+Rooms come from the map, not the scene: `public/sim/scenes/<scene>/labels.json` holds one operator name pin per room (point + name + tags). `RoomMap` runs a marker-controlled watershed on the free-space distance transform of the saved SLAM map, seeded at the pins, so floods meet at doorways; doorways are where two rooms' cells touch. A door shut during mapping is wall; one shut since is only found by sensors or the camera.
+
+The camera frame is rendered at the start of a frame into a corner of the canvas with every debug overlay hidden (LiDAR cloud, odometry marker, region lines, faded walls, cut-away ceiling), copied out, then painted over by the normal frame (`SceneRenderer.captureEye`).
+
+History and thinking: Claude Haiku 5.5's thinking blocks are bound to the exact conversation before them. The client keeps history append-only until it must trim (old camera frames beyond 6, old turns past the size cap); the proxy sends `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` (beta `thinking-binding-controls-2026-08-01`) so a trim drops the stale thinking blocks instead of failing with a 400.
 
 ## Data files
 

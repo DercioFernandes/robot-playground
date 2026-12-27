@@ -9,7 +9,7 @@ A Unitree **G1** humanoid and **Go2** quadruped walking under trained RL policie
 
 You drive the robot with the keyboard, a gamepad or a touch joystick, and you can push it with the mouse. Two scenes are included: a two-floor house and a park with uneven terrain.
 
-This is phase 1: simulation, robots, scenes and UI. The navigation, localization and LLM-agent layers have interfaces and stubs only. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+It has the simulation, LiDAR SLAM and localization, a classical navigation stack, and a Claude agent that navigates and searches using only the robot's own sensors, camera and map. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Run it
 
@@ -70,7 +70,7 @@ The site is about 35 MB on disk. A first visit downloads roughly 10–15 MB gzip
 
 ## Agent proxy (Claude API, capped at $10/month)
 
-The agent brain is not built yet, but the plumbing is in place: `proxy/` is a Cloudflare Worker that holds the Anthropic API key as a secret and enforces a model allowlist, token cap, rate limit and optional daily budget. The hard cap is a dedicated Claude Console workspace with a $10 monthly spend limit. The browser side is `src/agent/transport.ts`, which reads the public `VITE_AGENT_PROXY_URL`. Setup steps: [docs/AGENT_PROXY.md](docs/AGENT_PROXY.md). Never put the key in the site or the repo.
+The agent (`src/agent/`, chat panel bottom right) talks to Claude through `proxy/`, a Cloudflare Worker that holds the Anthropic API key as a secret and enforces a model allowlist, token cap, rate limit and optional daily budget. The hard cap is a dedicated Claude Console workspace with a $10 monthly spend limit. The browser side is `src/agent/transport.ts`, which reads the public `VITE_AGENT_PROXY_URL`. Setup steps: [docs/AGENT_PROXY.md](docs/AGENT_PROXY.md). Never put the key in the site or the repo.
 
 ## Swap in your own policy (e.g. SuperMimic)
 
@@ -303,7 +303,7 @@ src/sim/       MuJoCo loading, RobotController, observation builder, ONNX policy
 src/render/    three.js scene built from the compiled MjModel, cameras, materials
 src/nav/       2D scans, occupancy grid, SLAM, particle filter, saved maps, regions,
                LocalizationService (robot estimate + debug truth), NavigationService (stub)
-src/agent/     AgentBridge tool schema + stub
+src/agent/     Claude agent: body (sensing, look, motion), rooms from the SLAM map, tool loop, proxy transport
 src/input/     keyboard, gamepad, joystick
 src/ui/        React UI
 public/sim/    robots, policies, scenes, robot-built maps (static assets)

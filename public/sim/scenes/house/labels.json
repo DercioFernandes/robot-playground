@@ -1,0 +1,355 @@
+{
+ "format": "robot-playground/labels@1",
+ "scene": "house",
+ "source": "Operator name pins: one point (roughly the middle of the room) and a name per room, placed on the robot's map. Room extents and doorways are worked out from the SLAM map at run time (src/agent/roomMap.ts).",
+ "floor_labels": {
+  "f1": "Ground floor",
+  "f2": "Upper floor"
+ },
+ "floors": {
+  "f1": [
+   {
+    "id": "front_porch",
+    "label": "Front porch",
+    "point": [
+     -1.1,
+     -6.3
+    ],
+    "tags": [
+     "outdoor",
+     "porch"
+    ]
+   },
+   {
+    "id": "reception_hall",
+    "label": "Reception hall",
+    "point": [
+     -1.12,
+     -2.75
+    ],
+    "tags": [
+     "room",
+     "entry"
+    ]
+   },
+   {
+    "id": "stair_hall",
+    "label": "Stair hall",
+    "point": [
+     -1.43,
+     1.4
+    ],
+    "tags": [
+     "corridor"
+    ]
+   },
+   {
+    "id": "stairs_bottom",
+    "label": "Stairs (bottom)",
+    "point": [
+     -0.85,
+     -0.15
+    ],
+    "tags": [
+     "stairs"
+    ]
+   },
+   {
+    "id": "rear_hall",
+    "label": "Rear hall",
+    "point": [
+     -1.43,
+     4.15
+    ],
+    "tags": [
+     "corridor"
+    ]
+   },
+   {
+    "id": "living_room",
+    "label": "Living room",
+    "point": [
+     2.5,
+     -1.6
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "fireplace_nook",
+    "label": "Fireplace nook",
+    "point": [
+     2.5,
+     2.55
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "den",
+    "label": "Den",
+    "point": [
+     2.5,
+     4.85
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "dining_room",
+    "label": "Dining room",
+    "point": [
+     -4.72,
+     -2.75
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "pantry",
+    "label": "Butler's pantry",
+    "point": [
+     -5.02,
+     0.25
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "kitchen",
+    "label": "Kitchen",
+    "point": [
+     -5.02,
+     3.7
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "lavatory",
+    "label": "Lavatory",
+    "point": [
+     -0.8,
+     5.5
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "sun_room",
+    "label": "Sun room",
+    "point": [
+     6.53,
+     -2.0
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "rear_porch",
+    "label": "Rear porch",
+    "point": [
+     -2.23,
+     5.8
+    ],
+    "tags": [
+     "outdoor",
+     "porch"
+    ]
+   },
+   {
+    "id": "front_yard",
+    "label": "Front yard",
+    "point": [
+     -0.2,
+     -9.25
+    ],
+    "tags": [
+     "outdoor"
+    ]
+   },
+   {
+    "id": "driveway",
+    "label": "Driveway",
+    "point": [
+     -9.35,
+     -3.85
+    ],
+    "tags": [
+     "outdoor"
+    ]
+   },
+   {
+    "id": "side_yard",
+    "label": "Side yard",
+    "point": [
+     9.62,
+     -0.8
+    ],
+    "tags": [
+     "outdoor"
+    ]
+   },
+   {
+    "id": "back_yard",
+    "label": "Back yard",
+    "point": [
+     -0.2,
+     9.4
+    ],
+    "tags": [
+     "outdoor"
+    ]
+   },
+   {
+    "id": "patio",
+    "label": "Patio",
+    "point": [
+     -2.0,
+     8.3
+    ],
+    "tags": [
+     "outdoor"
+    ]
+   }
+  ],
+  "f2": [
+   {
+    "id": "stairs_top",
+    "label": "Stairs (top)",
+    "point": [
+     -2.27,
+     4.15
+    ],
+    "tags": [
+     "stairs"
+    ]
+   },
+   {
+    "id": "landing",
+    "label": "Upstairs landing",
+    "point": [
+     -1.43,
+     4.15
+    ],
+    "tags": [
+     "corridor"
+    ]
+   },
+   {
+    "id": "upper_hall",
+    "label": "Upstairs hall",
+    "point": [
+     -1.43,
+     -0.65
+    ],
+    "tags": [
+     "corridor"
+    ]
+   },
+   {
+    "id": "master_bedroom",
+    "label": "Master bedroom",
+    "point": [
+     2.5,
+     -2.65
+    ],
+    "tags": [
+     "room",
+     "bedroom"
+    ]
+   },
+   {
+    "id": "bedroom_2",
+    "label": "Front bedroom",
+    "point": [
+     -5.03,
+     -3.1
+    ],
+    "tags": [
+     "room",
+     "bedroom"
+    ]
+   },
+   {
+    "id": "bedroom_3",
+    "label": "Back bedroom",
+    "point": [
+     2.5,
+     1.55
+    ],
+    "tags": [
+     "room",
+     "bedroom"
+    ]
+   },
+   {
+    "id": "study",
+    "label": "Study",
+    "point": [
+     -5.03,
+     4.0
+    ],
+    "tags": [
+     "room"
+    ]
+   },
+   {
+    "id": "bathroom",
+    "label": "Bathroom",
+    "point": [
+     -5.03,
+     0.2
+    ],
+    "tags": [
+     "room",
+     "bathroom"
+    ]
+   },
+   {
+    "id": "bathroom_2",
+    "label": "Second bathroom",
+    "point": [
+     2.5,
+     4.9
+    ],
+    "tags": [
+     "room",
+     "bathroom"
+    ]
+   },
+   {
+    "id": "rear_deck",
+    "label": "Rear deck",
+    "point": [
+     -1.43,
+     5.5
+    ],
+    "tags": [
+     "outdoor",
+     "balcony"
+    ]
+   },
+   {
+    "id": "front_terrace",
+    "label": "Front terrace",
+    "point": [
+     -1.1,
+     -6.3
+    ],
+    "tags": [
+     "outdoor",
+     "balcony"
+    ]
+   }
+  ]
+ }
+}
