@@ -342,6 +342,19 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 5. **GEAR-SONIC style mode** (G1): encoder + decoder ONNX (about 90 MB, opt-in) driven by precomputed motion clips. See ARCHITECTURE.md.
 6. **Visual polish:** warmer indoor fill light, a real foliage texture, and meshopt-compressed robot visuals.
 
+## Scenes v2 (branch scenes-v2, 2026-12-27)
+- Six scenes: house (rebuilt, 2 floors), tokyo_apartment (night view), hotel_room, conbini, factory, city_park. Old park renamed "Terrain course".
+- Built by multi-agent workflow (build, Fable art review, polish), then checked by hand in a real GPU browser: both robots walk 2.5-3.8 m in 4 s sim in every scene, no falls, no console errors; factory 72-86 fps, Tokyo 130 fps.
+- Platform: texture sets, glass_/light_ materials, scene.json lights/exposure/sun/sky, and now `fog` + `skyGradient` (see docs/SCENE_CONTRACT.md).
+- Fixes: decor of the previous scene lingered when the next scene had none (house hedges around the Tokyo tower); house ground floor has a ceiling (downward planes, invisible from above).
+- Tokyo night: generated skyline with Tokyo-Tower-style landmark (orange), 82 neon signs (generic Japanese words, no brands), street district, night street grid, crown lights.
+- Test-harness gotcha: `controller.setVelocityCommand` from the console is overwritten every frame by the manual-drive loop; hold a key (Playwright keyboard.down) to drive. The headless software-rendered scene-shot tool runs the sim at ~5% real time, so its "robot didn't walk" results are false.
+- SLAM maps for the new scenes are not rebuilt yet (tools/map-drive.js): classical nav / agent localization need them.
+
+## Scene audio (2026-12-27)
+- src/audio: SoundEngine (off by default, speaker toggle + volume in the top bar), footsteps from foot touchdowns with the floor material under the foot, synthesized hums/fountain/machines/birds/crossing chirps/train, original two-note konbini door chime, servo whine. Listener = robot. Presentation only.
+- Recorded ambience beds: public/sim/scenes/<id>/audio/ambience.mp3 (CC0, see attribution/audio.md), made seamless with tools/audio/make_loop.py.
+
 ## Planned: scene audio pass (approved by owner 2026-12-27, after scenes + Tokyo night pass)
 - One ambience loop per scene (mono Opus, 30-60 s, ~300-500 KB), lazy-loaded for the active scene only.
 - Positional sources via three.js PositionalAudio (fridge, TV, fountain, machines).

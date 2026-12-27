@@ -56,6 +56,8 @@ export interface SceneLighting {
    * Stops are [elevation in degrees (-90..90), CSS colour], e.g. a night sky over a city glow.
    */
   skyGradient?: [number, string][];
+  /** Camera far plane in metres for big city views (default 400; robot eye 300). */
+  viewDistance?: number;
 }
 
 const MAX_LIGHTS = 16;
@@ -455,6 +457,13 @@ export class SceneRenderer {
       this.scene.backgroundBlurriness = 0.0;
     } else {
       this.scene.background = new THREE.Color(outdoor ? 0xb8cde0 : this.bgColor);
+    }
+    const far = L.viewDistance ?? 400;
+    if (this.perspective.far !== far) {
+      this.perspective.far = far;
+      this.perspective.updateProjectionMatrix();
+      this.eye.far = L.viewDistance ?? 300;
+      this.eye.updateProjectionMatrix();
     }
     const fogCfg = L.fog;
     this.scene.fog = outdoor

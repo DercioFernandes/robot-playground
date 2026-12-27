@@ -51,6 +51,19 @@ class Mesh:
       self.U.append(uv)
     self.I += [b, b + 1, b + 2, b, b + 2, b + 3]
 
+  def tri(self, ps, out, uv=(0.0, 0.0)) -> None:
+    ps = [np.asarray(p, float) for p in ps]
+    if np.dot(np.cross(ps[1] - ps[0], ps[2] - ps[0]), out) < 0:
+      ps = ps[::-1]
+    nn = np.cross(ps[1] - ps[0], ps[2] - ps[0])
+    nn = nn / (np.linalg.norm(nn) or 1.0)
+    b = len(self.P)
+    for p in ps:
+      self.P.append(p)
+      self.N.append(nn)
+      self.U.append(uv)
+    self.I += [b, b + 1, b + 2]
+
   def box(self, lo, hi, uvfn=None, faces="xXyYzZ") -> None:
     x0, y0, z0 = lo
     x1, y1, z1 = hi
@@ -202,12 +215,12 @@ def glow_texture(path: Path, z0: float, z1: float) -> None:
   h = 128
   img = np.zeros((h, 4, 4), np.float32)
   keys = [  # (z, rgb, alpha)
-    (z0, (60, 40, 34), 0.85),
-    (-20.0, (120, 70, 52), 0.8),
-    (-4.0, (112, 62, 66), 0.6),
-    (2.0, (74, 46, 82), 0.45),
-    (9.0, (40, 34, 72), 0.3),
-    (17.0, (30, 30, 66), 0.2),
+    (z0, (70, 44, 34), 0.9),
+    (-60.0, (110, 64, 50), 0.8),
+    (-20.0, (112, 62, 66), 0.6),
+    (5.0, (74, 46, 82), 0.42),
+    (35.0, (40, 34, 72), 0.25),
+    (80.0, (24, 26, 58), 0.12),
     (z1, (12, 16, 36), 0.0),
   ]
   for r in range(h):
@@ -302,18 +315,21 @@ def street_texture(path: Path, seed: int = 5) -> None:
       w, h = rng.randint(2, 9), rng.randint(2, 9)
       col = rng.choice([(90, 70, 40), (60, 70, 90), (120, 40, 80), (40, 90, 110), (110, 90, 50)])
       img[y:y + h, x:x + w] = col
-  for pos, width, col in ((0, 14, (255, 170, 80)), (256, 10, (255, 190, 110)), (128, 6, (230, 220, 200)),
-                          (384, 6, (230, 220, 200))):
+  img[:] = (14, 13, 16)  # sidewalks / block interiors (mostly under buildings)
+  for pos, width, col in ((0, 40, (90, 70, 50)), (256, 40, (90, 72, 54)), (128, 18, (70, 66, 62)), (384, 18, (70, 66, 62))):
     for axis in (0, 1):
       sl = slice(pos, pos + width)
       if axis == 0:
-        img[:, sl] = np.maximum(img[:, sl], np.array(col) * 0.55)
+        img[:, sl] = col
       else:
-        img[sl, :] = np.maximum(img[sl, :], np.array(col) * 0.55)
-  for _ in range(260):  # head/tail lights along the big streets
-    axis, lane = rng.randrange(2), rng.choice([2, 5, 8, 11, 258, 262])
-    t, L = rng.randrange(n), rng.randint(4, 14)
-    col = (255, 245, 220) if lane in (2, 5, 258) else (255, 50, 40)
+        img[sl, :] = col
+  for pos in (2, 36, 258, 292):  # sodium street-light lines along the big roads
+    img[:, pos:pos + 2] = np.maximum(img[:, pos:pos + 2], (255, 170, 80))
+    img[pos:pos + 2, :] = np.maximum(img[pos:pos + 2, :], (255, 170, 80))
+  for _ in range(700):  # head/tail lights along the streets
+    axis, lane = rng.randrange(2), rng.choice([8, 14, 24, 30, 264, 270, 280, 286, 133, 139, 389, 395])
+    t, L = rng.randrange(n), rng.randint(3, 8)
+    col = (255, 245, 220) if lane in (8, 14, 264, 270, 133, 389) else (255, 50, 40)
     if axis == 0:
       img[t:t + L, lane:lane + 2] = col
     else:
@@ -335,14 +351,18 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
   crowns = Mesh()
   placed: list[tuple[float, float, float, float]] = []
   signable: list[tuple[float, float, float, float, float]] = []  # (x, y, w, d, top)
-  lm_r = 57.0
+  # Tokyo-Tower-style landmark at real scale: 333 m, ~300 m away, standing on the street (z = -96)
+  GROUND = -96.0
+  lm_r = 380.0
   lmx, lmy = cx0 + lm_r * math.cos(landmark_dir), cy0 + lm_r * math.sin(landmark_dir)
+  lm_half_ang = math.atan2(52.0, lm_r) + 0.05
 
   def blocks_landmark(x, y, w, d, top):
+    """True if a block this tall would hide the tower's base from the living room."""
     ang = math.atan2(y - cy0, x - cx0)
     dist = math.hypot(x - cx0, y - cy0)
     half = math.atan2(max(w, d) * 0.6, dist)
-    return abs(ang - landmark_dir) < half + 0.07 and top > -9
+    return dist < lm_r and abs(ang - landmark_dir) < half + lm_half_ang and top > GROUND * dist / lm_r - 3
 
   def tower(x, y, w, d, top, uvs=1.0, bottom=-96.0):
     uo, vo = rng.random(), rng.randint(0, NS - 1) / NS
@@ -353,7 +373,7 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
               (p[2] * uvs) / TH + vo)
 
     towers.box((x - w / 2, y - d / 2, bottom), (x + w / 2, y + d / 2, top), uvfn, faces="xXyY")
-    roofs.box((x - w / 2, y - d / 2, top - 0.01), (x + w / 2, y + d / 2, top + 0.6 * uvs ** -1), faces="xXyYZ")
+    roofs.box((x - w / 2 - 0.15, y - d / 2 - 0.15, top - 0.01), (x + w / 2 + 0.15, y + d / 2 + 0.15, top + 0.6 * uvs ** -1), faces="xXyYZ")
 
   n_near = n_far = tries = 0
   while n_near < 40 and tries < 30000:
@@ -378,23 +398,43 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
       beacons.box((x - 0.6, y - 0.6, top + 0.6), (x + 0.6, y + 0.6, top + 1.6))
     if top > 4 and rng.random() < 0.6:
       crowns.box((x - w / 2 - 0.05, y - d / 2 - 0.05, top - 0.9), (x + w / 2 + 0.05, y + d / 2 + 0.05, top - 0.5), faces="xXyY")
-  # far band: scaled-down blocks (windows at half size) so they read as 2-3x farther away
-  placed_far: list[tuple[float, float, float]] = []
-  tries = 0
-  while n_far < 46 and tries < 5000:
-    tries += 1
-    ang = rng.uniform(-0.2 * math.pi, 1.2 * math.pi)
-    dist = rng.uniform(49, 56)
-    x, y = cx0 + dist * math.cos(ang), cy0 + dist * math.sin(ang)
-    w = rng.uniform(5, 11)
-    top = rng.uniform(-14, 1) if rng.random() < 0.8 else rng.uniform(1, 7)
-    if blocks_landmark(x, y, w, w, top):
-      continue
-    if any(abs(ang - a) < 0.045 and abs(dist - dd) < 4 for a, dd, _ in placed_far):
-      continue
-    placed_far.append((ang, dist, w))
-    tower(x, y, w, w * rng.uniform(0.7, 1.2), top, uvs=2.2, bottom=-60.0)
-    n_far += 1
+  # mid city at real scale (60-470 m): one block per street-grid cell, so the roads show between
+  G = 720.0  # half size of the street plane
+  TILE = 160.0
+  gx0, gy0 = cx0 - G, cy0 - G  # street texture origin
+  cells = [(12.5, 40.0), (45.6, 80.0), (92.5, 120.0), (125.6, 160.0)]  # block bands inside one tile
+  park_c = (lmx + 30.0 * math.cos(landmark_dir), lmy + 30.0 * math.sin(landmark_dir))
+  PARK_R = 120.0
+
+  def in_park(x, y, pad=0.0):
+    return math.hypot(x - park_c[0], y - park_c[1]) < PARK_R + pad or math.hypot(x - lmx, y - lmy) < 60 + pad
+
+  n_far = 0
+  for ti in range(int(2 * G / TILE)):
+    for tj in range(int(2 * G / TILE)):
+      for (a0_, a1_) in cells:
+        for (b0_, b1_) in cells:
+          x0, x1 = gx0 + ti * TILE + a0_ + 2.0, gx0 + ti * TILE + a1_ - 2.0
+          y0, y1 = gy0 + tj * TILE + b0_ + 2.0, gy0 + tj * TILE + b1_ - 2.0
+          x, y = (x0 + x1) / 2, (y0 + y1) / 2
+          dist = math.hypot(x - cx0, y - cy0)
+          ang = math.atan2(y - cy0, x - cx0)
+          if dist < 60 or dist > 640 or not (-0.25 * math.pi < ang < 1.25 * math.pi):
+            continue
+          if in_park(x, y, 10.0) or rng.random() < 0.12:  # park, plazas and parking lots
+            continue
+          w = (x1 - x0) * rng.uniform(0.7, 1.0)
+          d = (y1 - y0) * rng.uniform(0.7, 1.0)
+          r = rng.random()
+          top = rng.uniform(-90, -62) if r < 0.6 else (rng.uniform(-62, -25) if r < 0.9 else rng.uniform(-25, 55))
+          if blocks_landmark(x, y, w, d, top):
+            top = min(top, GROUND * dist / lm_r - 4)
+          if top < GROUND + 6:
+            continue
+          tower(x, y, w, d, top)
+          n_far += 1
+          if top > 10 and rng.random() < 0.7:
+            beacons.box((x - 0.9, y - 0.9, top + 0.6), (x + 0.9, y + 0.9, top + 2.2))
 
   # low street district below the balcony: dense mid-rises, where most of the neon lives
   n_low = 0
@@ -455,37 +495,81 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
       sign_quad((fx, fy, top - rng.uniform(8, 20)), out, hw, hw / 4, rng.choice(rects["h"]))
       n_signs += 1
 
-  # street grid far below (night streets, car lights); tiles every 40 m
-  G = 80.0
-  street.quad([(cx0 - G, cy0 - G, -95.9), (cx0 + G, cy0 - G, -95.9), (cx0 + G, cy0 + G, -95.9), (cx0 - G, cy0 + G, -95.9)],
-              [(0, 0), (2 * G / 40, 0), (2 * G / 40, 2 * G / 40), (0, 2 * G / 40)], (0, 0, 1))
+  # street grid far below (night streets, car lights); one texture tile = 160 m
+  street.quad([(gx0, gy0, GROUND + 0.1), (gx0 + 2 * G, gy0, GROUND + 0.1), (gx0 + 2 * G, gy0 + 2 * G, GROUND + 0.1),
+               (gx0, gy0 + 2 * G, GROUND + 0.1)], [(0, 0), (2 * G / TILE, 0), (2 * G / TILE, 2 * G / TILE), (0, 2 * G / TILE)],
+              (0, 0, 1))
 
-  # landmark: Tokyo-Tower-style lattice (orange), base well below the horizon
+  # Shiba-Park-style green around the tower: dark lawn, tree canopies, path lamps
+  park = Mesh()
+  trees = Mesh()
+  lamps = Mesh()
+  zpark = GROUND + 0.6
+  nseg_p = 32
+  for k in range(nseg_p):
+    t0, t1 = 2 * math.pi * k / nseg_p, 2 * math.pi * (k + 1) / nseg_p
+    park.tri([(park_c[0], park_c[1], zpark), (park_c[0] + PARK_R * math.cos(t0), park_c[1] + PARK_R * math.sin(t0), zpark),
+              (park_c[0] + PARK_R * math.cos(t1), park_c[1] + PARK_R * math.sin(t1), zpark)], (0, 0, 1))
+  n_trees = 0
+  for _ in range(4000):
+    if n_trees >= 420:
+      break
+    rr = PARK_R * math.sqrt(rng.random())
+    tt = rng.uniform(0, 2 * math.pi)
+    x, y = park_c[0] + rr * math.cos(tt), park_c[1] + rr * math.sin(tt)
+    if math.hypot(x - lmx, y - lmy) < 52:  # tower legs + base building
+      continue
+    if abs(rr - PARK_R * 0.55) < 4 or abs((tt * 180 / math.pi) % 90 - 45) < 1.5:  # ring path + radial paths
+      continue
+    rc = rng.uniform(4.0, 7.5)
+    zc = zpark + rng.uniform(4.0, 7.0) + rc
+    for (dx, dy) in ((1, 0), (0, 1), (-1, 0), (0, -1)):  # octahedron canopy
+      for dz in (1, -1):
+        trees.tri([(x + dx * rc, y + dy * rc, zc), (x - dy * rc, y + dx * rc, zc), (x, y, zc + dz * rc * 0.8)],
+                  (dx - dy, dy + dx, dz))
+    n_trees += 1
+  for k in range(48):  # lamps along the ring path and the radial paths
+    tt = 2 * math.pi * k / 48
+    for rr in ((PARK_R * 0.55,) if k % 6 else (PARK_R * 0.25, PARK_R * 0.55, PARK_R * 0.85)):
+      x, y = park_c[0] + rr * math.cos(tt), park_c[1] + rr * math.sin(tt)
+      if math.hypot(x - lmx, y - lmy) < 52:
+        continue
+      lamps.box((x - 0.9, y - 0.9, zpark + 4.0), (x + 0.9, y + 0.9, zpark + 5.2))
+
+  # the tower's base building (lit windows) under the legs
+  bw, bd, bh = 64.0, 48.0, 28.0
+  tower(lmx, lmy, bw, bd, GROUND + bh, bottom=GROUND)
+
+  # landmark: Tokyo-Tower-style lattice (orange with white bands), real proportions:
+  # 333 m to the antenna tip, legs spread ~80 m, main deck at 150 m, top deck at 250 m
   lattice = Mesh()
   white = Mesh()
-  Ht, zb = 21.0, -9.0
-  hw = lambda h: 2.6 * (1 - h / Ht) ** 1.9 + 0.08
-  levels = [0.0, 0.06, 0.13, 0.2, 0.28, 0.36, 0.44, 0.5, 0.58, 0.66, 0.74, 0.8, 0.88]
+  Ht, zb = 300.0, GROUND
+  hw = lambda h: 40.0 * (1 - h / Ht) ** 1.9 + 1.2
+  levels = [0.0, 0.04, 0.09, 0.14, 0.2, 0.26, 0.32, 0.38, 0.44, 0.5, 0.56, 0.62, 0.68, 0.74, 0.8, 0.84, 0.88]
   corners = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
   pt = lambda lv, c: (lmx + c[0] * hw(lv * Ht), lmy + c[1] * hw(lv * Ht), zb + lv * Ht)
   for a, b2 in zip(levels, levels[1:]):
     target = white if 0.44 <= a < 0.5 or 0.74 <= a < 0.8 else lattice
     for i, c in enumerate(corners):
-      target.beam(pt(a, c), pt(b2, c), 0.07)
+      target.beam(pt(a, c), pt(b2, c), 1.6)
       cn = corners[(i + 1) % 4]
-      target.beam(pt(a, c), pt(b2, cn), 0.03)
-      target.beam(pt(a, cn), pt(b2, c), 0.03)
-      target.beam(pt(b2, c), pt(b2, cn), 0.04)
-  for lv, s in ((0.44, 1.15), (0.74, 1.2)):  # main and top observation decks
+      target.beam(pt(a, c), pt(b2, cn), 0.6)
+      target.beam(pt(a, cn), pt(b2, c), 0.6)
+      target.beam(pt(b2, c), pt(b2, cn), 0.8)
+  for lv, sc, hh in ((0.5, 1.25, 9.0), (0.833, 1.4, 6.0)):  # main (150 m) and top (250 m) observation decks
     h = lv * Ht
-    r = hw(h) * s + 0.25
-    white.box((lmx - r, lmy - r, zb + h), (lmx + r, lmy + r, zb + h + 0.7))
-  lattice.beam((lmx, lmy, zb + 0.88 * Ht), (lmx, lmy, zb + Ht + 3.0), 0.09)  # antenna
-  beacons.box((lmx - 0.18, lmy - 0.18, zb + Ht + 3.0), (lmx + 0.18, lmy + 0.18, zb + Ht + 3.4))
+    r = hw(h) * sc + 2.0
+    white.box((lmx - r, lmy - r, zb + h - hh / 2), (lmx + r, lmy + r, zb + h + hh / 2))
+  lattice.beam((lmx, lmy, zb + 0.88 * Ht), (lmx, lmy, zb + 333.0), 1.4)  # antenna
+  beacons.box((lmx - 1.5, lmy - 1.5, zb + 333.0), (lmx + 1.5, lmy + 1.5, zb + 336.0))
+  for c in corners:  # aircraft lights at the top deck corners
+    r = hw(0.833 * Ht) * 1.4 + 2.0
+    beacons.box((lmx + c[0] * r - 1, lmy + c[1] * r - 1, zb + 0.833 * Ht + 3), (lmx + c[0] * r + 1, lmy + c[1] * r + 1, zb + 0.833 * Ht + 5))
 
   # horizon glow ring
   glow = Mesh()
-  R, gz0, gz1 = 60.0, -50.0, 30.0
+  R, gz0, gz1 = 780.0, GROUND, 190.0
   a0, a1, nseg = -0.25 * math.pi, 1.25 * math.pi, 40
   for k in range(nseg):
     t0, t1 = a0 + (a1 - a0) * k / nseg, a0 + (a1 - a0) * (k + 1) / nseg
@@ -512,7 +596,7 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
   roof = {"name": "city_roof", "pbrMetallicRoughness": {"baseColorFactor": [0.09, 0.1, 0.12, 1], "metallicFactor": 0.0,
                                                         "roughnessFactor": 0.9}}
   orange = {"name": "landmark_orange", "pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.03, 0.0, 1], "metallicFactor": 0.0},
-            "emissiveFactor": [1.0, 0.22, 0.015]}
+            "emissiveFactor": [1.0, 0.17, 0.008]}
   strength(orange, 1.5)
   whitem = {"name": "landmark_white", "pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.1, 0.1, 1], "metallicFactor": 0.0},
             "emissiveFactor": [1.0, 0.86, 0.66]}
@@ -523,6 +607,12 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
   neonm = strength({"name": "neon_signs", "doubleSided": False,
                     "pbrMetallicRoughness": {"baseColorFactor": [0.02, 0.02, 0.03, 1], "metallicFactor": 0.0, "roughnessFactor": 0.5},
                     "emissiveTexture": {"index": 2}, "emissiveFactor": [1.0, 1.0, 1.0]}, 2.4)
+  parkm = {"name": "park_lawn", "pbrMetallicRoughness": {"baseColorFactor": [0.03, 0.05, 0.03, 1], "metallicFactor": 0.0, "roughnessFactor": 1.0},
+           "emissiveFactor": [0.006, 0.012, 0.006]}
+  treem = {"name": "park_trees", "pbrMetallicRoughness": {"baseColorFactor": [0.03, 0.07, 0.035, 1], "metallicFactor": 0.0, "roughnessFactor": 1.0},
+           "emissiveFactor": [0.012, 0.03, 0.016]}
+  lampm = strength({"name": "park_lamps", "pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.08, 0.05, 1], "metallicFactor": 0.0},
+                    "emissiveFactor": [1.0, 0.78, 0.45]}, 3.0)
   crownm = strength({"name": "crown_led", "pbrMetallicRoughness": {"baseColorFactor": [0.05, 0.05, 0.06, 1], "metallicFactor": 0.0},
                      "emissiveFactor": [0.75, 0.88, 1.0]}, 1.2)
   streetm = strength({"name": "night_streets", "pbrMetallicRoughness": {"baseColorFactor": [0.02, 0.02, 0.03, 1], "metallicFactor": 0.0,
@@ -534,9 +624,9 @@ def build_skyline(out_dir: Path, seed: int = 11, landmark_dir: float = 1.22) -> 
            "emissiveTexture": {"index": 1}, "emissiveFactor": [1.0, 1.0, 1.0]}
   write_gltf(out_dir / "skyline.gltf",
              [(towers, facade), (roofs, roof), (lattice, orange), (white, whitem), (beacons, red), (glow, glowm),
-              (neon, neonm), (street, streetm), (crowns, crownm)],
+              (neon, neonm), (street, streetm), (crowns, crownm), (park, parkm), (trees, treem), (lamps, lampm)],
              ["textures/city_windows.png", "textures/horizon_glow.png", "textures/neon_atlas.png", "textures/streets.png"])
-  return {"near": n_near, "far": n_far, "low": n_low, "signs": n_signs, "landmark": (round(lmx, 1), round(lmy, 1))}
+  return {"near": n_near, "mid": n_far, "low": n_low, "signs": n_signs, "trees": n_trees, "landmark": (round(lmx, 1), round(lmy, 1))}
 
 
 # ---------------------------------------------------------------------------------------------

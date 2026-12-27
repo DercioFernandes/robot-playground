@@ -109,6 +109,7 @@ Coordinates are MuJoCo world (z up, metres). Implemented in `SceneRenderer.setLi
 - `ambient`: multiplies the hemisphere fill and the environment-map light (default 1; 0.5 for a moodier room, 1.5 for a flat bright store).
 - `fog` (indoor scenes): `{"color": "#16142a", "near": 45, "far": 190}` overrides the default background-coloured 25-90 m fog; `false` turns it off.
 - `skyGradient` (indoor scenes): `[[elevationDeg, "#rrggbb"], ...]` draws a world-locked gradient sky instead of the flat background colour (e.g. the Tokyo night sky over the city glow).
+- `viewDistance`: camera far plane in metres for big city views (default 400; the Tokyo apartment uses 1500 so the real-scale city and tower draw).
 - `sky`: `true` shows the HDRI sky behind the scene even indoors (city view behind the Tokyo apartment's or hotel's windows); `false` forces the dark studio background even if outdoor materials (asphalt, gravel...) are present.
 - `lights`: at most **16** are used (8 on low-quality devices); keep it to **≤ 8** for a fast scene: every light costs shader time on every pixel. Prefer one light per room plus emissive `light_*` panels for the look.
   - `point`: bulb / downlight. `intensity` is in candela (three.js physical units, inverse-square falloff). Rule of thumb at 2.6 m ceiling height with `exposure` 1: **4 to 8** for a room light, 2 to 3 for a lamp.

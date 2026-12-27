@@ -267,9 +267,10 @@
  ],
  "fog": {
   "color": "#16142a",
-  "near": 45,
-  "far": 190
+  "near": 120,
+  "far": 1300
  },
+ "viewDistance": 1500,
  "lights": [
   {
    "type": "point",

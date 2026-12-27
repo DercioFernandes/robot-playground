@@ -988,7 +988,9 @@ def build_tokyo_apartment() -> None:
     "ambient": 0.3,
     "skyGradient": [[90, "#03050c"], [40, "#070b1c"], [14, "#0f1330"], [4, "#1d1a3a"], [0, "#2a1f3a"],
                     [-6, "#2a1a26"], [-90, "#07070b"]],
-    "fog": {"color": "#16142a", "near": 45, "far": 190},
+    "fog": {"color": "#16142a", "near": 120, "far": 1300},
+    # the real-scale city reaches ~780 m (Tokyo Tower at ~380 m in Shiba park, the glow ring at 780 m)
+    "viewDistance": 1500,
     "lights": [
       {"type": "point", "pos": [1.2, 3.6, 2.35], "color": warm, "intensity": 4.5, "distance": 5.5},  # living downlights
       {"type": "spot", "pos": [dx, dy, 1.5], "target": [dx, dy, 0.7], "angle": 55, "penumbra": 0.7, "color": "#ffd29a", "intensity": 16, "distance": 4},
