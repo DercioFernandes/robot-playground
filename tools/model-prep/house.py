@@ -960,6 +960,15 @@ def build_house(kaykit=None, models=None) -> None:
           ((vx_0, YF - TE), (vx_1, YF + TE)), ((vx_1, YF - TE), (XR + TE, YB + TE))]
   for (x0, y0), (x1, y1) in slab:
     b.box_minmax("f2_floor", (x0, y0, zb), (x1, y1, zt), "light_oak_floor")
+  # ground-floor ceiling: downward-facing planes just under the slab. three.js draws planes
+  # single-sided, so they are a solid white ceiling from inside the ground floor (robot eye,
+  # low orbit) and invisible from the cameras above. Not f2_, so the cutaway keeps them.
+  for (x0, y0), (x1, y1) in slab:
+    b._n += 1
+    b.geoms.append(
+      f'    <geom name="ceil1_{b._n}" type="plane" pos="{(x0 + x1) / 2:.3f} {(y0 + y1) / 2:.3f} {zb - 0.003:.3f}" '
+      f'size="{(x1 - x0) / 2:.3f} {(y1 - y0) / 2:.3f} 0.5" euler="{PI:.4f} 0 0" material="paint_white" '
+      f'group="2" contype="0" conaffinity="0"/>')
   # soffit under the slab (white ceiling seen from the stair hall)
   b.box_minmax("f2_soffit", (vx_0, YF + TE, zb - 0.01), (vx_1, STAIR_Y1, zb), "cabinet_white", collide=False)
 
