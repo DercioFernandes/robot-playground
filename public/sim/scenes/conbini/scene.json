@@ -6,95 +6,78 @@
  "spawn": {
   "g1": {
    "pos": [
-    2.9,
-    -3.5,
+    2.7,
+    -0.8,
     0
    ],
    "yaw": 1.5708
   },
   "go2": {
    "pos": [
-    2.9,
-    -3.5,
+    2.7,
+    -0.8,
     0
    ],
    "yaw": 1.5708
   }
  },
  "camera": {
-  "distance": 4.5,
-  "height": 4.2
+  "distance": 3.4,
+  "height": 3.0
+ },
+ "cutaway": {
+  "prefix": "roof_",
+  "floor": "roof",
+  "showAboveZ": 50.0
  },
  "sun": false,
  "sky": true,
- "exposure": 1.05,
- "ambient": 1.0,
+ "exposure": 1.0,
+ "ambient": 1.5,
  "lights": [
   {
    "type": "point",
    "pos": [
-    -3.4,
-    -2.6,
-    2.7
+    -3.0,
+    -2.4,
+    2.3
    ],
    "color": "#f6f9ff",
-   "intensity": 7,
-   "distance": 8
+   "intensity": 9,
+   "distance": 10
   },
   {
    "type": "point",
    "pos": [
-    -3.4,
-    2.0,
-    2.7
+    -3.0,
+    2.4,
+    2.3
    ],
    "color": "#f6f9ff",
-   "intensity": 7,
-   "distance": 8
+   "intensity": 9,
+   "distance": 10
   },
   {
    "type": "point",
    "pos": [
-    -0.2,
-    -2.6,
-    2.7
+    2.4,
+    -2.4,
+    2.3
    ],
    "color": "#f6f9ff",
-   "intensity": 7,
-   "distance": 8
+   "intensity": 9,
+   "distance": 10
   },
   {
    "type": "point",
    "pos": [
-    -0.2,
-    2.0,
-    2.7
+    2.4,
+    2.4,
+    2.3
    ],
    "color": "#f6f9ff",
-   "intensity": 7,
-   "distance": 8
-  },
-  {
-   "type": "point",
-   "pos": [
-    2.9,
-    -2.6,
-    2.7
-   ],
-   "color": "#f6f9ff",
-   "intensity": 7,
-   "distance": 8
-  },
-  {
-   "type": "point",
-   "pos": [
-    2.9,
-    2.0,
-    2.7
-   ],
-   "color": "#f6f9ff",
-   "intensity": 7,
-   "distance": 8
+   "intensity": 9,
+   "distance": 10
   },
   {
    "type": "point",
@@ -120,39 +103,6 @@
   }
  ],
  "props": [
-  {
-   "url": "props/bar_chair_round_01/bar_chair_round_01.gltf",
-   "pos": [
-    -5.1787,
-    -4.1616,
-    -0.0
-   ],
-   "yaw": 1.5708,
-   "scale": 0.906,
-   "floor": "f1"
-  },
-  {
-   "url": "props/bar_chair_round_01/bar_chair_round_01.gltf",
-   "pos": [
-    -5.1787,
-    -3.1616,
-    -0.0
-   ],
-   "yaw": 1.5708,
-   "scale": 0.906,
-   "floor": "f1"
-  },
-  {
-   "url": "props/bar_chair_round_01/bar_chair_round_01.gltf",
-   "pos": [
-    -5.1787,
-    -2.1616,
-    -0.0
-   ],
-   "yaw": 1.5708,
-   "scale": 0.906,
-   "floor": "f1"
-  },
   {
    "url": "props/bananas/bananas.gltf",
    "pos": [
@@ -415,17 +365,6 @@
    ],
    "yaw": -1.5708,
    "scale": 0.6349,
-   "floor": "f1"
-  },
-  {
-   "url": "props/metal_trash_can/metal_trash_can.gltf",
-   "pos": [
-    -0.1217,
-    -5.48,
-    -0.0001
-   ],
-   "yaw": 0.0,
-   "scale": 0.8122,
    "floor": "f1"
   },
   {

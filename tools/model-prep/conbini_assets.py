@@ -395,7 +395,7 @@ TEAL = (18, 112, 110)
 MUSTARD = (240, 178, 42)
 CORAL = (226, 92, 70)
 
-SIGN_W, SIGN_H = 1024, 1024
+SIGN_W, SIGN_H = 1024, 1536
 SIGN_ROWS = {  # name -> (y0, y1) pixel rows in the sign texture
   "fascia": (0, 160),
   "drinks": (160, 224),
@@ -411,6 +411,19 @@ SIGN_ROWS = {  # name -> (y0, y1) pixel rows in the sign texture
   "hours": (800, 864),
   "frozen": (864, 928),
   "magazine": (928, 992),
+}
+# sub-rectangles (x0, y0, x1, y1) in pixels, below the full-width rows
+SIGN_RECTS = {
+  "top_snack": (0, 1024, 256, 1088), "top_noodle": (256, 1024, 512, 1088),
+  "top_daily": (512, 1024, 768, 1088), "top_bread": (768, 1024, 1024, 1088),
+  "rec_can": (0, 1088, 256, 1152), "rec_pet": (256, 1088, 512, 1152),
+  "rec_burn": (512, 1088, 768, 1152), "rec_plastic": (768, 1088, 1024, 1152),
+  "oden_sign": (0, 1152, 256, 1216), "menu_coffee": (256, 1152, 768, 1216), "price_hot": (768, 1152, 1024, 1216),
+  "screen_atm2": (0, 1216, 240, 1376), "screen_coffee": (0, 1376, 240, 1536),
+  "poster_oden": (240, 1216, 460, 1536), "poster_new": (460, 1216, 680, 1536), "poster_karaage": (680, 1216, 900, 1536),
+  "clock": (900, 1216, 1024, 1340), "screen_copier": (900, 1340, 1024, 1420), "temp_display": (900, 1420, 1024, 1478),
+  "notice": (900, 1478, 1024, 1536),
+  "screen_pos2": (0, 992, 48, 1024),
 }
 
 
@@ -462,8 +475,114 @@ def build_signs(path: Path) -> dict[str, tuple[float, float, float, float]]:
   _text(d, (512, y0 + 32), "自動ドア  AUTOMATIC DOOR", 20, (255, 255, 255))
   y0, y1 = band("hours", TEAL)
   _text(d, (512, (y0 + y1) // 2), "OPEN 24 HOURS  年中無休", 34, (255, 255, 255))
+  _draw_sign_rects(d)
   img.save(path, "JPEG", quality=90)
-  return {k: (0.0, v[0] / SIGN_H, 1.0, v[1] / SIGN_H) for k, v in SIGN_ROWS.items()}
+  out = {k: (0.0, v[0] / SIGN_H, 1.0, v[1] / SIGN_H) for k, v in SIGN_ROWS.items()}
+  for k, (x0, y0, x1, y1) in SIGN_RECTS.items():  # 2 px inset against JPEG / mip bleeding
+    out[k] = ((x0 + 2) / SIGN_W, (y0 + 2) / SIGN_H, (x1 - 2) / SIGN_W, (y1 - 2) / SIGN_H)
+  return out
+
+
+def _draw_sign_rects(d: ImageDraw.ImageDraw) -> None:
+  R = SIGN_RECTS
+  WHITE, INK = (255, 255, 255), (40, 40, 44)
+
+  def fill(k, bg):
+    x0, y0, x1, y1 = R[k]
+    d.rectangle((x0, y0, x1 - 1, y1 - 1), fill=bg)
+    return x0, y0, x1, y1
+
+  def mid(k):
+    x0, y0, x1, y1 = R[k]
+    return (x0 + x1) // 2, (y0 + y1) // 2
+
+  # gondola category toppers: white card, coloured top band, JP + EN
+  for k, jp, en, col in (("top_snack", "お菓子", "SNACKS", CORAL), ("top_noodle", "カップ麺", "NOODLES", MUSTARD),
+                         ("top_daily", "日用品", "DAILY GOODS", (60, 120, 180)), ("top_bread", "パン", "BREAD", (190, 120, 50))):
+    x0, y0, x1, y1 = fill(k, (250, 250, 246))
+    d.rectangle((x0, y0, x1 - 1, y0 + 10), fill=col)
+    d.rectangle((x0, y1 - 8, x1 - 1, y1 - 1), fill=TEAL)
+    _text(d, (x0 + 78, y0 + 36), jp, 26, INK)
+    _text(d, (x0 + 186, y0 + 36), en, 17, col)
+  # recycling labels
+  for k, jp, en, col in (("rec_can", "びん・かん", "CANS", (40, 110, 180)), ("rec_pet", "ペットボトル", "PET", (40, 150, 80)),
+                         ("rec_burn", "もえるゴミ", "BURNABLE", CORAL), ("rec_plastic", "プラスチック", "PLASTIC", MUSTARD)):
+    x0, y0, x1, y1 = fill(k, col)
+    _text(d, (x0 + 128, y0 + 22), jp, 22, WHITE)
+    _text(d, (x0 + 128, y0 + 48), en, 16, WHITE)
+  # oden sign, coffee menu strip, hot-snack price card
+  x0, y0, x1, y1 = fill("oden_sign", (250, 246, 236))
+  d.rectangle((x0, y0, x0 + 14, y1 - 1), fill=CORAL)
+  _text(d, (x0 + 100, y0 + 32), "おでん", 34, (150, 40, 30))
+  _text(d, (x0 + 205, y0 + 32), "¥90~", 20, INK)
+  x0, y0, x1, y1 = fill("menu_coffee", (60, 36, 22))
+  _text(d, (x0 + 120, y0 + 32), "HIKARI CAFE", 26, (250, 236, 210))
+  _text(d, (x0 + 300, y0 + 32), "R ¥120", 24, WHITE)
+  _text(d, (x0 + 420, y0 + 32), "L ¥180", 24, WHITE)
+  x0, y0, x1, y1 = fill("price_hot", MUSTARD)
+  _text(d, (x0 + 128, y0 + 32), "からあげ ¥220", 26, INK)
+  # ATM screen (3:2): header, two columns of buttons
+  x0, y0, x1, y1 = fill("screen_atm2", (24, 92, 160))
+  d.rectangle((x0, y0, x1 - 1, y0 + 26), fill=(14, 60, 110))
+  _text(d, (x0 + 120, y0 + 13), "お取引を選択してください", 15, WHITE)
+  for i, lab in enumerate(("お引出し", "お預入れ", "残高照会", "お振込み")):
+    cx = x0 + (64 if i % 2 == 0 else 176)
+    cy = y0 + 62 + (i // 2) * 52
+    d.rounded_rectangle((cx - 50, cy - 18, cx + 50, cy + 18), 6, fill=(250, 250, 246))
+    _text(d, (cx, cy), lab, 16, (14, 60, 110))
+  # coffee machine screen: cup icons + sizes
+  x0, y0, x1, y1 = fill("screen_coffee", (20, 20, 24))
+  _text(d, (x0 + 120, y0 + 20), "HOT  /  ICED", 18, (240, 200, 140))
+  for i, (lab, col) in enumerate((("R", (200, 130, 70)), ("L", (200, 130, 70)), ("ICE", (90, 170, 230)))):
+    cx = x0 + 44 + i * 76
+    d.rounded_rectangle((cx - 30, y0 + 46, cx + 30, y0 + 134), 8, fill=col)
+    _text(d, (cx, y0 + 90), lab, 22, WHITE)
+  # posters (portrait, ~0.69 aspect)
+  x0, y0, x1, y1 = fill("poster_oden", (255, 244, 226))
+  d.rectangle((x0, y0, x1 - 1, y0 + 70), fill=(170, 40, 30))
+  _text(d, (x0 + 110, y0 + 36), "おでん", 46, WHITE)
+  d.ellipse((x0 + 30, y0 + 96, x0 + 190, y0 + 236), fill=(150, 100, 50))
+  for cx, cy, r, col in ((x0 + 80, y0 + 150, 26, (245, 240, 220)), (x0 + 135, y0 + 140, 22, (250, 220, 120)),
+                         (x0 + 110, y0 + 195, 24, (110, 100, 95)), (x0 + 150, y0 + 190, 18, (200, 150, 90))):
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col)
+  _text(d, (x0 + 110, y0 + 270), "全品 ¥70", 40, (170, 40, 30))
+  _text(d, (x0 + 110, y0 + 305), "OK 10/1 - 10/31", 16, INK)
+  x0, y0, x1, y1 = fill("poster_new", TEAL)
+  d.rectangle((x0 + 14, y0 + 14, x1 - 15, y1 - 15), outline=MUSTARD, width=6)
+  _text(d, (x0 + 110, y0 + 70), "新発売", 48, MUSTARD)
+  _text(d, (x0 + 110, y0 + 120), "NEW", 34, WHITE)
+  d.rounded_rectangle((x0 + 55, y0 + 150, x0 + 165, y0 + 250), 14, fill=(250, 250, 246))
+  _text(d, (x0 + 110, y0 + 200), "抹茶", 34, (60, 120, 60))
+  _text(d, (x0 + 110, y0 + 285), "プリン ¥198", 26, WHITE)
+  x0, y0, x1, y1 = fill("poster_karaage", MUSTARD)
+  _text(d, (x0 + 110, y0 + 50), "からあげ", 42, (150, 40, 30))
+  for i in range(5):
+    cx, cy = x0 + 60 + (i % 3) * 50, y0 + 130 + (i // 3) * 50
+    d.ellipse((cx - 30, cy - 26, cx + 30, cy + 26), fill=(190, 110, 40))
+  _text(d, (x0 + 110, y0 + 250), "揚げたて!", 34, INK)
+  _text(d, (x0 + 110, y0 + 292), "5個 ¥220", 28, (150, 40, 30))
+  # wall clock face
+  x0, y0, x1, y1 = fill("clock", (230, 230, 230))
+  cx, cy = mid("clock")
+  d.ellipse((x0 + 2, y0 + 2, x1 - 3, y1 - 3), fill=(250, 250, 250), outline=(40, 40, 40), width=5)
+  for k in range(12):
+    a = k * math.pi / 6
+    d.line((cx + 48 * math.sin(a), cy - 48 * math.cos(a), cx + 56 * math.sin(a), cy - 56 * math.cos(a)), fill=INK, width=3)
+  d.line((cx, cy, cx + 26, cy - 22), fill=INK, width=5)
+  d.line((cx, cy, cx - 6, cy - 46), fill=INK, width=3)
+  # copier touch panel, walk-in temperature display, notice sheet
+  x0, y0, x1, y1 = fill("screen_copier", (230, 240, 248))
+  for i in range(3):
+    d.rounded_rectangle((x0 + 6 + i * 39, y0 + 30, x0 + 40 + i * 39, y0 + 70), 4, fill=(40, 110, 180))
+  _text(d, (x0 + 62, y0 + 14), "COPY / PRINT", 12, INK)
+  x0, y0, x1, y1 = fill("temp_display", (10, 10, 12))
+  _text(d, (x0 + 62, y0 + 29), "3.5°C", 30, (255, 70, 50))
+  x0, y0, x1, y1 = fill("screen_pos2", (20, 60, 110))  # POS customer display (3:2, tiny)
+  d.rectangle((x0, y0, x1 - 1, y0 + 7), fill=TEAL)
+  _text(d, (x0 + 24, y0 + 20), "¥ 0", 13, (120, 255, 160))
+  x0, y0, x1, y1 = fill("notice", (250, 250, 246))
+  for i in range(5):
+    d.line((x0 + 10, y0 + 10 + i * 10, x1 - 12 - (i % 2) * 30, y0 + 10 + i * 10), fill=(120, 120, 130), width=3)
 
 
 # =============================================================================================
