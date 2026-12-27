@@ -362,3 +362,6 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 - Optional low CC0 BGM per scene (Tokyo: lo-fi / city-pop style).
 - Robot footsteps per floor material + motor whine, synthesized with Web Audio (no assets).
 - Muted by default; speaker toggle + volume slider. Log every source + license in attribution.
+
+## Known issue: Vite dev server memory leak (2026-12-27)
+The long-running `vite` dev server on 5180 grew to 37 GB private memory over a ~7 h session with many scene rebuilds (multi-MB public/ assets rewritten repeatedly) and hundreds of Playwright page loads. It drove Windows' pagefile to 44 GB and starved other processes. Cause not isolated (suspects: watcher/HMR churn on large public/ rewrites; module cache across reloads). Workaround: restart the dev server after big regeneration runs; don't leave it up for hours.
