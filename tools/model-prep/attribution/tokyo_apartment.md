@@ -24,19 +24,27 @@ Changes made for the robots: the genkan step (agarikamachi) is flush, with only 
 
 | Model | Use | Source |
 |---|---|---|
-| `modern_arm_chair_01` | reading chair | https://polyhaven.com/a/modern_arm_chair_01 |
+| `modern_arm_chair_01` | reading chair (seat retinted to oatmeal fabric by the builder) | https://polyhaven.com/a/modern_arm_chair_01 |
 | `modern_ceiling_lamp_01` | dining pendant | https://polyhaven.com/a/modern_ceiling_lamp_01 |
 | `modern_wooden_cabinet` | TV board | https://polyhaven.com/a/modern_wooden_cabinet |
-| `side_table_01` | nightstands | https://polyhaven.com/a/side_table_01 |
-| `potted_plant_02` | living and balcony plants | https://polyhaven.com/a/potted_plant_02 |
+| `potted_plant_02` | living-room plant (pot retinted matte white by the builder) | https://polyhaven.com/a/potted_plant_02 |
 | `potted_plant_04` | succulents (genkan, counter) | https://polyhaven.com/a/potted_plant_04 |
-| `ceramic_vase_01` | tokonoma vase | https://polyhaven.com/a/ceramic_vase_01 |
+| `ceramic_vase_01` | tokonoma and sideboard vases | https://polyhaven.com/a/ceramic_vase_01 |
 | `wall_clock` | LD clock | https://polyhaven.com/a/wall_clock |
 | `standing_picture_frame_01` | photo frames | https://polyhaven.com/a/standing_picture_frame_01 |
-| `hanging_picture_frame_01` | wall art | https://polyhaven.com/a/hanging_picture_frame_01 |
 | `exterior_aircon_unit` | AC outdoor units on the balcony | https://polyhaven.com/a/exterior_aircon_unit |
-| `desk_lamp_arm_01` | desk lamp | https://polyhaven.com/a/desk_lamp_arm_01 |
 
 Licence: CC0 1.0 (https://polyhaven.com/license). Authors are listed on each asset page.
 
-These are built from MJCF primitives with the shared texture sets (`tools/model-prep/attribution/textures.md`), all original work: the kitchen, beds, sofa, dining table and chairs, the low table and zabuton, tokonoma, oshiire, fusuma, shoji, the andon lamp, the unit bath, toilet, vanity, washer, walk-in closet, glazing, railing, the city skyline and our tower's lower floors.
+These are built from MJCF primitives with the shared texture sets (`tools/model-prep/attribution/textures.md`), all original work: the kitchen, beds, sofa, dining table and chairs, the low table and zabuton, tokonoma, oshiire, fusuma, shoji, the andon lamp, the unit bath, toilet, vanity, washer, walk-in closet, interior door leaves, ceilings (lowered over the wet core and hallway) with downlights, the washitsu ceiling light, the desk lamp, glazing, railing, the city skyline and our tower's lower floors.
+
+Note: the builder strips `KHR_materials_transmission` from the wall clock's glass (plain alpha glass instead), because the transmission pass re-renders the whole scene every frame and stalled software rendering.
+
+## Generated assets (original work for this project, CC0)
+
+Built by `tools/model-prep/tokyo_assets.py`:
+- `props/city/skyline.gltf`: the dusk skyline as one glTF. Near towers and a scaled-down far silhouette band share one procedural window-grid emissive texture (`city_windows.png`: 1.5 m bays, 3.1 m storeys, four facade styles, about a third of the windows lit). It also has a Tokyo-Tower-style lattice landmark (generic, not a model of the real tower), red aircraft beacons and a horizon-glow ring (`horizon_glow.png`, alpha gradient). It replaces about 600 MJCF boxes and draws in 6 calls.
+- `props/art/*.gltf`: framed prints with procedural textures (ink-wash mountains, enso, colour fields, bamboo).
+- Primitive furniture added in this pass: low sofa with separate cushions, oak nightstands with washi lamps, sideboard, sheer curtains, white-lacquer closet fronts, washer with round door, front-door hardware, shoes, slippers and umbrella stand, fusuma frames and hikite, zabuton, ikebana.
+
+Dusk lighting reference: interior lamps 2700-3000 K, no sun (sun below the horizon), low cool ambient light.
