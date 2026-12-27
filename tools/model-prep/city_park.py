@@ -19,13 +19,14 @@ PLAN (MuJoCo world: +x east, +y north, z up, metres). References: see attributio
   * Cafe kiosk (6 x 3.2 m) on the north axis with a paved terrace and 4 table sets + parasols.
   * Pond NW: raised formal pond (ellipse 13.2 x 7.2 m) with a 0.3 m granite coping and a 1.05 m
     railing all round; a paved lookout bay on the south shore reached by a spur path.
-  * Dog area NE (12 x 9 m, decomposed granite, 1.2 m fence, gate on the south side).
+  * Dog area NE (12 x 9 m: gravel, bark zone with a tree-surround bench, lawn corner; 1.2 m bar fence, double-gate
+    airlock on the south side; jumps, tunnel, A-frame, weave poles, tyre).
   * Playground SE (12 x 8.5 m, rubber surfacing, 1.0 m picket fence, gate on the north side):
     swings, sandpit, tower + slide, spring riders.
-  * Grass mound SW: r 6.6 m, 0.45 m high (max slope 6 deg), a ring path (r 7.7, 2.2 m) around it.
+  * Grass mound SW: r 6.6 m, 0.29 m high (max slope 4 deg), a ring path (r 7.7, 2.2 m) around it.
   * Picnic lawn between the mound and the south promenade (2 picnic tables).
 
-Walkability: every path >= 2.0 m wide, gates 4.5 m, flat; the only slope is the mound (6 deg, off
+Walkability: every path >= 2.0 m wide, gates 4.5 m, flat; the only slope is the mound (4 deg, off
 path). Everything solid has a box collider (trees: cylinder trunks, per the scene contract).
 """
 
@@ -53,7 +54,7 @@ FOUNTAIN_R = 2.6
 POND = (-19.5, 17.0, 6.6, 3.6, 0.1)  # cx, cy, a, b, rot (coping centreline)
 DOG = (15.5, 14.0, 27.5, 23.0)
 PLAY = (10.5, -22.0, 22.5, -13.5)
-MOUND = (-18.0, -14.0, 6.6, 0.45)  # centre on a 2 m grid: the grass texture tile, so the mound mesh UVs line up  # cx, cy, radius, height
+MOUND = (-18.0, -14.0, 6.6, 0.29)  # centre on a 2 m grid: the grass texture tile, so the mound mesh UVs line up  # cx, cy, radius, height
 RING_R = 7.7
 KIOSK = (-3.0, 20.4, 3.0, 23.6)
 TERRACE = (-8.0, 17.0, 8.0, 20.4)
@@ -68,7 +69,7 @@ ST_E = (34.6, 42.6)
 FAR_E = (42.6, 46.0)
 
 MATS = {
-  "grass_ground": "0.36 0.5 0.26 1",
+  "grass_ground": "0.56 0.68 0.36 1",
   "gravel_path": "0.84 0.78 0.68 1",
   "gravel_dog": "0.74 0.68 0.58 1",
   "stone_paving_plaza": "0.93 0.92 0.9 1",
@@ -94,13 +95,13 @@ MATS = {
   "painted_metal_play_blue": "0.25 0.42 0.65 1",
   "painted_metal_cream": "0.9 0.86 0.76 1",
   "brushed_metal_counter": "0.9 0.9 0.9 1",
-  "water_pond": "0.22 0.34 0.36 0.85",
+  "water_pond": "0.14 0.3 0.3 0.9",
   "water_fountain": "0.45 0.6 0.66 0.7",
   "water_jet": "0.85 0.92 0.95 0.45",
-  "dirt_bed": "0.34 0.26 0.19 1",
+  "dirt_bed": "0.4 0.3 0.22 1",
   "dirt_pond": "0.12 0.13 0.1 1",
-  "play_rubber_green": "0.36 0.52 0.4 1",
-  "play_rubber_terracotta": "0.68 0.36 0.28 1",
+  "play_rubber_green": "0.3 0.42 0.34 1",
+  "play_rubber_terracotta": "0.55 0.32 0.26 1",
   "gravel_sand": "0.95 0.88 0.72 1",
   "deck_wood_kiosk": "0.72 0.56 0.4 1",
   "deck_wood_play": "0.72 0.56 0.4 1",
@@ -120,9 +121,38 @@ MATS = {
   "facade_terracotta": "0.8 0.55 0.45 1",
   "wall_brick_bldg": "0.75 0.55 0.48 1",
   "concrete_parapet": "0.75 0.74 0.72 1",
-  "painted_metal_awning_red": "0.62 0.2 0.18 1",
-  "painted_metal_awning_navy": "0.2 0.25 0.38 1",
-  "painted_metal_awning_olive": "0.42 0.45 0.28 1",
+  "wall_brick_bldg_red": "0.74 0.46 0.38 1",
+  "wall_brick_bldg_buff": "0.92 0.8 0.64 1",
+  "wall_brick_bldg_brown": "0.58 0.42 0.34 1",
+  "concrete_trim": "0.9 0.88 0.83 1",
+  "concrete_trim_dark": "0.55 0.55 0.54 1",
+  "concrete_roof": "0.6 0.6 0.6 1",
+  "stone_bldg_base": "0.72 0.7 0.66 1",
+  "painted_metal_frame_white": "0.92 0.92 0.9 1",
+  "painted_metal_frame_dark": "0.17 0.18 0.19 1",
+  "painted_metal_shop_green": "0.13 0.27 0.21 1",
+  "painted_metal_shop_black": "0.09 0.09 0.1 1",
+  "painted_metal_shop_navy": "0.13 0.18 0.3 1",
+  "painted_metal_shop_oxblood": "0.38 0.12 0.11 1",
+  "painted_metal_shop_cream": "0.88 0.84 0.74 1",
+  "painted_metal_sign": "0.93 0.9 0.82 1",
+  "fabric_awning_bldg_red": "0.6 0.18 0.16 1",
+  "fabric_awning_bldg_navy": "0.18 0.22 0.36 1",
+  "fabric_awning_bldg_olive": "0.4 0.43 0.26 1",
+  "window_reveal": "0.1 0.11 0.12 1",
+  "glass_bldg_warm": "0.42 0.44 0.44 0.88",
+  "shop_interior": "0.14 0.13 0.12 1",
+  "light_shop_interior": "0.3 0.25 0.19 1",
+  "fabric_parasol_green": "0.24 0.42 0.33 1",
+  "gravel_bark": "0.5 0.36 0.26 1",
+  "stone_paving_edge": "0.62 0.61 0.59 1",
+  "painted_metal_agility_red": "0.78 0.22 0.16 1",
+  "painted_metal_agility_blue": "0.2 0.38 0.65 1",
+  "painted_metal_agility_yellow": "0.95 0.78 0.18 1",
+  "play_rubber_seat": "0.12 0.12 0.13 1",
+  "leaves_lily": "0.3 0.45 0.2 1",
+  "leaves_reed": "0.42 0.52 0.26 1",
+  "lily_flower": "0.97 0.95 0.92 1",
   # alpha must be > 0: MuJoCo ray casts (LiDAR, depth) skip alpha-0 geoms; the renderer skips this name
   "collider": "0.5 0.5 0.5 0.002",
 }
@@ -211,6 +241,9 @@ class CP:
     # MuJoCo rejects meshes whose shell volume/area is degenerate only for inertia; shell is fine.
     self.mesh("path", verts, faces, mat)
 
+  def batch(self) -> "Batch":
+    return Batch(self)
+
   def fan(self, prefix, poly, mat, z, center=None):
     """Star-shaped polygon (circle, ellipse) as a flat fan mesh."""
     cx = center[0] if center else sum(p[0] for p in poly) / len(poly)
@@ -223,6 +256,59 @@ class CP:
       j = (i + 1) % m
       faces.append((0, 1 + i, 1 + j) if area > 0 else (0, 1 + j, 1 + i))
     self.mesh(prefix, verts, faces, mat)
+
+
+_BOX_FACES = [(0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5), (0, 1, 5), (0, 5, 4), (2, 6, 7), (2, 7, 3), (0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6)]
+
+
+class Batch:
+  """Visual-only boxes merged into one mesh geom per material (one draw call instead of hundreds).
+
+  Mesh UVs are box-projected in the mesh's local frame, which is the world frame here, so textures
+  still tile at real-world scale."""
+
+  def __init__(self, p: "CP"):
+    self.p = p
+    self.parts: dict[str, tuple[list, list]] = {}
+
+  def obb(self, c, half, mat, ax=(1, 0, 0), ay=(0, 1, 0), az=(0, 0, 1)):
+    if min(half) <= 0:
+      return
+    v, f = self.parts.setdefault(mat, ([], []))
+    base = len(v)
+    for k in range(8):
+      sx, sy, sz = (1 if k & 1 else -1), (1 if k & 2 else -1), (1 if k & 4 else -1)
+      v.append(tuple(c[i] + sx * half[0] * ax[i] + sy * half[1] * ay[i] + sz * half[2] * az[i] for i in range(3)))
+    f.extend((base + a, base + b_, base + c_) for a, b_, c_ in _BOX_FACES)
+
+  def box(self, lo, hi, mat):
+    self.obb([(a + b_) / 2 for a, b_ in zip(lo, hi)], [(b_ - a) / 2 for a, b_ in zip(lo, hi)], mat)
+
+  def yawbox(self, c, half, yaw, mat):
+    co, si = math.cos(yaw), math.sin(yaw)
+    self.obb(c, half, mat, (co, si, 0), (-si, co, 0))
+
+  def seg(self, p0, p1, half_w, z0, z1, mat, ext=0.0):
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    L = math.hypot(dx, dy)
+    self.yawbox(((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (z0 + z1) / 2), (L / 2 + ext, half_w, (z1 - z0) / 2), math.atan2(dy, dx), mat)
+
+  def rod(self, p0, p1, half_w, mat):
+    """Square-section bar from p0 to p1 (3D)."""
+    d = np.subtract(p1, p0)
+    L = float(np.linalg.norm(d))
+    az = d / L
+    ref = np.array([0, 0, 1.0]) if abs(az[2]) < 0.9 else np.array([1.0, 0, 0])
+    ax = np.cross(ref, az)
+    ax /= np.linalg.norm(ax)
+    ay = np.cross(az, ax)
+    self.obb(tuple((np.add(p0, p1) / 2).tolist()), (half_w, half_w, L / 2), mat, tuple(ax), tuple(ay), tuple(az))
+
+  def flush(self, prefix):
+    for mat, (v, f) in self.parts.items():
+      if f:
+        self.p.mesh(prefix, v, f, mat)
+    self.parts = {}
 
 
 def circle(cx, cy, r, k=48):
@@ -303,7 +389,7 @@ def parasol(p: CP, x, y, z_top=2.35, half=1.1):
 
 
 
-def picket_fence(p: CP, pts, h, mat, post_step=2.0, picket=0.0, gates=(), name="fence", rails=(0.12, None)):
+def picket_fence(p: CP, pts, h, mat, post_step=2.0, picket=0.0, gates=(), name="fence", rails=(0.12, None), bt=None, post_w=0.03):
   """Steel fence along a polyline. gates: list of (segment index, t0, t1) openings (fractions)."""
   for si, (a, b_) in enumerate(zip(pts, pts[1:])):
     L = math.dist(a, b_)
@@ -330,16 +416,16 @@ def picket_fence(p: CP, pts, h, mat, post_step=2.0, picket=0.0, gates=(), name="
       for i in range(n + 1):
         t = s0 + (s1 - s0) * i / n
         x, y = a[0] + ux * t, a[1] + uy * t
-        p.box(f"{name}_post", (x, y, h / 2), (0.03, 0.03, h / 2), mat)
+        bt.box((x - post_w, y - post_w, 0.0), (x + post_w, y + post_w, h), mat)
       top = h - 0.04
       for zr in (rails[0], top) if rails[1] is None else rails[1]:
-        p.seg_box(f"{name}_rail", q0, q1, 0.015, zr - 0.02, zr + 0.02, mat)
+        bt.seg(q0, q1, 0.015, zr - 0.02, zr + 0.02, mat)
       if picket:
         m = int((s1 - s0) / picket)
         for i in range(1, m):
           t = s0 + (s1 - s0) * i / m
           x, y = a[0] + ux * t, a[1] + uy * t
-          p.box(f"{name}_picket", (x, y, (rails[0] + top) / 2), (0.009, 0.009, (top - rails[0]) / 2), mat, yaw=math.atan2(uy, ux))
+          bt.yawbox((x, y, (rails[0] + top) / 2), (0.011, 0.011, (top - rails[0]) / 2), math.atan2(uy, ux), mat)
       # collider for the whole span
       p.seg_box(f"{name}_col", q0, q1, 0.08, 0.0, h, "collider", collide=True, lint=True)
 
@@ -411,6 +497,7 @@ def build_city_park() -> None:
     ((x1 + T, y1 + T / 2), (x0 - T, y1 + T / 2)),
     ((x0 - T / 2, y1 + T), (x0 - T / 2, y0 - T)),
   ]
+  pb = p.batch()
   for a, b_ in runs:
     horiz = abs(a[1] - b_[1]) < 1e-6
     lo = (min(a[0], b_[0]) - (0 if horiz else T / 2), min(a[1], b_[1]) - (T / 2 if horiz else 0), 0.0)
@@ -423,16 +510,18 @@ def build_city_park() -> None:
     for i in range(n + 1):
       t = i / n
       x, y = a[0] + (b_[0] - a[0]) * t, a[1] + (b_[1] - a[1]) * t
-      p.box("rail_post", (x, y, (WH + RAIL_H) / 2 + 0.035), (0.03, 0.03, (RAIL_H - WH) / 2), "metal_iron")
-      p.box("rail_finial", (x, y, RAIL_H + 0.06), (0.035, 0.035, 0.035), "metal_iron", yaw=math.pi / 4)
+      pb.box((x - 0.03, y - 0.03, WH + 0.07), (x + 0.03, y + 0.03, RAIL_H + 0.035), "metal_iron")
+      pb.yawbox((x, y, RAIL_H + 0.06), (0.035, 0.035, 0.035), math.pi / 4, "metal_iron")
     for zr in (WH + 0.14, RAIL_H - 0.12, RAIL_H - 0.02):
-      p.seg_box("rail", a, b_, 0.012, zr - 0.015, zr + 0.015, "metal_iron")
+      pb.seg(a, b_, 0.012, zr - 0.015, zr + 0.015, "metal_iron")
     # vertical bars, every 0.5 m (reads as railing from the follow cam, still modest in count)
-    m = int(L / 0.5)
+    m = int(L / 0.2)
     for i in range(1, m):
       t = i / m
       x, y = a[0] + (b_[0] - a[0]) * t, a[1] + (b_[1] - a[1]) * t
-      p.box("rail_bar", (x, y, (WH + 0.07 + RAIL_H - 0.02) / 2), (0.009, 0.009, (RAIL_H - 0.02 - WH - 0.07) / 2), "metal_iron")
+      pb.box((x - 0.01, y - 0.01, WH + 0.07), (x + 0.01, y + 0.01, RAIL_H - 0.02), "metal_iron")
+      if i % 2 == 0:  # spear tips on alternate bars
+        pb.yawbox((x, y, RAIL_H + 0.02), (0.018, 0.018, 0.018), math.pi / 4, "metal_iron")
   # gate piers (brick + stone cap + lantern top) and open gate leaves folded back against the wall
   piers = [(GATE_S[0] - 0.35, y0 - T / 2), (GATE_S[1] + 0.35, y0 - T / 2), (x1 + T / 2, GATE_E[0] - 0.35), (x1 + T / 2, GATE_E[1] + 0.35)]
   for (px_, py_) in piers:
@@ -449,14 +538,15 @@ def build_city_park() -> None:
       hy_ = gy + sgn * -0.08
       a, b_ = (x1 - 0.05, hy_), (x1 - 1.95, hy_)
     for zr in (0.15, 1.05, 1.75):
-      p.seg_box("gate", a, b_, 0.015, zr - 0.025, zr + 0.025, "metal_iron")
+      pb.seg(a, b_, 0.015, zr - 0.025, zr + 0.025, "metal_iron")
     L = math.dist(a, b_)
     for i in range(0, 13):
       t = i / 12
       x, y = a[0] + (b_[0] - a[0]) * t, a[1] + (b_[1] - a[1]) * t
-      p.box("gate_bar", (x, y, 0.95), (0.01, 0.01, 0.8 + (0.08 if i % 2 == 0 else 0.0)), "metal_iron")
+      pb.box((x - 0.01, y - 0.01, 0.15), (x + 0.01, y + 0.01, 1.75 + (0.16 if i % 2 == 0 else 0.0)), "metal_iron")
     p.seg_box("gate_col", a, b_, 0.06, 0.0, 1.8, "collider", collide=True)
 
+  pb.flush("perim_iron")
   # inner hedge belt (decor + colliders), 0.8 m inside the wall, open at the gates
   HC, HW, HH = 0.8, 0.8, 1.3
   hx0, hx1, hy0, hy1 = x0 + HC, x1 - HC, y0 + HC, y1 - HC
@@ -526,51 +616,189 @@ def build_city_park() -> None:
   p.bmm("road_line", (emid, 4.6, 0.008), (ST_E[1] - 0.4, 5.0, 0.014), "road_paint")
 
   rng = np.random.default_rng(42)
-  facades = ["facade_cream", "facade_grey", "facade_sand", "facade_white", "facade_terracotta", "wall_brick_bldg"]
-  awnings = ["painted_metal_awning_red", "painted_metal_awning_navy", "painted_metal_awning_olive"]
+  # one consistent street architecture: 4-9 storey mixed-use blocks, brick or render, with stone
+  # trim, framed sash windows, cornices and traditional timber/steel shopfronts on the ground floor
+  STYLES = [
+    dict(body="wall_brick_bldg_red", frame="painted_metal_frame_white", trim="concrete_trim", lintel=True),
+    dict(body="wall_brick_bldg_buff", frame="painted_metal_frame_dark", trim="concrete_trim", lintel=True),
+    dict(body="wall_brick_bldg_brown", frame="painted_metal_frame_white", trim="concrete_trim", lintel=True),
+    dict(body="facade_cream", frame="painted_metal_frame_dark", trim="concrete_trim", lintel=False),
+    dict(body="facade_white", frame="painted_metal_frame_dark", trim="concrete_trim_dark", lintel=False),
+    dict(body="facade_sand", frame="painted_metal_frame_white", trim="concrete_trim", lintel=False),
+    dict(body="facade_grey", frame="painted_metal_frame_white", trim="concrete_trim", lintel=False),
+    dict(body="facade_terracotta", frame="painted_metal_frame_white", trim="concrete_trim", lintel=False),
+  ]
+  SHOP = ["painted_metal_shop_green", "painted_metal_shop_black", "painted_metal_shop_navy", "painted_metal_shop_oxblood",
+          "painted_metal_shop_cream"]
+  awnings = ["fabric_awning_bldg_red", "fabric_awning_bldg_navy", "fabric_awning_bldg_olive", "fabric_awning_green"]
+  last_style = [-1]
 
-  def building(bx0, by0, bx1, by1, h, front, collide=True):
-    """Box building with window bands on the `front` face ('n','s','e','w') and a shop front."""
-    mat = facades[int(rng.integers(len(facades)))]
-    p.bmm("bldg", (bx0, by0, 0.0), (bx1, by1, h), mat, collide=collide)
-    p.bmm("bldg_parapet", (bx0 - 0.05, by0 - 0.05, h), (bx1 + 0.05, by1 + 0.05, h + 0.25), "concrete_parapet")
-    floors = int((h - 3.6) // 3.0)
+  def building(bx0, by0, bx1, by1, h, front, collide=True, fb=None):
+    """Mixed-use block. Body box (collider) + facade detail on the `front` face in batch `fb`."""
+    k = int(rng.integers(len(STYLES)))
+    if k == last_style[0]:
+      k = (k + 1) % len(STYLES)
+    last_style[0] = k
+    st = STYLES[k]
+    setback = h >= 21.0 and rng.uniform() < 0.55
+    hm = h - 3.0 if setback else h
+    p.bmm("bldg", (bx0, by0, 0.0), (bx1, by1, hm), st["body"], collide=collide)
     W = (bx1 - bx0) if front in "ns" else (by1 - by0)
-    o = 0.05
-    def face_box(name, u0, u1, z0, z1, mat_, d=o):
+
+    def F(u0, u1, z0, z1, d0, d1, mat_):
+      """Box on the front face: u along the facade, d outward from the facade plane."""
+      if u1 <= u0 or z1 <= z0 or d1 <= d0:
+        return
       if front == "n":
-        p.bmm(name, (bx0 + u0, by1 - 0.01, z0), (bx0 + u1, by1 + d, z1), mat_)
+        fb.box((bx0 + u0, by1 + d0, z0), (bx0 + u1, by1 + d1, z1), mat_)
       elif front == "s":
-        p.bmm(name, (bx0 + u0, by0 - d, z0), (bx0 + u1, by0 + 0.01, z1), mat_)
+        fb.box((bx0 + u0, by0 - d1, z0), (bx0 + u1, by0 - d0, z1), mat_)
       elif front == "e":
-        p.bmm(name, (bx1 - 0.01, by0 + u0, z0), (bx1 + d, by0 + u1, z1), mat_)
+        fb.box((bx1 + d0, by0 + u0, z0), (bx1 + d1, by0 + u1, z1), mat_)
       else:
-        p.bmm(name, (bx0 - d, by0 + u0, z0), (bx0 + 0.01, by0 + u1, z1), mat_)
-    # window grid: per floor, windows 1.4 m wide on a 2.6 m rhythm
-    nwin = max(1, int((W - 1.2) // 2.6))
-    pad = (W - nwin * 2.6) / 2
+        fb.box((bx0 - d1, by0 + u0, z0), (bx0 - d0, by0 + u1, z1), mat_)
+
+    def roof_box(lo, hi, mat_):
+      fb.box(lo, hi, mat_)
+
+    # roof: parapet coping ring + plant room / tank (reads from the top-down view)
+    for (lo, hi) in (((bx0 - 0.06, by0 - 0.06), (bx1 + 0.06, by0 + 0.3)), ((bx0 - 0.06, by1 - 0.3), (bx1 + 0.06, by1 + 0.06)),
+                     ((bx0 - 0.06, by0), (bx0 + 0.3, by1)), ((bx1 - 0.3, by0), (bx1 + 0.06, by1))):
+      roof_box((lo[0], lo[1], hm), (hi[0], hi[1], hm + 0.9), "concrete_parapet")
+    roof_box((bx0 + 0.3, by0 + 0.3, hm), (bx1 - 0.3, by1 - 0.3, hm + 0.04), "concrete_roof")
+    rx, ry = bx0 + (bx1 - bx0) * float(rng.uniform(0.3, 0.6)), by0 + (by1 - by0) * float(rng.uniform(0.3, 0.6))
+    roof_box((rx - 1.4, ry - 1.1, hm), (rx + 1.4, ry + 1.1, hm + 2.2), "concrete_parapet")
+    roof_box((rx + 1.8, ry - 0.6, hm), (rx + 3.0, ry + 0.6, hm + 1.0), "metal_galv")
+    if setback:  # recessed top storey with a continuous glazed band
+      sb = 2.0
+      lo_u, hi_u = 0.6, W - 0.6
+      if front == "n":
+        lo, hi = (bx0 + lo_u, by0 + 0.6, hm), (bx0 + hi_u, by1 - sb, h)
+      elif front == "s":
+        lo, hi = (bx0 + lo_u, by0 + sb, hm), (bx0 + hi_u, by1 - 0.6, h)
+      elif front == "e":
+        lo, hi = (bx0 + 0.6, by0 + lo_u, hm), (bx1 - sb, by0 + hi_u, h)
+      else:
+        lo, hi = (bx0 + sb, by0 + lo_u, hm), (bx1 - 0.6, by0 + hi_u, h)
+      roof_box(lo, hi, "facade_white")
+      roof_box((lo[0] - 0.15, lo[1] - 0.15, h), (hi[0] + 0.15, hi[1] + 0.15, h + 0.2), "concrete_trim_dark")
+      # glazed band on the setback's front face
+      if front in "ns":
+        yy = hi[1] if front == "n" else lo[1]
+        sgn = 1 if front == "n" else -1
+        roof_box((lo[0] + 0.5, min(yy, yy + sgn * 0.04), hm + 0.6), (hi[0] - 0.5, max(yy, yy + sgn * 0.04), h - 0.4), "glass_bldg")
+      else:
+        xx = hi[0] if front == "e" else lo[0]
+        sgn = 1 if front == "e" else -1
+        roof_box((min(xx, xx + sgn * 0.04), lo[1] + 0.5, hm + 0.6), (max(xx, xx + sgn * 0.04), hi[1] - 0.5, h - 0.4), "glass_bldg")
+      # railing line at the terrace edge
+      F(0.6, W - 0.6, hm + 0.9, hm + 1.0, 0.0, 0.05, "metal_iron")
+
+    # cornice + string course
+    F(-0.05, W + 0.05, hm - 0.55, hm - 0.25, 0.0, 0.32, st["trim"])
+    F(-0.05, W + 0.05, hm - 0.25, hm, 0.0, 0.18, st["trim"])
+    F(0.0, W, 3.6, 3.85, 0.0, 0.12, st["trim"])
+    # upper floors: framed windows with sills (and stone lintels on the brick blocks)
+    floors = int((hm - 0.6 - 3.85) // 3.0)
+    bay = float(rng.choice([2.4, 2.6, 2.8]))
+    ww = float(rng.choice([1.15, 1.3, 1.45]))
+    wh = float(rng.choice([1.55, 1.75]))
+    glass = "glass_bldg" if rng.uniform() < 0.6 else "glass_bldg_warm"
+    nwin = max(1, int((W - 1.0) // bay))
+    pad = (W - nwin * bay) / 2
     for f in range(floors):
-      z0 = 3.6 + 3.0 * f + 0.85
-      for k in range(nwin):
-        u0 = pad + k * 2.6 + 0.6
-        face_box("bldg_win", u0, u0 + 1.4, z0, z0 + 1.55, "glass_bldg")
-    # shop front: glass band + awning
-    face_box("bldg_shop", 0.6, W - 0.6, 0.3, 2.9, "glass_shop")
-    face_box("bldg_awning", 0.4, W - 0.4, 3.0, 3.15, awnings[int(rng.integers(len(awnings)))], d=1.2)
-    face_box("bldg_band", 0.0, W, 3.3, 3.6, "concrete_parapet", d=0.08)
+      z0 = 3.85 + 3.0 * f + 0.8
+      for kk in range(nwin):
+        u0 = pad + kk * bay + (bay - ww) / 2
+        F(u0, u0 + ww, z0, z0 + wh, 0.0, 0.03, "window_reveal")        # dark reveal
+        F(u0 - 0.07, u0, z0, z0 + wh, 0.0, 0.07, st["frame"])           # frame jambs + head
+        F(u0 + ww, u0 + ww + 0.07, z0, z0 + wh, 0.0, 0.07, st["frame"])
+        F(u0 - 0.07, u0 + ww + 0.07, z0 + wh, z0 + wh + 0.07, 0.0, 0.07, st["frame"])
+        F(u0, u0 + ww, z0 + wh * 0.52, z0 + wh * 0.52 + 0.05, 0.0, 0.06, st["frame"])  # sash rail
+        F(u0, u0 + ww, z0 + 0.02, z0 + wh - 0.02, 0.035, 0.045, glass)
+        F(u0 - 0.15, u0 + ww + 0.15, z0 - 0.09, z0, 0.0, 0.13, st["trim"])  # sill
+        if st["lintel"]:
+          F(u0 - 0.12, u0 + ww + 0.12, z0 + wh + 0.07, z0 + wh + 0.3, 0.0, 0.05, st["trim"])
+    # ground floor: stone pilasters and one or two shop units
+    F(0.0, 0.5, 0.0, 3.6, 0.0, 0.14, "stone_bldg_base")
+    F(W - 0.5, W, 0.0, 3.6, 0.0, 0.14, "stone_bldg_base")
+    units = [(0.5, W - 0.5)] if W < 11.5 else [(0.5, W / 2 - 0.25), (W / 2 + 0.25, W - 0.5)]
+    if len(units) == 2:
+      F(W / 2 - 0.25, W / 2 + 0.25, 0.0, 3.6, 0.0, 0.14, "stone_bldg_base")
+    for (ua, ub) in units:
+      col = SHOP[int(rng.integers(len(SHOP)))]
+      uw = ub - ua
+      interior = "light_shop_interior" if rng.uniform() < 0.45 else "shop_interior"
+      F(ua, ub, 0.0, 2.85, 0.0, 0.015, interior)
+      nb = max(2, int(round(uw / 2.0)))
+      door = int(rng.integers(nb))
+      bw_ = uw / nb
+      for i in range(nb):
+        a0, a1 = ua + i * bw_, ua + (i + 1) * bw_
+        if i == door:  # recessed door: dark reveal, door leaf with glass, transom
+          F(a0 + 0.08, a1 - 0.08, 0.0, 2.85, 0.015, 0.03, "window_reveal")
+          dw = min(1.1, bw_ - 0.4)
+          dc = (a0 + a1) / 2
+          F(dc - dw / 2, dc + dw / 2, 0.0, 2.35, 0.03, 0.06, col)
+          F(dc - dw / 2 + 0.12, dc + dw / 2 - 0.12, 0.9, 2.2, 0.06, 0.07, "glass_shop")
+          F(dc + dw / 2 - 0.2, dc + dw / 2 - 0.12, 1.0, 1.06, 0.06, 0.12, "metal_slide")
+        else:
+          F(a0, a1, 0.0, 0.5, 0.0, 0.09, col)  # stall riser
+          F(a0, a1, 0.5, 2.7, 0.05, 0.06, "glass_shop")
+        F(a0 - 0.04, a0 + 0.04, 0.0, 2.85, 0.0, 0.1, col)  # mullions
+      F(ub - 0.04, ub + 0.04, 0.0, 2.85, 0.0, 0.1, col)
+      F(ua, ub, 2.7, 2.85, 0.0, 0.1, col)  # transom
+      # fascia with a sign panel and abstract lettering
+      F(ua - 0.05, ub + 0.05, 2.85, 3.55, 0.0, 0.16, col)
+      F(ua - 0.05, ub + 0.05, 3.55, 3.6, 0.0, 0.22, col)
+      sw = uw * float(rng.uniform(0.45, 0.65))
+      sc = (ua + ub) / 2
+      F(sc - sw / 2, sc + sw / 2, 2.98, 3.42, 0.16, 0.17, "painted_metal_sign")
+      nl = int(sw / 0.32)
+      for li in range(nl):
+        lu = sc - sw / 2 + 0.16 + li * (sw - 0.32) / max(1, nl - 1) - 0.08
+        if rng.uniform() < 0.15:
+          continue
+        F(lu, lu + 0.16, 3.07, 3.33, 0.17, 0.18, col if col != "painted_metal_shop_cream" else "painted_metal_shop_black")
+      if rng.uniform() < 0.55:  # retractable awning, sloping out 1.3 m
+        ang = math.radians(18)
+        dep = 1.35
+        mid_d, mid_z = dep / 2 * math.cos(ang), 2.82 - dep / 2 * math.sin(ang)
+        cu = (ua + ub) / 2
+        aw = awnings[int(rng.integers(len(awnings)))]
+        if front == "n":
+          c3, xa, ya = (bx0 + cu, by1 + mid_d, mid_z), (1, 0, 0), (0, math.cos(ang), -math.sin(ang))
+        elif front == "s":
+          c3, xa, ya = (bx0 + cu, by0 - mid_d, mid_z), (1, 0, 0), (0, -math.cos(ang), -math.sin(ang))
+        elif front == "e":
+          c3, xa, ya = (bx1 + mid_d, by0 + cu, mid_z), (0, 1, 0), (math.cos(ang), 0, -math.sin(ang))
+        else:
+          c3, xa, ya = (bx0 - mid_d, by0 + cu, mid_z), (0, 1, 0), (-math.cos(ang), 0, -math.sin(ang))
+        az_ = tuple(np.cross(xa, ya).tolist())
+        fb.obb(c3, ((uw - 0.2) / 2, dep / 2, 0.012), aw, xa, ya, az_)
+        # valance
+        vd, vz = dep * math.cos(ang), 2.82 - dep * math.sin(ang)
+        F(ua + 0.1, ub - 0.1, vz - 0.22, vz, vd - 0.01, vd + 0.01, aw)
 
   def row(axis, lo, hi, d0, d1, front, hmin=12, hmax=30, collide=True):
+    fb = p.batch()
     t = lo
     while t < hi - 4:
       w = float(rng.uniform(9, 17))
       w = min(w, hi - t)
+      if hi - (t + w) < 5:
+        w = hi - t
       h = float(rng.choice([12.6, 15.6, 18.6, 21.6, 24.6, 27.6]))
       h = min(max(h, hmin), hmax)
+      # building lines step back a little now and then, like a real street wall
+      sb = float(rng.choice([0.0, 0.0, 0.5, 1.0]))
+      e0, e1 = (d0, d1 - sb) if front in "ne" else (d0 + sb, d1)
       if axis == "x":
-        building(t, d0, t + w, d1, h, front, collide)
+        building(t, e0, t + w, e1, h, front, collide, fb)
       else:
-        building(d0, t, d1, t + w, h, front, collide)
+        building(e0, t, e1, t + w, h, front, collide, fb)
       t += w
+    fb.flush("bldg_detail")
   row("x", -66, ST_E[0], FAR_S[0] - 12.5, FAR_S[0], "n")
   row("y", FAR_S[0], 66, FAR_E[1], FAR_E[1] + 12.5, "w")
   p.bmm("bldg_corner", (FAR_E[1], FAR_S[0] - 12.5, 0), (FAR_E[1] + 12.5, FAR_S[0], 18.6), "facade_grey", collide=True)
@@ -629,10 +857,55 @@ def build_city_park() -> None:
   for line in (spur_pond, spur_dog, spur_play):
     p.strip(line, 2.0, "gravel_path", Z_SPUR)
     paths.append((line, 2.0))
+  # granite sett edging along every gravel path (doubles as threshold bands across the promenades)
+  def offset_line(line, o, closed):
+    pts = list(line)
+    if closed and math.dist(pts[0], pts[-1]) < 1e-6:
+      pts = pts[:-1]
+    n = len(pts)
+    out = []
+    for i, (x, y) in enumerate(pts):
+      a = pts[(i - 1) % n] if closed else pts[max(0, i - 1)]
+      b2 = pts[(i + 1) % n] if closed else pts[min(n - 1, i + 1)]
+      dx, dy = b2[0] - a[0], b2[1] - a[1]
+      L = math.hypot(dx, dy) or 1.0
+      out.append((x - dy / L * o, y + dx / L * o))
+    if closed:
+      out.append(out[0])
+    return out
+
+  def inside_gravel(x, y, skip):
+    for line, w in gravel_paths:
+      if line is skip:
+        continue
+      if min(math.dist((x, y), q) for q in line[::2]) < w / 2 + 0.05:
+        return True
+    if math.hypot(x - look_c[0], y - look_c[1]) < 3.2:
+      return True
+    return False
+
+  gravel_paths = [(loop, 2.6), (ring, 2.2), (spur_pond, 2.0), (spur_dog, 2.0), (spur_play, 2.0)]
+  for line, w in gravel_paths:
+    closed = line is loop or line is ring
+    dense = line if closed else catmull(list(line), step=0.3) if len(line) > 2 else [
+      (line[0][0] + (line[1][0] - line[0][0]) * t, line[0][1] + (line[1][1] - line[0][1]) * t) for t in np.linspace(0, 1, 12)]
+    for side in (-1, 1):
+      run: list = []
+      for q in offset_line(dense, side * (w / 2 + 0.06), closed):
+        if inside_gravel(q[0], q[1], line):
+          if len(run) > 1:
+            p.strip(run, 0.14, "stone_paving_edge", 0.0175)
+          run = []
+        else:
+          run.append(q)
+      if len(run) > 1:
+        p.strip(run, 0.14, "stone_paving_edge", 0.0175)
+
   # lookout bay: granite half-disc against the pond coping
-  look_poly = circle(look_c[0], look_c[1], 2.3, 32)
+  look_poly = circle(look_c[0], look_c[1], 3.1, 40)
   p.fan("lookout", look_poly, "stone_paving_walk", Z_PROM + 0.001, center=look_c)
-  holes.append(circle(look_c[0], look_c[1], 2.4, 20))
+  p.strip(circle(look_c[0], look_c[1], 3.17, 40) + [circle(look_c[0], look_c[1], 3.17, 40)[0]], 0.14, "stone_paving_edge", Z_PROM + 0.002, closed=True)
+  holes.append(circle(look_c[0], look_c[1], 3.3, 24))
   for line, w in paths:
     closed = math.dist(line[0], line[-1]) < 1e-6 or line is loop or line is ring
     if closed:
@@ -687,8 +960,11 @@ def build_city_park() -> None:
     ab = a + (bw / 2 + 0.55) / r_b
     bin_(p, pcx + r_b * math.cos(ab), pcy + r_b * math.sin(ab))
   # crescent flower beds just outside the plaza on the diagonals
-  bed_palettes = [["#d8434e", "#f2c14e", "#f7f1e3"], ["#8e6cc0", "#c9a8e8", "#f7f1e3"],
-                  ["#f28c38", "#f2c14e", "#f7f1e3"], ["#e86a92", "#f7f1e3", "#b3d1f2"]]
+  # massed drifts: each crescent is three solid blocks of colour (bedding-plant style), so the beds
+  # read as colour from the top-down view
+  RED, YEL, VIO, WHI, PNK, ORA, BLU = (["#c8202e", "#e0303c"], ["#f5c518", "#ffd83a"], ["#6a3fb0", "#8452c8"],
+                                       ["#fbf8ef", "#f1ecd8"], ["#e0457f", "#f06a98"], ["#ef7a1e", "#f79a3a"], ["#4a6fd0", "#6a8ce0"])
+  bed_palettes = [[RED, WHI, YEL], [VIO, WHI, PNK], [ORA, YEL, RED], [PNK, WHI, VIO]]
   for k in range(4):
     a = math.pi / 4 + k * math.pi / 2
     line = arc(pcx, pcy, pr + 1.45, a - 0.36, a + 0.36, 14)
@@ -699,9 +975,10 @@ def build_city_park() -> None:
     edge_i = arc(pcx, pcy, pr + 0.65, a - 0.37, a + 0.37, 14)
     for e in (edge_o, edge_i):
       p.strip(e, 0.1, "concrete_kerb", 0.03)
-    decor.append({"kind": "flowers", "polygon": poly, "density": 24, "seed": 300 + k, "colors": bed_palettes[k]})
-    decor.append({"kind": "bushes", "points": [[round(pcx + (pr + 1.45) * math.cos(a), 2), round(pcy + (pr + 1.45) * math.sin(a), 2)]],
-                  "scale": [0.55, 0.7], "seed": 310 + k})
+    for j in range(3):
+      seg_ = arc(pcx, pcy, pr + 1.45, a - 0.36 + 0.24 * j, a - 0.36 + 0.24 * (j + 1), 6)
+      decor.append({"kind": "flowers", "polygon": offset_polygon(seg_, 0.68), "density": 70, "seed": 300 + 7 * k + j,
+                    "colors": bed_palettes[k][j]})
 
   # ---------------------------------------------------------------- cafe kiosk + terrace
   tx0, ty0, tx1, ty1 = TERRACE
@@ -711,6 +988,8 @@ def build_city_park() -> None:
   KH = 2.8
   p.bmm("kiosk_plinth", (kx0 - 0.05, ky0 - 0.05, 0.0), (kx1 + 0.05, ky1 + 0.05, 0.12), "concrete_base")
   p.bmm("kiosk_wall", (kx0, ky0, 0.12), (kx1, ky1, KH), "wall_brick_park", collide=True, lint=True)
+  kb = p.batch()
+  krng = np.random.default_rng(5)
   # serving hatch on the south face
   p.bmm("kiosk_hatch", (-1.9, ky0 - 0.02, 1.0), (1.9, ky0 + 0.01, 2.15), "kiosk_dark")
   p.bmm("kiosk_hatch_frame", (-2.0, ky0 - 0.05, 2.15), (2.0, ky0 + 0.01, 2.22), "painted_metal_green")
@@ -722,20 +1001,45 @@ def build_city_park() -> None:
   p.bmm("kiosk_backlit", (-1.85, ky0 - 0.035, 1.05), (1.85, ky0 - 0.025, 2.12), "light_kiosk_back")
   for zz in (1.45, 1.8):
     p.bmm("kiosk_shelf", (-1.8, ky0 - 0.2, zz), (1.8, ky0 - 0.03, zz + 0.025), "wood_dark_door")
-    for i, xx in enumerate(np.linspace(-1.6, 1.6, 9)):
-      p.bmm("kiosk_jar", (xx - 0.06, ky0 - 0.15, zz + 0.025), (xx + 0.06, ky0 - 0.06, zz + 0.16 + 0.04 * (i % 3)),
-            ["painted_metal_cream", "painted_metal_play_red", "painted_metal_green"][i % 3])
+    xx = -1.72
+    while xx < 1.6:  # mixed stock: tins, bottles, jars and stacked cups of different sizes
+      kind = int(krng.integers(5))
+      w_, h_ = [(0.07, 0.12), (0.05, 0.24), (0.09, 0.15), (0.11, 0.09), (0.06, 0.2)][kind]
+      mat_ = ["painted_metal_cream", "glass_shop", "brushed_metal_counter", "painted_metal_shop_oxblood", "painted_metal_shop_green",
+              "fabric_awning_cream", "kiosk_dark"][int(krng.integers(7))]
+      for k_ in range(int(krng.integers(1, 4))):
+        kb.box((xx, ky0 - 0.17, zz + 0.025), (xx + w_, ky0 - 0.06, zz + 0.025 + h_), mat_)
+        xx += w_ + 0.015
+      xx += float(krng.uniform(0.04, 0.12))
   p.bmm("kiosk_espresso", (-1.5, ky0 - 0.3, 1.03), (-0.85, ky0 - 0.05, 1.45), "brushed_metal_counter")
   p.bmm("kiosk_espresso_top", (-1.5, ky0 - 0.3, 1.45), (-0.85, ky0 - 0.05, 1.5), "kiosk_dark")
   p.bmm("kiosk_case", (0.2, ky0 - 0.3, 1.03), (1.0, ky0 - 0.06, 1.33), "glass_shop")
   for xx in (0.35, 0.6, 0.85):
     p.cylz("kiosk_cake", xx, ky0 - 0.18, 1.05, 1.13, 0.09, "painted_metal_cream")
   p.bmm("kiosk_till", (1.3, ky0 - 0.26, 1.03), (1.62, ky0 - 0.08, 1.2), "kiosk_dark")
-  # A-frame menu board beside the hatch
+  # A-frame chalk menu board beside the hatch: timber frame, slate face, chalk lines
   for s in (-1, 1):
-    p.box("menu_board", (-2.6, ky0 - 0.55 + s * 0.12, 0.5), (0.28, 0.45, 0.012), "kiosk_dark", xyaxes=(1, 0, 0, 0, -s * 0.26, 0.966))
+    ay3 = (0, -s * 0.26, 0.966)
+    az3 = tuple(np.cross((1, 0, 0), ay3).tolist())
+    out = 1 if (az3[1] * s) > 0 else -1
+    c0 = (-2.6, ky0 - 0.55 + s * 0.12, 0.5)
+    kb.obb(c0, (0.29, 0.46, 0.014), "wood_dark_door", (1, 0, 0), ay3, az3)
+    c1 = tuple(c0[i] + out * 0.006 * az3[i] for i in range(3))
+    kb.obb(c1, (0.24, 0.4, 0.012), "kiosk_dark", (1, 0, 0), ay3, az3)
+    for j in range(6):
+      vv = 0.3 - j * 0.11
+      lw = 0.18 if j % 3 == 0 else 0.13
+      c2 = tuple(c0[i] + out * 0.0135 * az3[i] + vv * ay3[i] for i in range(3))
+      kb.obb((c2[0] - (0.0 if j % 3 == 0 else 0.04), c2[1], c2[2]), (lw, 0.012, 0.004), "painted_metal_sign", (1, 0, 0), ay3, az3)
   p.collider("menu_col", (-2.6, ky0 - 0.55, 0.47), (0.3, 0.16, 0.47))
-  p.bmm("kiosk_sign", (-1.6, ky0 - 0.06, 2.3), (1.6, ky0 + 0.0, 2.62), "painted_metal_cream")
+  # fascia board on the roof edge with a cream sign panel and painted lettering
+  p.bmm("kiosk_fascia", (kx0 - 0.47, ky0 - 0.66, KH - 0.06), (kx1 + 0.47, ky0 - 0.6, KH + 0.3), "painted_metal_green")
+  p.bmm("kiosk_sign", (-1.7, ky0 - 0.68, KH - 0.01), (1.7, ky0 - 0.66, KH + 0.25), "painted_metal_sign")
+  for li in range(9):
+    lx_ = -1.45 + li * 0.32 + (0.12 if li >= 4 else 0.0)
+    if li == 4:
+      continue  # word gap
+    kb.box((lx_, ky0 - 0.69, KH + 0.03), (lx_ + 0.17, ky0 - 0.68, KH + 0.21), "painted_metal_shop_green")
   # roof slab with overhang
   p.bmm("kiosk_roof", (kx0 - 0.45, ky0 - 0.6, KH), (kx1 + 0.45, ky1 + 0.3, KH + 0.16), "painted_metal_green")
   # striped awning over the hatch (sloping)
@@ -747,6 +1051,7 @@ def build_city_park() -> None:
     mat = "fabric_awning_green" if i % 2 == 0 else "fabric_awning_cream"
     p.box("kiosk_awning", (xa + 4.2 / nst / 2, ky0 - 0.5, 2.62 - 0.175), (0.53, 4.2 / nst / 2, 0.008), mat,
           xyaxes=(*ax_, 1.0, 0.0, 0.0))
+  kb.flush("kiosk_detail")
   # side door (east) and a small window (west)
   p.bmm("kiosk_door", (kx1 - 0.01, 21.4, 0.12), (kx1 + 0.04, 22.3, 2.2), "wood_dark_door")
   p.bmm("kiosk_win", (kx0 - 0.04, 21.4, 1.2), (kx0 + 0.01, 22.6, 2.0), "glass_shop")
@@ -776,13 +1081,66 @@ def build_city_park() -> None:
     q0, q1 = pts[i], pts[(i + 1) % NS]
     p.seg_box("pond_coping", q0, q1, coping_w / 2, 0.0, 0.3, "stone_paving_coping", collide=True, ext=0.06)
     p.seg_box("pond_rail_col", q0, q1, 0.12, 0.3, 1.05, "collider", collide=True, ext=0.06)
-  for i in range(0, NS, 2):
-    x, y = pts[i]
-    p.cylz("pond_rail_post", x, y, 0.3, 1.05, 0.025, "metal_iron")
-  for i in range(0, NS, 2):
-    q0, q1 = pts[i], pts[(i + 2) % NS]
-    for zr in (0.62, 1.02):
-      p.cyl("pond_rail", (q0[0], q0[1], zr), (q1[0], q1[1], zr), 0.018, "metal_iron", kind="capsule")
+  # railing: square posts, bottom/mid/top rails and slim balusters, same ironwork as the perimeter
+  pr_b = p.batch()
+  NR = 72
+  rpts = [pond_point(2 * math.pi * i / NR) for i in range(NR)]
+  for i in range(NR):
+    q0, q1 = rpts[i], rpts[(i + 1) % NR]
+    for zr in (0.4, 0.95):
+      pr_b.seg(q0, q1, 0.012, zr - 0.012, zr + 0.012, "metal_iron", ext=0.01)
+    pr_b.seg(q0, q1, 0.03, 1.03, 1.06, "metal_iron", ext=0.01)  # flat handrail
+    if i % 6 == 0:
+      pr_b.box((q0[0] - 0.03, q0[1] - 0.03, 0.3), (q0[0] + 0.03, q0[1] + 0.03, 1.08), "metal_iron")
+    L = math.dist(q0, q1)
+    m = max(1, int(round(L / 0.13)))
+    for k in range(m):
+      t = (k + 0.5) / m
+      x, y = q0[0] + (q1[0] - q0[0]) * t, q0[1] + (q1[1] - q0[1]) * t
+      pr_b.box((x - 0.008, y - 0.008, 0.3), (x + 0.008, y + 0.008, 1.03), "metal_iron")
+  pr_b.flush("pond_rail")
+  # marginal planting in the water: reed clumps along the back (north/west) third, lily pads
+  rb_ = p.batch()
+  rrng = np.random.default_rng(7)
+  for t in np.linspace(0.55, 2.9, 9):
+    t = float(t + rrng.uniform(-0.08, 0.08))
+    cx_, cy_ = pond_point(t, -0.75)
+    for k in range(16):
+      a_ = rrng.uniform(0, 2 * math.pi)
+      r_ = 0.35 * math.sqrt(rrng.uniform())
+      bx_, by_ = cx_ + r_ * math.cos(a_), cy_ + r_ * math.sin(a_)
+      hgt = rrng.uniform(0.7, 1.35)
+      lean = rrng.uniform(0.0, 0.16)
+      la = rrng.uniform(0, 2 * math.pi)
+      top = (bx_ + lean * math.cos(la), by_ + lean * math.sin(la), 0.17 + hgt)
+      rb_.rod((bx_, by_, 0.1), top, 0.009, "leaves_reed")
+      if k % 6 == 0:  # bulrush heads
+        rb_.rod((top[0], top[1], top[2] - 0.32), (top[0], top[1], top[2] - 0.12), 0.022, "wood_dark_door")
+  lily_v, lily_f = [], []
+  for k in range(26):
+    t = rrng.uniform(0.2, 3.6) if k % 3 else rrng.uniform(3.6, 6.0)
+    off = -rrng.uniform(0.9, 2.2)
+    lx_, ly_ = pond_point(t, off)
+    if math.hypot((lx_ - pcx_) / (pa - 0.9), (ly_ - pcy_) / (pb - 0.9)) > 1.0:
+      continue
+    rr = rrng.uniform(0.14, 0.3)
+    notch = rrng.uniform(0, 2 * math.pi)
+    base = len(lily_v)
+    lily_v.append((lx_, ly_, 0.176))
+    for j in range(12):
+      a_ = notch + 0.35 + (2 * math.pi - 0.7) * j / 11  # pad with a notch
+      lily_v.append((lx_ + rr * math.cos(a_), ly_ + rr * math.sin(a_), 0.176))
+    for j in range(11):
+      lily_f.append((base, base + 1 + j, base + 2 + j))
+    if k % 4 == 0:
+      rb_.yawbox((lx_ + rr * 0.2, ly_, 0.2), (0.055, 0.055, 0.03), notch, "lily_flower")
+      rb_.yawbox((lx_ + rr * 0.2, ly_, 0.21), (0.055, 0.055, 0.03), notch + math.pi / 4, "lily_flower")
+  p.mesh("lily_pads", lily_v, lily_f, "leaves_lily")
+  rb_.flush("pond_plants")
+  # boulders at the water's edge (inside the railing)
+  for t in (0.75, 1.55, 2.35, 3.05):
+    lib.place_model(b, "rock_07", *pond_point(t, -0.55), 0.02, t * 1.7, "f1", fit=("h", 0.42), label=f"pond edge rock {t}",
+                    collide=False, lint=False)
   holes.append(pond_poly(coping_w / 2 + 0.1, 40))
   # lookout benches facing the pond, rocks and planting on the far bank
   n_out = (look_c[0] - pond_point(t_look)[0], look_c[1] - pond_point(t_look)[1])
@@ -796,40 +1154,126 @@ def build_city_park() -> None:
     ux, uy = -n_out[0] * math.cos(th) + tang[0] * math.sin(th), -n_out[1] * math.cos(th) + tang[1] * math.sin(th)
     bx, by = look_c[0] + ux * rb, look_c[1] + uy * rb
     tgt = (look_c[0] - n_out[0] * 1.2, look_c[1] - n_out[1] * 1.2)
-    lib.place_model(b, BENCH, bx, by, 0.0, math.atan2(tgt[1] - by, tgt[0] - bx), "f1", label=f"pond bench {s}")
-  far = [pond_point(t, 1.0) for t in (0.6, 1.1, 1.7, 2.2, 2.7, 3.2)]
+    lib.place_model(b, BENCH, bx, by, Z_PROM + 0.001, math.atan2(tgt[1] - by, tgt[0] - bx), "f1", label=f"pond bench {s}")
+  far = [pond_point(t, 1.05) for t in (0.6, 1.1, 1.7, 2.2, 2.7, 3.2)]
   decor.append({"kind": "rocks", "points": [[round(x, 2), round(y, 2)] for x, y in far[::2]], "scale": [0.25, 0.45], "seed": 360})
   decor.append({"kind": "bushes", "points": [[round(x, 2), round(y, 2)] for x, y in (pond_point(t, 1.6) for t in (0.4, 0.9, 1.4, 1.9, 2.4, 2.9, 3.5))],
                 "scale": [0.6, 0.95], "seed": 361})
-  decor.append({"kind": "flowers", "polygon": [[round(x, 2), round(y, 2)] for x, y in
-                                               [pond_point(t, 0.6) for t in np.linspace(0.9, 2.3, 8)] + [pond_point(t, 1.3) for t in np.linspace(2.3, 0.9, 8)]],
-                "density": 14, "seed": 362, "colors": ["#f7f3e8", "#f3d34a", "#b9a6e0"]})
+  bed_line = [pond_point(t, 1.05) for t in np.linspace(0.25, 3.55, 40)]
+  p.strip(bed_line, 1.3, "dirt_bed", 0.013)
+  for o in (0.38, 1.72):
+    p.strip([pond_point(t, o) for t in np.linspace(0.25, 3.55, 40)], 0.1, "concrete_kerb", 0.03)
+  holes.append(offset_polygon(bed_line, 0.75))
+  drifts = [["#f7f3e8", "#efe9d6"], ["#8452c8", "#a07ad8"], ["#f5c518", "#ffd83a"], ["#e0457f", "#f7f3e8"], ["#4a6fd0", "#8aa6ea"],
+            ["#f7f3e8", "#efe9d6"]]
+  ts = np.linspace(0.25, 3.55, len(drifts) + 1)
+  for j, cols in enumerate(drifts):
+    seg_ = [pond_point(t, 1.05) for t in np.linspace(ts[j], ts[j + 1], 7)]
+    decor.append({"kind": "flowers", "polygon": offset_polygon(seg_, 0.55), "density": 45, "seed": 362 + j, "colors": cols})
   for t in (1.3, 2.0):
-    lib.place_model(b, "rock_07", *pond_point(t + 0.25, 0.75), 0.0, t, "f1", fit=("h", 0.55), label=f"pond rock {t}")
+    lib.place_model(b, "rock_07", *pond_point(t + 0.25, 1.05), 0.0, t, "f1", fit=("h", 0.5), label=f"pond rock {t}")
 
   # ---------------------------------------------------------------- dog area
+  # Fenced dog run (references: London/NYC dog runs): 1.2 m green bar fence matching the playground,
+  # double-gate airlock, gravel training zone, bark zone under a shade tree with a tree-surround
+  # bench, a lawn corner, and agility kit (jumps, tunnel, A-frame, weave poles, tyre).
   dx0, dy0, dx1, dy1 = DOG
-  p.bmm("dog_ground", (dx0, dy0, 0.0), (dx1, dy1, 0.013), "gravel_dog")
-  holes.append(rect(dx0 - 0.15, dy0 - 0.15, dx1 + 0.15, dy1 + 0.15))
+  DZ = 18.5  # gravel south of this line, bark NW / lawn NE north of it
+  BX = 20.5
+  db = p.batch()
+  p.bmm("dog_ground", (dx0, dy0, 0.0), (dx1, DZ, 0.013), "gravel_dog")
+  p.bmm("dog_bark", (dx0, DZ, 0.0), (BX, dy1, 0.014), "gravel_bark")
+  holes.append(rect(dx0 - 0.15, dy0 - 0.15, dx1 + 0.15, DZ + 0.05))
+  holes.append(rect(dx0 - 0.15, DZ - 0.1, BX + 0.08, dy1 + 0.15))
   gate_w = 2.0
-  picket_fence(p, [(dx0, dy0), (dx0, dy1), (dx1, dy1), (dx1, dy0), (dx0, dy0)], 1.2, "metal_galv", post_step=2.0,
-               gates=[(3, dx1 - dx0 - (dog_gate_x - dx0) - gate_w / 2, dx1 - dx0 - (dog_gate_x - dx0) + gate_w / 2)],
-               name="dog_fence", rails=(0.1, (0.1, 0.45, 0.8, 1.16)))
-  # inside: benches on the north fence, water point, agility jumps, a shade tree
-  for xx in (19.0, 24.0):
-    lib.place_model(b, BENCH, xx, dy1 - 0.25 - bd / 2, 0.013, -math.pi / 2, "f1", label=f"dog bench {xx}")
+  gate_off = dx1 - dog_gate_x  # gate centre measured along the south run (east -> west)
+  picket_fence(p, [(dx0, dy0), (dx0, dy1), (dx1, dy1), (dx1, dy0), (dx0, dy0)], 1.2, "painted_metal_green", post_step=2.0,
+               picket=0.12, gates=[(3, gate_off - gate_w / 2, gate_off + gate_w / 2)], name="dog_fence", bt=db, post_w=0.035)
+  # airlock pen outside the gate (outer gate 1.6 m)
+  AL = 2.4
+  picket_fence(p, [(dog_gate_x - 1.5, dy0), (dog_gate_x - 1.5, dy0 - AL), (dog_gate_x + 1.5, dy0 - AL), (dog_gate_x + 1.5, dy0)], 1.2,
+               "painted_metal_green", post_step=1.2, picket=0.12, gates=[(1, 0.7, 2.3)], name="dog_lock", bt=db, post_w=0.035)
+  # open gate leaves folded against the fence (inner: inside the run, outer: inside the pen)
+  for (hx_, hy_, ex_) in ((dog_gate_x - gate_w / 2, dy0 + 0.06, -0.95), (dog_gate_x + 0.8, dy0 - AL + 0.06, 0.65)):
+    for zr in (0.12, 1.12):
+      db.box((min(hx_, hx_ + ex_), hy_ - 0.015, zr - 0.02), (max(hx_, hx_ + ex_), hy_ + 0.015, zr + 0.02), "painted_metal_green")
+    for i in range(8):
+      xx = hx_ + ex_ * i / 7
+      db.box((xx - 0.011, hy_ - 0.011, 0.12), (xx + 0.011, hy_ + 0.011, 1.12), "painted_metal_green")
+  # shade tree in the bark zone with an octagonal tree-surround bench
+  tcx, tcy = 17.8, 20.9
+  tree(tcx, tcy)
+  for k in range(8):
+    a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
+    am = (a0 + a1) / 2
+    for rr in (0.62, 0.78, 0.94, 1.1):  # seat slats
+      L = 2 * rr * math.tan(math.pi / 8)
+      db.yawbox((tcx + rr * math.cos(am), tcy + rr * math.sin(am), 0.445), (0.065, L / 2, 0.022), am, "deck_wood_terrace")
+    for rr in (0.66, 1.06):  # legs
+      db.box((tcx + rr * math.cos(am) - 0.035, tcy + rr * math.sin(am) - 0.035, 0.0), (tcx + rr * math.cos(am) + 0.035, tcy + rr * math.sin(am) + 0.035, 0.42), "metal_iron")
+  for k in range(4):
+    p.collider("treebench_col", (tcx, tcy, 0.235), (1.17, 1.17 * math.tan(math.pi / 8), 0.235), yaw=k * math.pi / 4)
+  p.obstacles.append(dict(kind="circle", cx=tcx, cy=tcy, r=1.2))
+  # benches on the north fence (lawn corner)
+  for xx in (22.6, 25.6):
+    lib.place_model(b, BENCH, xx, dy1 - 0.25 - bd / 2, 0.0, -math.pi / 2, "f1", label=f"dog bench {xx}")
+  # water point + bowl
   p.box("dog_water", (dx1 - 0.6, dy0 + 0.8, 0.45), (0.15, 0.15, 0.45), "painted_metal_green", collide=True)
   p.cylz("dog_bowl", dx1 - 0.6, dy0 + 0.45, 0.0, 0.12, 0.25, "metal_galv")
-  for (jx, jy) in ((19.5, 17.0), (23.0, 17.5)):
+  # bar jumps
+  for (jx, jy) in ((21.4, 16.6), (24.4, 16.6)):
     for s in (-0.6, 0.6):
-      p.box("agility_post", (jx + s, jy, 0.4), (0.03, 0.03, 0.4), "painted_metal_play_yellow")
-    p.box("agility_bar", (jx, jy, 0.42), (0.6, 0.015, 0.015), "painted_metal_play_blue")
-    p.collider("agility_col", (jx, jy, 0.4), (0.65, 0.06, 0.4))
-  tree(25.8, 20.3)
-  bin_(p, dog_gate_x + 1.9, dy0 - 0.7)
-  # bag dispenser post outside the gate
-  p.box("dog_bag_post", (dog_gate_x - 1.6, dy0 - 0.6, 0.6), (0.04, 0.04, 0.6), "painted_metal_green", collide=True)
-  p.box("dog_bag_box", (dog_gate_x - 1.6, dy0 - 0.64, 1.05), (0.12, 0.06, 0.15), "painted_metal_green")
+      db.box((jx + s - 0.035, jy - 0.035, 0.0), (jx + s + 0.035, jy + 0.035, 0.85), "painted_metal_agility_yellow")
+      db.box((jx + s - 0.18, jy - 0.15, 0.0), (jx + s + 0.18, jy + 0.15, 0.03), "painted_metal_agility_yellow")
+    db.box((jx - 0.6, jy - 0.016, 0.44), (jx + 0.6, jy + 0.016, 0.47), "painted_metal_agility_red")
+    db.box((jx - 0.6, jy - 0.016, 0.66), (jx + 0.6, jy + 0.016, 0.69), "painted_metal_agility_blue")
+    p.collider("agility_col", (jx, jy, 0.43), (0.65, 0.16, 0.43))
+  # tunnel (ribbed fabric tube) on the lawn
+  tx_a, tx_b, ty_ = 21.4, 24.4, 20.0
+  p.cyl("dog_tunnel", (tx_a, ty_, 0.33), (tx_b, ty_, 0.33), 0.33, "painted_metal_agility_blue")
+  for i in range(7):
+    xx = tx_a + 0.1 + (tx_b - tx_a - 0.2) * i / 6
+    p.cyl("dog_tunnel_rib", (xx - 0.03, ty_, 0.33), (xx + 0.03, ty_, 0.33), 0.345, "painted_metal_agility_yellow")
+  p.collider("tunnel_col", ((tx_a + tx_b) / 2, ty_, 0.35), ((tx_b - tx_a) / 2 + 0.05, 0.36, 0.35))
+  # A-frame (two ramps meeting at 0.9 m), along y
+  afx, afy = 26.0, 19.4
+  run_, peak = 1.25, 0.9
+  ang = math.atan2(peak, run_)
+  hl = math.hypot(run_, peak) / 2
+  for s in (-1, 1):
+    ay_ = (0, -s * math.cos(ang), math.sin(ang))  # ramp rises towards the peak
+    c3 = (afx, afy + s * run_ / 2, peak / 2)
+    db.obb(c3, (0.45, hl, 0.025), "painted_metal_agility_red", (1, 0, 0), ay_, tuple(np.cross((1, 0, 0), ay_).tolist()))
+    # yellow contact zone at the foot
+    foot = (afx, afy + s * (run_ - 0.27 * math.cos(ang)), 0.27 * math.sin(ang) + 0.005)
+    db.obb(foot, (0.455, 0.32, 0.032), "painted_metal_agility_yellow", (1, 0, 0), ay_, tuple(np.cross((1, 0, 0), ay_).tolist()))
+  p.collider("aframe_col", (afx, afy, 0.45), (0.48, run_, 0.45))
+  # weave poles on a base rail
+  wy = 15.3
+  db.box((20.9, wy - 0.04, 0.0), (24.1, wy + 0.04, 0.04), "painted_metal_agility_blue")
+  for i in range(6):
+    xx = 21.0 + 0.6 * i
+    db.box((xx - 0.014, wy - 0.014, 0.04), (xx + 0.014, wy + 0.014, 0.95), "painted_metal_agility_yellow" if i % 2 else "painted_metal_agility_red")
+  p.collider("weave_col", (22.5, wy, 0.48), (1.62, 0.1, 0.48))
+  # tyre jump
+  hx_, hy_ = 19.3, 16.9
+  for s in (-0.55, 0.55):
+    db.box((hx_ + s - 0.03, hy_ - 0.03, 0.0), (hx_ + s + 0.03, hy_ + 0.03, 1.25), "painted_metal_agility_blue")
+  db.box((hx_ - 0.55, hy_ - 0.03, 1.22), (hx_ + 0.55, hy_ + 0.03, 1.28), "painted_metal_agility_blue")
+  for k in range(16):
+    a0 = 2 * math.pi * k / 16
+    q0 = (hx_ + 0.34 * math.cos(a0), hy_, 0.78 + 0.34 * math.sin(a0))
+    a1 = 2 * math.pi * (k + 1) / 16
+    q1 = (hx_ + 0.34 * math.cos(a1), hy_, 0.78 + 0.34 * math.sin(a1))
+    db.rod(q0, q1, 0.05, "kiosk_dark")
+  for s in (-0.3, 0.3):  # chains from the top bar to the tyre
+    db.rod((hx_ + s, hy_, 1.22), (hx_ + s * 0.7, hy_, 1.06), 0.008, "metal_chain")
+  p.collider("tyre_col", (hx_, hy_, 0.64), (0.6, 0.08, 0.64))
+  db.flush("dog_kit")
+  bin_(p, dog_gate_x + 2.1, dy0 - 0.8)
+  # bag dispenser post outside the airlock
+  p.box("dog_bag_post", (dog_gate_x - 2.1, dy0 - 0.8, 0.6), (0.04, 0.04, 0.6), "painted_metal_green", collide=True)
+  p.box("dog_bag_box", (dog_gate_x - 2.1, dy0 - 0.84, 1.05), (0.12, 0.06, 0.15), "painted_metal_green")
 
   # ---------------------------------------------------------------- playground
   qx0, qy0, qx1, qy1 = PLAY
@@ -837,8 +1281,10 @@ def build_city_park() -> None:
   p.bmm("play_surface", (11.0, -21.5, 0.02), (16.4, -18.0, 0.024), "play_rubber_terracotta")
   p.bmm("play_surface", (18.6, -19.6, 0.02), (22.0, -14.0, 0.024), "play_rubber_terracotta")
   holes.append(rect(qx0 - 0.15, qy0 - 0.15, qx1 + 0.15, qy1 + 0.15))
-  picket_fence(p, [(qx0, qy1), (qx1, qy1), (qx1, qy0), (qx0, qy0), (qx0, qy1)], 1.0, "painted_metal_green", post_step=2.0, picket=0.2,
-               gates=[(0, play_gate_x - qx0 - 0.9, play_gate_x - qx0 + 0.9)], name="play_fence")
+  pf = p.batch()
+  picket_fence(p, [(qx0, qy1), (qx1, qy1), (qx1, qy0), (qx0, qy0), (qx0, qy1)], 1.0, "painted_metal_green", post_step=2.0, picket=0.12,
+               gates=[(0, play_gate_x - qx0 - 0.9, play_gate_x - qx0 + 0.9)], name="play_fence", bt=pf, post_w=0.035)
+  pf.flush("play_fence")
   # swings (A-frames + top bar + 2 seats)
   sy = -19.75
   sx0, sx1 = 11.6, 15.8
@@ -849,16 +1295,16 @@ def build_city_park() -> None:
   p.cyl("swing_bar", (sx0, sy, top), (sx1, sy, top), 0.05, "painted_metal_play_blue")
   for scx in (sx0 + 1.05, sx1 - 1.05):
     for ddx in (-0.2, 0.2):
-      p.cyl("swing_chain", (scx + ddx, sy, top), (scx + ddx, sy, 0.48), 0.008, "metal_chain")
-    p.box("swing_seat", (scx, sy, 0.46), (0.24, 0.1, 0.025), "kiosk_dark")
+      p.cyl("swing_chain", (scx + ddx, sy, top), (scx + ddx, sy, 0.5), 0.014, "metal_chain")
+    p.box("swing_seat", (scx, sy, 0.47), (0.25, 0.11, 0.03), "play_rubber_seat")
   p.collider("swing_col", ((sx0 + sx1) / 2, sy, 1.1), ((sx1 - sx0) / 2 + 0.1, 0.85, 1.1), lint=True)
   # sandpit with a timber border
   sp0, sp1 = (11.4, -17.2), (15.2, -14.5)
   p.bmm("sand", (sp0[0], sp0[1], 0.0), (sp1[0], sp1[1], 0.1), "gravel_sand")
   for (a, b_) in [((sp0[0], sp0[1]), (sp1[0], sp0[1])), ((sp0[0], sp1[1]), (sp1[0], sp1[1])),
                   ((sp0[0], sp0[1]), (sp0[0], sp1[1])), ((sp1[0], sp0[1]), (sp1[0], sp1[1]))]:
-    p.seg_box("sand_border", a, b_, 0.09, 0.0, 0.28, "deck_wood_play", ext=0.09)
-  p.collider("sand_col", ((sp0[0] + sp1[0]) / 2, (sp0[1] + sp1[1]) / 2, 0.14), ((sp1[0] - sp0[0]) / 2 + 0.09, (sp1[1] - sp0[1]) / 2 + 0.09, 0.14), lint=True)
+    p.seg_box("sand_border", a, b_, 0.11, 0.0, 0.3, "concrete_kerb", ext=0.11)
+  p.collider("sand_col", ((sp0[0] + sp1[0]) / 2, (sp0[1] + sp1[1]) / 2, 0.14), ((sp1[0] - sp0[0]) / 2 + 0.11, (sp1[1] - sp0[1]) / 2 + 0.11, 0.15), lint=True)
   # climbing tower + slide (south) + ladder (north)
   twx, twy = 20.3, -15.4
   ph = 1.1
@@ -905,8 +1351,14 @@ def build_city_park() -> None:
   tree(cx + 0.4, cy + 0.3, "broadleaf")  # specimen tree on the top
   for t in (0.9, 2.6, 4.3):
     tree(cx + 4.2 * math.cos(t), cy + 4.2 * math.sin(t), "birch")
-  decor.append({"kind": "flowers", "polygon": ellipse(cx - 1.5, cy - 2.6, 1.8, 0.9, 12, 0.5), "density": 6, "seed": 380,
-                "colors": ["#f7f1e3", "#f2c14e", "#8e6cc0"]})
+  # planted drift and a few boulders on the mound's sunny south face
+  decor.append({"kind": "flowers", "polygon": ellipse(cx - 1.2, cy - 2.4, 2.0, 0.95, 14, 0.5), "density": 40, "seed": 380,
+                "colors": ["#8452c8", "#a07ad8", "#f7f3e8"]})
+  decor.append({"kind": "flowers", "polygon": ellipse(cx + 2.3, cy - 1.0, 1.1, 0.7, 12, -0.6), "density": 40, "seed": 381,
+                "colors": ["#f5c518", "#ffd83a"]})
+  for (ra, rr, hh) in ((1.95, 2.7, 0.5), (2.35, 3.2, 0.32), (5.6, 2.9, 0.42)):
+    rx_, ry_ = cx + rr * math.cos(ra), cy + rr * math.sin(ra)
+    lib.place_model(b, "rock_07", rx_, ry_, mound_height(rx_, ry_) - 0.06, ra * 2.1, "f1", fit=("h", hh), label=f"mound rock {ra}")
   pw, pd, ph_ = lib.model_size("wooden_picnic_table")
   for yy in (-16.0, -20.6):
     lib.place_model(b, "wooden_picnic_table", -5.0, yy, 0.0, math.pi / 2, "f1", label=f"picnic {yy}")
@@ -942,7 +1394,7 @@ def build_city_park() -> None:
         return False
     if math.hypot((x - pcx_) / (pa + 1.0 + r), (y - pcy_) / (pb + 1.0 + r)) < 1.0:
       return False
-    if math.hypot(x - look_c[0], y - look_c[1]) < 2.6 + r:
+    if math.hypot(x - look_c[0], y - look_c[1]) < 3.4 + r:
       return False
     for line, w in paths:
       if line is loop:
@@ -1011,7 +1463,7 @@ def build_city_park() -> None:
         return False
     if math.hypot((x - pcx_) / (pa + 1.4), (y - pcy_) / (pb + 1.4)) < 1.0:
       return False
-    if math.hypot(x - look_c[0], y - look_c[1]) < 3.2:
+    if math.hypot(x - look_c[0], y - look_c[1]) < 4.0:
       return False
     if mound_height(x, y) > 0.05 and math.hypot(x - cx, y - cy) > 1.0 and abs(math.hypot(x - cx, y - cy) - 4.2) > 0.2:
       return False
@@ -1048,9 +1500,14 @@ def build_city_park() -> None:
     belt += [(-PX + 2.6 + rng.uniform(0, 1.2), t + rng.uniform(-1, 1)), (PX - 2.6 - rng.uniform(0, 1.2), t + rng.uniform(-1, 1))]
   for (x, y) in belt:
     r_ = rng.uniform()
-    add_tree(x, y, "conifer" if r_ < 0.2 else ("birch" if r_ < 0.4 else "broadleaf"), path_clear=1.2, spacing=4.6)
+    add_tree(x, y, "conifer" if r_ < 0.25 else "broadleaf", path_clear=1.2, spacing=4.6)
   # lawn specimens and small groves
-  groves = [(-12.0, 4.0, 3), (-8.0, -3.5, 2), (10.0, 8.5, 2), (9.0, -5.0, 2), (-24.5, 3.0, 3), (24.5, 9.5, 2), (25.0, -8.0, 3),
+  # birches only in clumps of three (multi-stem groups, slightly irregular)
+  for (gx, gy) in ((-12.0, 4.0), (25.0, -8.0)):
+    for k in range(3):
+      a = k * 2 * math.pi / 3 + rng.uniform(-0.3, 0.3)
+      add_tree(gx + 1.0 * math.cos(a), gy + 1.0 * math.sin(a), "birch", spacing=1.4)
+  groves = [(-12.0, 4.0, 0), (-8.0, -3.5, 2), (10.0, 8.5, 2), (9.0, -5.0, 2), (-24.5, 3.0, 3), (24.5, 9.5, 2), (25.0, -8.0, 0),
             (6.0, -19.0, 2), (-12.0, 21.0, 2), (12.0, 21.0, 2), (-6.0, 11.0, 1), (6.5, 12.5, 1)]
   for gx, gy, cnt in groves:
     got = 0
@@ -1058,7 +1515,7 @@ def build_city_park() -> None:
       if got >= cnt:
         break
       a, r_ = rng.uniform(0, 2 * math.pi), 2.2 * math.sqrt(rng.uniform())
-      sp = ["broadleaf", "birch", "conifer"][int(rng.choice(3, p=[0.6, 0.3, 0.1]))]
+      sp = ["broadleaf", "conifer"][int(rng.choice(2, p=[0.85, 0.15]))]
       if add_tree(gx + r_ * math.cos(a), gy + r_ * math.sin(a), sp, spacing=4.0):
         got += 1
   # trunk colliders for every reachable tree
@@ -1069,7 +1526,7 @@ def build_city_park() -> None:
     p.obstacles.append(dict(kind="circle", cx=x, cy=y, r=0.15))
   for sp, pts_ in trees.items():
     if pts_:
-      decor.append({"kind": "trees", "species": sp, "points": pts_, "scale": [0.9, 1.25], "seed": 400 + len(sp)})
+      decor.append({"kind": "trees", "species": sp, "points": pts_, "scale": [0.75, 0.95] if sp == "birch" else [0.9, 1.25], "seed": 400 + len(sp)})
   decor.append({"kind": "trees", "species": "broadleaf", "points": street_trees, "scale": [0.8, 1.0], "seed": 420})
   # trees in the north/west verges and courtyards behind (visual context, no shadows)
   far_pts = []
@@ -1093,15 +1550,15 @@ def build_city_park() -> None:
     poly = rect(s * 2.1 if s > 0 else -5.6, -PY + 1.9, 5.6 if s > 0 else -2.1, -PY + 3.1)
     p.bmm("gate_bed", (poly[0][0], poly[0][1], 0.0), (poly[2][0], poly[2][1], 0.014), "dirt_bed")
     holes.append(rect(poly[0][0] - 0.1, poly[0][1] - 0.1, poly[2][0] + 0.1, poly[2][1] + 0.1))
-    decor.append({"kind": "flowers", "polygon": poly, "density": 22, "seed": 470 + s, "colors": ["#d8434e", "#f7f1e3", "#f2c14e"]})
+    decor.append({"kind": "flowers", "polygon": poly, "density": 55, "seed": 470 + s, "colors": ["#c8202e", "#e0303c", "#fbf8ef"]})
     poly = rect(PX - 3.1, (GATE_E[1] + 0.2) if s > 0 else (GATE_E[0] - 3.5), PX - 1.9, (GATE_E[1] + 3.5) if s > 0 else (GATE_E[0] - 0.2))
     p.bmm("gate_bed", (poly[0][0], poly[0][1], 0.0), (poly[2][0], poly[2][1], 0.014), "dirt_bed")
     holes.append(rect(poly[0][0] - 0.1, poly[0][1] - 0.1, poly[2][0] + 0.1, poly[2][1] + 0.1))
-    decor.append({"kind": "flowers", "polygon": poly, "density": 22, "seed": 480 + s, "colors": ["#8e6cc0", "#f7f1e3", "#e86a92"]})
+    decor.append({"kind": "flowers", "polygon": poly, "density": 55, "seed": 480 + s, "colors": ["#6a3fb0", "#8452c8", "#f5c518"]})
 
   # grass: one field over the park, holes for everything that is not lawn
   decor.insert(0, {"kind": "grass", "polygon": rect(-PX + 0.05, -PY + 0.05, PX - 0.05, PY - 0.05), "exclude": holes,
-                   "density": 40, "height": 0.11, "seed": 1})
+                   "density": 40, "height": 0.11, "seed": 1, "colors": ["#2d4a1e", "#78a043", "#a39a58"]})
 
   # ---------------------------------------------------------------- checks
   issues = lint_overlaps(lib.footprints, p.walls)

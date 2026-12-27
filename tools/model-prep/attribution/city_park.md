@@ -50,3 +50,19 @@ Poly Haven licence: CC0 1.0 (https://polyhaven.com/license). No attribution need
   (ours: 1.0 m picket fence with a gate).
 - General form (walled square with a central fountain plaza, axial promenades from the gates, perimeter hedge
   and tree belt, kiosk cafe on the axis): the classic European/London garden-square and city-park pattern.
+
+## Polish round (art-director review) — what changed and the references behind it
+
+- Dog run rebuilt with a double-gate entry ("airlock") and a 1.2 m vertical-bar fence matching the playground fence,
+  agility kit (bar jumps, tunnel, A-frame with yellow contact zones, 6 weave poles, tyre jump), a bark zone under a shade
+  tree with a tree-surround bench, a gravel zone and a lawn corner. The double-gate entry and mixed surfacing are the
+  standard dog-run layout in the NYC dog park presentation above and in typical municipal dog-park guidelines.
+- Street buildings: mixed-use blocks with traditional shopfronts (stall riser, mullioned bays 1.6-2.4 m, recessed door,
+  transom, fascia with sign panel, optional retractable awning), framed sash windows with sills, stone lintels on brick
+  blocks, cornice and string course, occasional recessed top storey, rooftop plant rooms. Proportions follow the
+  common shopfront-design-guide anatomy (stall riser / display window / transom / fascia / pilasters) used by many
+  UK and US conservation-area design guides. All generated geometry, no third-party assets, no real names or brands.
+- Pond: formal raised pond with marginal reeds along the back third, lily pads, edge boulders (`rock_07`), a planted
+  border between coping and lawn, and a baluster railing that matches the perimeter ironwork.
+- Gravel paths: 0.14 m granite sett edging along all gravel edges (also reads as threshold bands where the loop
+  crosses the granite promenades).
