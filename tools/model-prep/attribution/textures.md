@@ -1,7 +1,7 @@
 # Textures and HDRI (public/sim/textures, public/sim/env)
 
 All assets are **CC0 1.0** (public domain). No attribution is legally required; it's recorded here for provenance.
-Downloaded at 1k, then resized to 512 px (1024 px for wood_floor, wall_paint and grass), re-encoded as JPEG (q≈82).
+Downloaded at 1k, then resized to 512 px (1024 px for wood_floor, wall_paint, grass, tatami, light_oak and vinyl_floor), re-encoded as JPEG (q≈82).
 Albedos were partly desaturated and brightness-normalised so the MJCF `rgba` tints them (see docs/SCENE_CONTRACT.md).
 Processing script: kept outside the repo (Pillow: resize, `ImageEnhance.Color`, brightness normalisation).
 
@@ -29,6 +29,18 @@ Processing script: kept outside the repo (Pillow: resize, `ImageEnhance.Color`, 
 | bark | Bark Brown 02 (Poly Haven) | https://polyhaven.com/a/bark_brown_02 | Rob Tuytel | CC0 |
 | leaves (also `hedge`) | Grass001 (ambientCG) | https://ambientcg.com/view?id=Grass001 | Lennart Demes (ambientCG) | CC0 |
 | roof_tiles | Roof Tiles (Poly Haven) | https://polyhaven.com/a/roof_tiles | Stephan Seeliger | CC0 |
+| tatami (scenes-v2) | Tatami Mat (Poly Haven) | https://polyhaven.com/a/tatami_mat | Charlotte Baglioni | CC0 |
+| shoji_paper (scenes-v2) | Paper001 (ambientCG) | https://ambientcg.com/view?id=Paper001 | Lennart Demes (ambientCG) | CC0 |
+| light_oak (scenes-v2) | Laminate Floor 02 (Poly Haven) | https://polyhaven.com/a/laminate_floor_02 | Dario Barresi, Charlotte Baglioni | CC0 |
+| painted_metal (scenes-v2) | Blue Metal Plate (Poly Haven), fully desaturated, contrast 0.4 | https://polyhaven.com/a/blue_metal_plate | Rob Tuytel | CC0 |
+| brushed_metal (scenes-v2) | Metal009 (ambientCG) | https://ambientcg.com/view?id=Metal009 | Lennart Demes (ambientCG) | CC0 |
+| epoxy_floor (scenes-v2) | Smooth Concrete Floor (Poly Haven), desaturated, contrast 0.4 | https://polyhaven.com/a/smooth_concrete_floor | Dimitrios Savva | CC0 |
+| vinyl_floor (scenes-v2) | Procedural vinyl composite tile (0.3 m, speckled), generated with numpy/Pillow for this project | (own work) | robot-playground | CC0 |
+| stone_paving (scenes-v2) | Granite Tile 04 (Poly Haven) | https://polyhaven.com/a/granite_tile_04 | Amal Kumar | CC0 |
+| hotel_carpet (scenes-v2) | Carpet008 (ambientCG) | https://ambientcg.com/view?id=Carpet008 | Lennart Demes (ambientCG) | CC0 |
+| leather (scenes-v2) | Leather White (Poly Haven) | https://polyhaven.com/a/leather_white | Rob Tuytel | CC0 |
+| terrazzo (scenes-v2) | Terrazzo Tiles (Poly Haven) | https://polyhaven.com/a/terrazzo_tiles | Amal Kumar | CC0 |
+| polished_stone (scenes-v2) | Marble 01 (Poly Haven) | https://polyhaven.com/a/marble_01 | Rob Tuytel | CC0 |
 
 | HDRI (public/sim/env/…) | Source | URL | Author(s) | License |
 |---|---|---|---|---|

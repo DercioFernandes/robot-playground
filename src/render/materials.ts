@@ -32,6 +32,10 @@ interface SetDef {
   antiTile?: boolean;
   /** Polish (0..1): lowers roughness for glossy surfaces. */
   clearcoat?: number;
+  /** Metalness (default 0). */
+  metal?: number;
+  /** Self-illumination (0..1) from the tinted albedo: backlit paper (shoji). */
+  glow?: number;
 }
 
 const SETS: Record<string, SetDef> = {
@@ -58,10 +62,38 @@ const SETS: Record<string, SetDef> = {
   leaves: { dir: 'leaves', scale: 1.2, rough: 1.0, normal: 1.2, antiTile: true },
   hedge: { dir: 'leaves', scale: 0.8, rough: 1.0, normal: 1.4 },
   roof_tiles: { dir: 'roof_tiles', scale: 2.0, rough: 1.0, normal: 1.0 },
+  // scenes-v2 (scales are the source scans' real-world sizes)
+  tatami: { dir: 'tatami', scale: 1.8, rough: 1.0, normal: 0.8 },
+  shoji_paper: { dir: 'shoji_paper', scale: 0.6, rough: 1.0, normal: 0.4, glow: 0.35 },
+  light_oak: { dir: 'light_oak', scale: 1.7, rough: 0.8, normal: 0.5, clearcoat: 0.3 },
+  painted_metal: { dir: 'painted_metal', scale: 2.5, rough: 0.7, normal: 0.4, clearcoat: 0.3, metal: 0.25 },
+  brushed_metal: { dir: 'brushed_metal', scale: 1.0, rough: 0.55, normal: 0.25, metal: 0.9 },
+  epoxy_floor: { dir: 'epoxy_floor', scale: 2.0, rough: 0.5, normal: 0.15, clearcoat: 0.6, antiTile: true },
+  vinyl_floor: { dir: 'vinyl_floor', scale: 1.2, rough: 1.0, normal: 0.6 },
+  stone_paving: { dir: 'stone_paving', scale: 2.0, rough: 1.0, normal: 0.9 },
+  hotel_carpet: { dir: 'hotel_carpet', scale: 1.6, rough: 1.0, normal: 0.8 },
+  leather: { dir: 'leather', scale: 0.3, rough: 0.7, normal: 0.6, clearcoat: 0.2 },
+  terrazzo: { dir: 'terrazzo', scale: 2.0, rough: 0.5, normal: 0.3, clearcoat: 0.5 },
+  polished_stone: { dir: 'polished_stone', scale: 1.5, rough: 0.4, normal: 0.3, clearcoat: 0.6 },
 };
 
 /** Name prefix -> set. Order matters: more specific prefixes first. */
 const PREFIXES: [string, keyof typeof SETS][] = [
+  // scenes-v2 sets (none of these names start with an older prefix)
+  ['light_oak', 'light_oak'],
+  ['oak', 'light_oak'],
+  ['tatami', 'tatami'],
+  ['shoji', 'shoji_paper'],
+  ['painted_metal', 'painted_metal'],
+  ['brushed_metal', 'brushed_metal'],
+  ['stainless', 'brushed_metal'],
+  ['epoxy', 'epoxy_floor'],
+  ['vinyl', 'vinyl_floor'],
+  ['hotel_carpet', 'hotel_carpet'],
+  ['leather', 'leather'],
+  ['terrazzo', 'terrazzo'],
+  ['polished_stone', 'polished_stone'],
+  ['granite', 'polished_stone'],
   ['wood_floor', 'wood_floor'],
   ['wood_dark', 'wood_dark'],
   ['deck_wood', 'deck_wood'],
@@ -110,8 +142,9 @@ const PREFIXES: [string, keyof typeof SETS][] = [
 
 export function setForName(name: string): keyof typeof SETS | null {
   const n = name.toLowerCase();
-  // "stone_path" must beat "stone"
-  if (n.startsWith('stone_path') || n.startsWith('stone_paving')) return 'paving';
+  // "stone_path" / "stone_paving" must beat "stone"
+  if (n.startsWith('stone_paving')) return 'stone_paving';
+  if (n.startsWith('stone_path')) return 'paving';
   for (const [p, s] of PREFIXES) if (n.startsWith(p)) return s;
   return null;
 }
@@ -293,13 +326,17 @@ function textured(setName: keyof typeof SETS, color: THREE.Color, opacity: numbe
       normalScale: new THREE.Vector2(def.normal ?? 1, def.normal ?? 1),
       roughnessMap: t.roughnessMap,
       roughness: def.rough,
-      metalness: 0,
+      metalness: def.metal ?? 0,
       color,
       transparent: opacity < 1,
       opacity,
     };
     // Polished sets get a lower roughness instead of a (costly) clear-coat layer.
     if (def.clearcoat) params.roughness = def.rough * (1 - def.clearcoat * 0.5);
+    if (def.glow) {
+      params.emissive = color.clone().multiplyScalar(def.glow);
+      params.emissiveMap = t.map;
+    }
     const m = new THREE.MeshStandardMaterial(params);
     if (def.antiTile) patchAntiTile(m);
     return m;
@@ -309,7 +346,18 @@ function textured(setName: keyof typeof SETS, color: THREE.Color, opacity: numbe
 /** True if the material name maps to an outdoor-only surface (used to decide on a sky). */
 export function isOutdoorMaterial(name: string): boolean {
   const s = setForName(name);
-  return s === 'grass' || s === 'dirt' || s === 'gravel' || s === 'asphalt' || s === 'paving' || s === 'leaves' || s === 'hedge';
+  return s === 'grass' || s === 'dirt' || s === 'gravel' || s === 'asphalt' || s === 'paving' || s === 'stone_paving' || s === 'leaves' || s === 'hedge';
+}
+
+/** Glass, light panels and mirrors don't cast shadows (windows must let the sun in). */
+export function castsShadow(matName: string): boolean {
+  const n = matName.toLowerCase();
+  return !(n.startsWith('glass') || n.startsWith('mirror') || isLightName(n));
+}
+
+/** `light_*` = emissive panel, except the `light_oak` wood set. */
+function isLightName(n: string): boolean {
+  return n.startsWith('light_') && !n.startsWith('light_oak');
 }
 
 export function materialFor(q: MaterialQuery): THREE.Material {
@@ -340,8 +388,35 @@ export function materialFor(q: MaterialQuery): THREE.Material {
     return cached('grid', () => new THREE.MeshStandardMaterial({ map: grid(), roughness: 0.9, metalness: 0 }));
   }
   if (n.startsWith('glass')) {
-    return cached(`glass:${c.getHexString()}`, () =>
-      new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.05, metalness: 0, transmission: 0.6, transparent: true, opacity: 0.35 }),
+    // Alpha-blended, glossy (env-map reflections, stronger at grazing angles). No
+    // transmission pass: that re-renders the scene every frame. rgba alpha = opacity
+    // (alpha 1 is taken as "unspecified" -> 0.3). glass_frosted_*: matte, more opaque.
+    const frosted = n.startsWith('glass_frosted');
+    const a = q.color[3] >= 0.999 ? 0.3 : q.color[3];
+    const opacity = frosted ? Math.max(a, 0.55) : Math.min(Math.max(a, 0.08), 0.95);
+    return cached(`glass:${c.getHexString()}:${opacity}:${frosted}`, () =>
+      new THREE.MeshPhysicalMaterial({
+        color: c,
+        roughness: frosted ? 0.45 : 0.03,
+        metalness: 0,
+        ior: 1.5,
+        specularIntensity: 1,
+        envMapIntensity: 1.4,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+  }
+  if (n.startsWith('mirror')) {
+    // Cheap mirror: chrome that reflects the environment map (not the live scene).
+    return cached(`mirror:${c.getHexString()}`, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.03, metalness: 1, envMapIntensity: 1.2 }));
+  }
+  if (isLightName(n)) {
+    // Light panels, lit signs and windows: glow in the rgba colour (rgba brightness = strength).
+    return cached(`light:${c.getHexString()}`, () =>
+      new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2.2, roughness: 0.7, metalness: 0 }),
     );
   }
   if (n.startsWith('metal')) {

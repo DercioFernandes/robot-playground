@@ -14,7 +14,7 @@
 // Flags: --w=1400 --h=900 --ui (keep the UI visible; hidden by default) --timeout=MS (load wait, default 400000)
 //
 // Prints console errors / failed requests and exits 1 if there were any.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { chromium } from '../../../tools/node_modules/playwright/index.mjs';
 
@@ -26,6 +26,33 @@ if (!url) {
   process.exit(2);
 }
 mkdirSync(prefix.endsWith('/') ? prefix : dirname(prefix), { recursive: true });
+
+// One screenshot browser at a time on this machine (they use ~4 GB each and the laptop is
+// shared with other sessions). A lock dir in websites/.shots; a stale lock (dead pid, or past
+// holdUntil for a manual hold) is taken over. Hold manually: write owner.json with
+// {"pid":0,"holdUntil":<epoch ms>} into the lock dir.
+const LOCK = new URL('../../../.shots/.scene-shot.lock/', import.meta.url);
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+for (let waited = 0; ; waited += 3000) {
+  try {
+    mkdirSync(LOCK, { recursive: false });
+    writeFileSync(new URL('owner.json', LOCK), JSON.stringify({ pid: process.pid, started: Date.now() }));
+    break;
+  } catch (e) {
+    if (e.code !== 'EEXIST') { mkdirSync(new URL('..', LOCK), { recursive: true }); continue; }
+    let o = null;
+    try { o = JSON.parse(readFileSync(new URL('owner.json', LOCK), 'utf8')); } catch {}
+    const stale = o && (o.holdUntil ? Date.now() > o.holdUntil : !alive(o.pid));
+    if (stale || (!o && waited > 10000)) { rmSync(LOCK, { recursive: true, force: true }); continue; }
+    if (waited % 60000 === 0) console.error(`scene-shot: waiting for another screenshot run (${Math.round(waited / 1000)} s)`);
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+const releaseLock = () => {
+  try { if (JSON.parse(readFileSync(new URL('owner.json', LOCK), 'utf8')).pid === process.pid) rmSync(LOCK, { recursive: true, force: true }); } catch {}
+};
+process.on('exit', releaseLock);
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { releaseLock(); process.exit(130); });
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: +(flags.w ?? 1400), height: +(flags.h ?? 900) } });

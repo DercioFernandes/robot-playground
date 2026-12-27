@@ -37,7 +37,9 @@ function readUrl(): { robot: string; scene: string } {
   const p = new URLSearchParams(location.search);
   const robot = ROBOTS[p.get('robot') ?? ''] ? p.get('robot')! : 'g1';
   const scene = p.get('scene') ?? '';
-  return { robot, scene: ROBOTS[robot].scenes.includes(scene) ? scene : ROBOTS[robot].defaultScene };
+  // A scene named in the URL loads even if it is not in the robot's picker list yet
+  // (scenes under construction, screenshots); unknown ids fall back to the default.
+  return { robot, scene: ROBOTS[robot].scenes.includes(scene) || SCENES[scene] ? scene : ROBOTS[robot].defaultScene };
 }
 
 /** Services the future agent / navigation phases plug into (exposed on window.playground for debugging). */

@@ -1,6 +1,7 @@
 import loadMujoco from '@mujoco/mujoco';
 import type { MainModule, MjData, MjModel } from '@mujoco/mujoco';
 import type { DecorItem } from '../render/decor';
+import type { SceneLighting } from '../render/SceneRenderer';
 
 export type Mujoco = MainModule;
 export type { MjData, MjModel };
@@ -23,7 +24,8 @@ async function fetchBytes(url: string, signal?: AbortSignal): Promise<Uint8Array
   return new Uint8Array(await res.arrayBuffer());
 }
 
-export interface SceneManifest {
+/** Lighting fields (lights, exposure, sun, sky, ambient) are documented in docs/SCENE_CONTRACT.md. */
+export interface SceneManifest extends SceneLighting {
   id: string;
   mjcf: string;
   /** Extra files the MJCF references, relative to the scene folder (heightfields, textures). */

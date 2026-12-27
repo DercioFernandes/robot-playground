@@ -148,6 +148,7 @@ export class SimRuntime {
     this.decimation = Math.max(1, Math.round(ctl.getPolicyConfig()!.control_dt / this.model.opt.timestep));
     opts.onProgress?.('Building scene');
     this.renderer.build(mj, this.model, ctl.rootBodyId, opts.palette, opts.background);
+    this.renderer.setLighting(loaded.scene, this.lowQuality);
     const eyeBody = opts.eye ? mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.eye.body) : -1;
     this.eye = opts.eye && eyeBody >= 0 ? { body: eyeBody, mount: opts.eye } : null;
     if (opts.eye && eyeBody < 0) console.warn(`eye camera body "${opts.eye.body}" not found`);
@@ -166,6 +167,7 @@ export class SimRuntime {
         .catch((e) => console.warn('decor', e));
       if (token !== this.loadToken) return;
     }
+    this.renderer.captureReflections();
     const pose = ctl.getBasePose();
     this.frameRobot(pose.yaw);
     this.renderer.setCameraMode(this.renderer.getCameraMode(), this.focusPoint());

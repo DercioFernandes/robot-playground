@@ -14,7 +14,51 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import type { MjData, MjModel, Mujoco, ScenePropConfig } from '../sim/mujoco';
 import { baseUrl } from '../sim/mujoco';
 import { buildDecor, type DecorHandle, type DecorItem } from './decor';
-import { isOutdoorMaterial, materialFor, type ScenePalette } from './materials';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { castsShadow, isOutdoorMaterial, materialFor, type ScenePalette } from './materials';
+
+/** scene.json `lights[]` entry (MuJoCo world frame, z up, metres). See docs/SCENE_CONTRACT.md. */
+export interface SceneLight {
+  type: 'point' | 'spot' | 'rect';
+  pos: [number, number, number];
+  /** Spot/rect aim point (default: straight down). */
+  target?: [number, number, number];
+  /** "#rrggbb" or [r, g, b] in 0..1 (default warm white). */
+  color?: string | [number, number, number];
+  /** three.js physical units: candela for point/spot, nits for rect. */
+  intensity: number;
+  /** Point/spot cut-off range in metres (0 = unlimited). */
+  distance?: number;
+  /** Spot cone half-angle in degrees (default 45) and edge softness 0..1 (default 0.5). */
+  angle?: number;
+  penumbra?: number;
+  /** Rect panel width and height in metres (default 0.6 x 0.6). */
+  size?: [number, number];
+  /** Point/spot only; at most MAX_SHADOW_LIGHTS honoured, and only with shadows on. */
+  castShadow?: boolean;
+}
+
+/** scene.json lighting fields. */
+export interface SceneLighting {
+  lights?: SceneLight[];
+  /** Tone-mapping exposure (default 0.95). */
+  exposure?: number;
+  /** false: no sun (interiors lit by `lights`); or a sun override. */
+  sun?: boolean | { intensity?: number; color?: string };
+  /** Force the HDRI sky background on (city view through windows) or off (indoor scene with outdoor materials). */
+  sky?: boolean;
+  /** Multiplies the hemisphere fill and environment-map lighting (default 1). */
+  ambient?: number;
+}
+
+const MAX_LIGHTS = 16;
+const MAX_LIGHTS_LOW = 8;
+const MAX_SHADOW_LIGHTS = 2;
+
+function lightColor(c: SceneLight['color']): THREE.Color {
+  if (Array.isArray(c)) return new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+  return new THREE.Color(c ?? '#fff1e0');
+}
 
 export type CameraMode = 'orbit' | 'follow' | 'map' | 'eye';
 
@@ -77,12 +121,18 @@ export class SceneRenderer {
   private decorToken = 0;
   private readonly startTime = performance.now();
   private propToken = 0;
+  /** scene.json lighting (lights, exposure, sun, sky, ambient). */
+  private lighting: SceneLighting = {};
+  private sceneLights: THREE.Object3D[] = [];
+  private shadowsOn: boolean;
+  private static rectLibReady = false;
   overlay: THREE.Group = new THREE.Group();
 
   constructor(
     private readonly container: HTMLElement,
     quality: RenderQuality,
   ) {
+    this.shadowsOn = quality.shadows;
     this.renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(quality.pixelRatio);
     this.renderer.shadowMap.enabled = quality.shadows;
@@ -161,8 +211,70 @@ export class SceneRenderer {
   setQuality(q: RenderQuality): void {
     this.renderer.setPixelRatio(q.pixelRatio);
     this.renderer.shadowMap.enabled = q.shadows;
-    this.sun.castShadow = q.shadows;
+    this.shadowsOn = q.shadows;
+    this.sun.castShadow = q.shadows && this.lighting.sun !== false;
+    for (const l of this.sceneLights) if ((l as THREE.Light).userData.wantsShadow) l.castShadow = q.shadows;
     this.resize();
+  }
+
+  /**
+   * Apply scene.json lighting: extra point / spot / rect lights, exposure, sun and sky
+   * overrides. Call after build() on every scene load (an empty object resets).
+   */
+  setLighting(cfg: SceneLighting, lowQuality = false): void {
+    for (const l of this.sceneLights) {
+      this.scene.remove(l);
+      (l as THREE.Light).dispose?.();
+    }
+    this.sceneLights = [];
+    this.lighting = cfg ?? {};
+    this.renderer.toneMappingExposure = this.lighting.exposure ?? 0.95;
+    const max = lowQuality ? MAX_LIGHTS_LOW : MAX_LIGHTS;
+    const specs = (this.lighting.lights ?? []).slice(0, max);
+    if ((this.lighting.lights?.length ?? 0) > max) console.warn(`scene lights: ${this.lighting.lights!.length} given, only the first ${max} are used`);
+    let shadowBudget = MAX_SHADOW_LIGHTS;
+    for (const s of specs) {
+      const color = lightColor(s.color);
+      const pos = mjToThree(s.pos[0], s.pos[1], s.pos[2]);
+      const tgt = s.target ? mjToThree(s.target[0], s.target[1], s.target[2]) : mjToThree(s.pos[0], s.pos[1], s.pos[2] - 1);
+      let light: THREE.Light;
+      if (s.type === 'rect') {
+        if (!SceneRenderer.rectLibReady) {
+          RectAreaLightUniformsLib.init();
+          SceneRenderer.rectLibReady = true;
+        }
+        const [w, h] = s.size ?? [0.6, 0.6];
+        const r = new THREE.RectAreaLight(color, s.intensity, w, h);
+        r.position.copy(pos);
+        r.lookAt(tgt);
+        light = r;
+      } else if (s.type === 'spot') {
+        const sp = new THREE.SpotLight(color, s.intensity, s.distance ?? 0, ((s.angle ?? 45) * Math.PI) / 180, s.penumbra ?? 0.5, 2);
+        sp.position.copy(pos);
+        sp.target.position.copy(tgt);
+        this.scene.add(sp.target);
+        this.sceneLights.push(sp.target);
+        light = sp;
+      } else {
+        const p = new THREE.PointLight(color, s.intensity, s.distance ?? 0, 2);
+        p.position.copy(pos);
+        light = p;
+      }
+      if (s.castShadow && s.type !== 'rect' && shadowBudget > 0) {
+        shadowBudget--;
+        light.userData.wantsShadow = true;
+        light.castShadow = this.shadowsOn && !lowQuality;
+        const sh = (light as THREE.PointLight | THREE.SpotLight).shadow;
+        sh.mapSize.set(512, 512);
+        sh.bias = -0.002;
+        sh.normalBias = 0.03;
+        sh.camera.near = 0.1;
+        sh.camera.far = s.distance || 25;
+      }
+      this.scene.add(light);
+      this.sceneLights.push(light);
+    }
+    this.applySky();
   }
 
   get domElement(): HTMLCanvasElement {
@@ -302,7 +414,7 @@ export class SceneRenderer {
       if (!isRobot && (t === GEOM.HFIELD || isOutdoorMaterial(matName))) this.outdoor = true;
       const material = materialFor({ color, matName, geomName, isRobot, type: t, palette, size: sz });
       const mesh = new THREE.Mesh(geo, material);
-      mesh.castShadow = t !== GEOM.PLANE && t !== GEOM.HFIELD;
+      mesh.castShadow = t !== GEOM.PLANE && t !== GEOM.HFIELD && castsShadow(matName);
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       mesh.userData.body = bodyid[i];
@@ -314,6 +426,7 @@ export class SceneRenderer {
       if (bodyid[i] !== 0) this.dynamicGeoms.push(entry);
       if (isRobot) this.robotMeshes.push(mesh);
       if (/_wall|_rail/.test(geomName)) this.occluders.push(mesh);
+      if (matName.toLowerCase().startsWith('mirror')) mesh.userData.mirror = true;
     }
     this.applySky();
   }
@@ -323,7 +436,8 @@ export class SceneRenderer {
    * lighting and light aerial fog; the bare test floor keeps its dark studio look.
    */
   private applySky(): void {
-    const outdoor = this.outdoor;
+    const L = this.lighting;
+    const outdoor = L.sky ?? this.outdoor;
     if (outdoor && this.skyTex) {
       this.scene.background = this.skyTex;
       this.scene.backgroundIntensity = 1.0;
@@ -333,9 +447,16 @@ export class SceneRenderer {
     }
     this.scene.fog = outdoor ? new THREE.Fog(0xc4d3e0, 30, 140) : new THREE.Fog(this.bgColor, 25, 90);
     this.scene.environment = outdoor ? (this.skyEnv ?? this.roomEnv) : this.roomEnv;
-    this.scene.environmentIntensity = outdoor ? 0.6 : 0.5;
-    this.hemi.intensity = outdoor ? 0.45 : 0.6;
-    this.sun.intensity = outdoor ? 3.0 : 2.4;
+    const ambient = L.ambient ?? 1;
+    this.scene.environmentIntensity = (outdoor ? 0.6 : 0.5) * ambient;
+    this.hemi.intensity = (outdoor ? 0.45 : 0.6) * ambient;
+    // sun: false removes the directional light (and its shadow pass) entirely
+    const sunOn = L.sun !== false;
+    this.sun.visible = sunOn;
+    this.sun.castShadow = sunOn && this.shadowsOn;
+    const sunCfg = typeof L.sun === 'object' ? L.sun : null;
+    this.sun.intensity = sunCfg?.intensity ?? (outdoor ? 3.0 : 2.4);
+    this.sun.color.set(sunCfg?.color ?? 0xfff0d8);
   }
 
   private meshGeometry(model: MjModel, m: number): THREE.BufferGeometry {
@@ -417,7 +538,48 @@ export class SceneRenderer {
     return geo;
   }
 
+  private reflectionTargets: THREE.WebGLCubeRenderTarget[] = [];
+  private reflectionToken = 0;
+
+  /**
+   * One-time reflections for `mirror_*` geoms: a cube map of the finished room taken
+   * from the mirror's centre (props included, robot and overlays hidden). Call once
+   * after props and decor are placed. Static: the robot does not appear in mirrors.
+   */
+  captureReflections(retake = true): void {
+    this.disposeReflections();
+    // wall/floor textures stream in after load: take the shot again once they are in
+    const token = ++this.reflectionToken;
+    if (retake) setTimeout(() => token === this.reflectionToken && this.captureReflections(false), 2500);
+    const mirrors = this.geoms.map((g) => g.mesh as THREE.Mesh).filter((m) => m.userData.mirror).slice(0, 4);
+    if (!mirrors.length) return;
+    this.root.updateMatrixWorld(true);
+    const hidden = [...this.robotMeshes, this.overlay, this.regionLines, this.dragLine, this.dragDot, ...mirrors].filter((o) => o.visible);
+    for (const o of hidden) o.visible = false;
+    const centre = new THREE.Vector3();
+    for (const m of mirrors) {
+      const rt = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType });
+      const cam = new THREE.CubeCamera(0.03, 60, rt);
+      new THREE.Box3().setFromObject(m).getCenter(centre);
+      cam.position.copy(centre);
+      this.scene.add(cam);
+      cam.update(this.renderer, this.scene);
+      this.scene.remove(cam);
+      const mat = (m.material as THREE.MeshStandardMaterial).clone();
+      mat.envMap = rt.texture;
+      m.material = mat;
+      this.reflectionTargets.push(rt);
+    }
+    for (const o of hidden) o.visible = true;
+  }
+
+  private disposeReflections(): void {
+    for (const rt of this.reflectionTargets) rt.dispose();
+    this.reflectionTargets = [];
+  }
+
   private clearGeoms(): void {
+    this.disposeReflections();
     for (const { mesh } of this.geoms) {
       this.root.remove(mesh);
       const m = mesh as THREE.Mesh;
