@@ -3,7 +3,7 @@
   "scene": "house",
   "frame": "world",
   "units": "meters",
-  "source": "Sears Honor Bilt 'The Magnolia' No. 2089 (1921 catalog, public domain), adapted",
+  "source": "Contemporary two-storey family house, modelled on current volume-builder plans (see attribution/house.md)",
   "floors": [
     {
       "id": "f1",
@@ -18,61 +18,29 @@
   ],
   "regions": [
     {
-      "id": "front_porch",
-      "label": "Front porch",
+      "id": "entry_hall",
+      "label": "Entry hall",
       "floor": "f1",
       "polygon": [
         [
-          -7.2,
-          -7.8
+          -2.6,
+          -5.5
         ],
         [
-          5.0,
-          -7.8
+          0.5,
+          -5.5
         ],
         [
-          5.0,
-          -4.8
+          0.5,
+          0.2
         ],
         [
-          -7.2,
-          -4.8
+          -2.6,
+          0.2
         ]
       ],
       "waypoint": {
-        "x": -1.1,
-        "y": -6.6,
-        "yaw": 1.5708
-      },
-      "tags": [
-        "outdoor",
-        "porch"
-      ]
-    },
-    {
-      "id": "reception_hall",
-      "label": "Reception hall",
-      "floor": "f1",
-      "polygon": [
-        [
-          -2.25,
-          -4.8
-        ],
-        [
-          0.0,
-          -4.8
-        ],
-        [
-          0.0,
-          -0.7
-        ],
-        [
-          -2.25,
-          -0.7
-        ]
-      ],
-      "waypoint": {
-        "x": -1.1,
+        "x": -1.5,
         "y": -3.0,
         "yaw": 1.5708
       },
@@ -82,61 +50,30 @@
       ]
     },
     {
-      "id": "stair_hall",
-      "label": "Stair hall",
-      "floor": "f1",
-      "polygon": [
-        [
-          -2.85,
-          -0.7
-        ],
-        [
-          0.0,
-          -0.7
-        ],
-        [
-          0.0,
-          3.5
-        ],
-        [
-          -2.85,
-          3.5
-        ]
-      ],
-      "waypoint": {
-        "x": -0.85,
-        "y": 1.4,
-        "yaw": 1.5708
-      },
-      "tags": [
-        "corridor"
-      ]
-    },
-    {
       "id": "stairs_bottom",
       "label": "Stairs (bottom)",
       "floor": "f1",
       "polygon": [
         [
-          -1.7,
-          -0.7
+          -0.5,
+          -5.5
         ],
         [
-          0.0,
-          -0.7
+          0.5,
+          -5.5
         ],
         [
-          0.0,
-          0.4
+          0.5,
+          -4.15
         ],
         [
-          -1.7,
-          0.4
+          -0.5,
+          -4.15
         ]
       ],
       "waypoint": {
-        "x": -0.85,
-        "y": -0.2,
+        "x": -0.05,
+        "y": -4.75,
         "yaw": 1.5708
       },
       "tags": [
@@ -144,34 +81,99 @@
       ]
     },
     {
-      "id": "rear_hall",
-      "label": "Rear hall",
+      "id": "study",
+      "label": "Study",
       "floor": "f1",
       "polygon": [
         [
-          -2.85,
-          3.5
+          -6.0,
+          -5.5
         ],
         [
-          0.0,
-          3.5
+          -2.6,
+          -5.5
         ],
         [
-          0.0,
-          4.8
+          -2.6,
+          -1.8
         ],
         [
-          -2.85,
-          4.8
+          -6.0,
+          -1.8
         ]
       ],
       "waypoint": {
-        "x": -1.4,
-        "y": 4.15,
-        "yaw": 0.0
+        "x": -3.9,
+        "y": -3.1,
+        "yaw": 3.1416
       },
       "tags": [
-        "corridor"
+        "room",
+        "office"
+      ]
+    },
+    {
+      "id": "powder_room",
+      "label": "Powder room",
+      "floor": "f1",
+      "polygon": [
+        [
+          -3.9,
+          -1.8
+        ],
+        [
+          -2.6,
+          -1.8
+        ],
+        [
+          -2.6,
+          0.2
+        ],
+        [
+          -3.9,
+          0.2
+        ]
+      ],
+      "waypoint": {
+        "x": -2.95,
+        "y": -0.95,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "room",
+        "bathroom"
+      ]
+    },
+    {
+      "id": "laundry",
+      "label": "Laundry",
+      "floor": "f1",
+      "polygon": [
+        [
+          -6.0,
+          -1.8
+        ],
+        [
+          -3.9,
+          -1.8
+        ],
+        [
+          -3.9,
+          0.2
+        ],
+        [
+          -6.0,
+          0.2
+        ]
+      ],
+      "waypoint": {
+        "x": -4.65,
+        "y": -0.85,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "room",
+        "utility"
       ]
     },
     {
@@ -180,150 +182,26 @@
       "floor": "f1",
       "polygon": [
         [
-          0.0,
-          -4.8
+          0.5,
+          -5.5
         ],
         [
-          5.0,
-          -4.8
+          6.0,
+          -5.5
         ],
         [
-          5.0,
-          1.6
+          6.0,
+          0.2
         ],
         [
-          0.0,
-          1.6
+          0.5,
+          0.2
         ]
       ],
       "waypoint": {
-        "x": 2.5,
-        "y": -2.8,
-        "yaw": 1.5708
-      },
-      "tags": [
-        "room"
-      ]
-    },
-    {
-      "id": "fireplace_nook",
-      "label": "Fireplace nook",
-      "floor": "f1",
-      "polygon": [
-        [
-          0.0,
-          1.6
-        ],
-        [
-          5.0,
-          1.6
-        ],
-        [
-          5.0,
-          3.5
-        ],
-        [
-          0.0,
-          3.5
-        ]
-      ],
-      "waypoint": {
-        "x": 2.5,
-        "y": 2.1,
-        "yaw": 1.5708
-      },
-      "tags": [
-        "room"
-      ]
-    },
-    {
-      "id": "den",
-      "label": "Den",
-      "floor": "f1",
-      "polygon": [
-        [
-          0.0,
-          3.5
-        ],
-        [
-          5.0,
-          3.5
-        ],
-        [
-          5.0,
-          6.2
-        ],
-        [
-          0.0,
-          6.2
-        ]
-      ],
-      "waypoint": {
-        "x": 1.9,
-        "y": 4.5,
+        "x": 1.75,
+        "y": -0.95,
         "yaw": 0.0
-      },
-      "tags": [
-        "room"
-      ]
-    },
-    {
-      "id": "dining_room",
-      "label": "Dining room",
-      "floor": "f1",
-      "polygon": [
-        [
-          -7.2,
-          -4.8
-        ],
-        [
-          -2.25,
-          -4.8
-        ],
-        [
-          -2.25,
-          -0.7
-        ],
-        [
-          -7.2,
-          -0.7
-        ]
-      ],
-      "waypoint": {
-        "x": -3.0,
-        "y": -1.2,
-        "yaw": 3.1416
-      },
-      "tags": [
-        "room"
-      ]
-    },
-    {
-      "id": "pantry",
-      "label": "Butler's pantry",
-      "floor": "f1",
-      "polygon": [
-        [
-          -7.2,
-          -0.7
-        ],
-        [
-          -2.85,
-          -0.7
-        ],
-        [
-          -2.85,
-          1.2
-        ],
-        [
-          -7.2,
-          1.2
-        ]
-      ],
-      "waypoint": {
-        "x": -5.5,
-        "y": 0.25,
-        "yaw": 1.5708
       },
       "tags": [
         "room"
@@ -335,123 +213,93 @@
       "floor": "f1",
       "polygon": [
         [
-          -7.2,
-          1.2
+          -6.0,
+          0.2
         ],
         [
-          -2.85,
-          1.2
+          -2.6,
+          0.2
         ],
         [
-          -2.85,
-          6.2
+          -2.6,
+          5.5
         ],
         [
-          -7.2,
-          6.2
+          -6.0,
+          5.5
         ]
       ],
       "waypoint": {
         "x": -4.0,
-        "y": 4.0,
+        "y": 4.2,
         "yaw": 3.1416
       },
       "tags": [
-        "room"
+        "room",
+        "kitchen"
       ]
     },
     {
-      "id": "lavatory",
-      "label": "Lavatory",
+      "id": "dining_room",
+      "label": "Dining area",
       "floor": "f1",
       "polygon": [
         [
-          -1.6,
-          4.8
+          -2.6,
+          0.2
         ],
         [
-          0.0,
-          4.8
+          2.2,
+          0.2
         ],
         [
-          0.0,
-          6.2
+          2.2,
+          5.5
         ],
         [
-          -1.6,
-          6.2
+          -2.6,
+          5.5
         ]
       ],
       "waypoint": {
-        "x": -0.9,
-        "y": 5.3,
+        "x": 0.4,
+        "y": 1.4,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "dining"
+      ]
+    },
+    {
+      "id": "family_room",
+      "label": "Family area",
+      "floor": "f1",
+      "polygon": [
+        [
+          2.2,
+          0.2
+        ],
+        [
+          6.0,
+          0.2
+        ],
+        [
+          6.0,
+          5.5
+        ],
+        [
+          2.2,
+          5.5
+        ]
+      ],
+      "waypoint": {
+        "x": 3.4,
+        "y": 1.6,
         "yaw": 1.5708
       },
       "tags": [
         "room"
-      ]
-    },
-    {
-      "id": "sun_room",
-      "label": "Sun room",
-      "floor": "f1",
-      "polygon": [
-        [
-          5.0,
-          -4.2
-        ],
-        [
-          8.05,
-          -4.2
-        ],
-        [
-          8.05,
-          0.2
-        ],
-        [
-          5.0,
-          0.2
-        ]
-      ],
-      "waypoint": {
-        "x": 6.0,
-        "y": -2.4,
-        "yaw": 0.0
-      },
-      "tags": [
-        "room"
-      ]
-    },
-    {
-      "id": "rear_porch",
-      "label": "Rear porch",
-      "floor": "f1",
-      "polygon": [
-        [
-          -2.85,
-          4.8
-        ],
-        [
-          -1.6,
-          4.8
-        ],
-        [
-          -1.6,
-          6.8
-        ],
-        [
-          -2.85,
-          6.8
-        ]
-      ],
-      "waypoint": {
-        "x": -2.25,
-        "y": 5.6,
-        "yaw": 1.5708
-      },
-      "tags": [
-        "outdoor",
-        "porch"
       ]
     },
     {
@@ -460,25 +308,25 @@
       "floor": "f1",
       "polygon": [
         [
-          -11.6,
-          -10.7
+          -12.0,
+          -11.5
         ],
         [
-          11.2,
-          -10.7
+          6.6,
+          -11.5
         ],
         [
-          11.2,
-          -7.8
+          6.6,
+          -5.5
         ],
         [
-          -11.6,
-          -7.8
+          -12.0,
+          -5.5
         ]
       ],
       "waypoint": {
-        "x": -1.1,
-        "y": -9.3,
+        "x": -1.5,
+        "y": -8.6,
         "yaw": 1.5708
       },
       "tags": [
@@ -491,24 +339,24 @@
       "floor": "f1",
       "polygon": [
         [
-          -10.7,
-          -11.9
+          6.6,
+          -13.05
         ],
         [
-          -8.0,
-          -11.9
+          12.0,
+          -13.05
         ],
         [
-          -8.0,
-          4.2
+          12.0,
+          -0.6
         ],
         [
-          -10.7,
-          4.2
+          6.6,
+          -0.6
         ]
       ],
       "waypoint": {
-        "x": -9.35,
+        "x": 8.2,
         "y": -6.0,
         "yaw": 1.5708
       },
@@ -517,29 +365,29 @@
       ]
     },
     {
-      "id": "side_yard",
-      "label": "Side yard",
+      "id": "side_yard_west",
+      "label": "West side yard",
       "floor": "f1",
       "polygon": [
         [
-          8.05,
-          -7.8
+          -12.0,
+          -5.5
         ],
         [
-          11.2,
-          -7.8
+          -6.0,
+          -5.5
         ],
         [
-          11.2,
-          6.2
+          -6.0,
+          5.5
         ],
         [
-          8.05,
-          6.2
+          -12.0,
+          5.5
         ]
       ],
       "waypoint": {
-        "x": 9.5,
+        "x": -8.5,
         "y": -2.0,
         "yaw": 1.5708
       },
@@ -548,30 +396,30 @@
       ]
     },
     {
-      "id": "back_yard",
-      "label": "Back yard",
+      "id": "side_yard_east",
+      "label": "East side path",
       "floor": "f1",
       "polygon": [
         [
-          -11.6,
-          6.2
+          6.0,
+          -0.6
         ],
         [
-          11.2,
-          6.2
+          12.0,
+          -0.6
         ],
         [
-          11.2,
-          12.6
+          12.0,
+          5.5
         ],
         [
-          -11.6,
-          12.6
+          6.0,
+          5.5
         ]
       ],
       "waypoint": {
-        "x": 4.5,
-        "y": 8.5,
+        "x": 7.1,
+        "y": 2.5,
         "yaw": 1.5708
       },
       "tags": [
@@ -584,25 +432,72 @@
       "floor": "f1",
       "polygon": [
         [
-          -5.6,
-          6.8
+          -2.2,
+          5.5
         ],
         [
-          1.6,
-          6.8
+          3.6,
+          5.5
         ],
         [
-          1.6,
-          9.8
+          3.6,
+          9.2
         ],
         [
-          -5.6,
-          9.8
+          -2.2,
+          9.2
         ]
       ],
       "waypoint": {
-        "x": -0.2,
-        "y": 7.6,
+        "x": -1.4,
+        "y": 6.6,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "outdoor"
+      ]
+    },
+    {
+      "id": "back_garden",
+      "label": "Back garden",
+      "floor": "f1",
+      "polygon": [
+        [
+          -12.0,
+          5.5
+        ],
+        [
+          -2.2,
+          5.5
+        ],
+        [
+          -2.2,
+          9.2
+        ],
+        [
+          3.6,
+          9.2
+        ],
+        [
+          3.6,
+          5.5
+        ],
+        [
+          12.0,
+          5.5
+        ],
+        [
+          12.0,
+          14.0
+        ],
+        [
+          -12.0,
+          14.0
+        ]
+      ],
+      "waypoint": {
+        "x": 5.5,
+        "y": 10.5,
         "yaw": 1.5708
       },
       "tags": [
@@ -615,26 +510,26 @@
       "floor": "f2",
       "polygon": [
         [
-          -2.85,
-          3.5
+          -0.5,
+          -0.65
         ],
         [
-          -1.7,
-          3.5
+          0.5,
+          -0.65
         ],
         [
-          -1.7,
-          4.8
+          0.5,
+          0.95
         ],
         [
-          -2.85,
-          4.8
+          -0.5,
+          0.95
         ]
       ],
       "waypoint": {
-        "x": -2.3,
-        "y": 4.15,
-        "yaw": 0.0
+        "x": -0.03,
+        "y": 0.15,
+        "yaw": 1.5708
       },
       "tags": [
         "stairs"
@@ -642,96 +537,65 @@
     },
     {
       "id": "landing",
-      "label": "Upstairs landing",
+      "label": "Landing",
       "floor": "f2",
       "polygon": [
         [
-          -2.85,
-          3.5
+          -4.2,
+          -0.65
         ],
         [
-          0.0,
-          3.5
+          0.5,
+          -0.65
         ],
         [
-          0.0,
-          4.8
+          0.5,
+          0.95
         ],
         [
-          -2.85,
-          4.8
+          -4.2,
+          0.95
         ]
       ],
       "waypoint": {
-        "x": -0.85,
-        "y": 4.15,
-        "yaw": -1.5708
+        "x": -1.3,
+        "y": 0.15,
+        "yaw": 3.1416
       },
       "tags": [
         "corridor"
       ]
     },
     {
-      "id": "upper_hall",
-      "label": "Upstairs hall",
+      "id": "homework_nook",
+      "label": "Homework nook",
       "floor": "f2",
       "polygon": [
         [
-          -2.85,
-          -4.8
+          -2.0,
+          0.95
         ],
         [
-          0.0,
-          -4.8
+          0.5,
+          0.95
         ],
         [
-          0.0,
-          3.5
+          0.5,
+          5.5
         ],
         [
-          -2.85,
-          3.5
+          -2.0,
+          5.5
         ]
       ],
       "waypoint": {
-        "x": -0.85,
-        "y": 1.6,
-        "yaw": -1.5708
-      },
-      "tags": [
-        "corridor"
-      ]
-    },
-    {
-      "id": "master_bedroom",
-      "label": "Master bedroom",
-      "floor": "f2",
-      "polygon": [
-        [
-          0.0,
-          -4.8
-        ],
-        [
-          5.0,
-          -4.8
-        ],
-        [
-          5.0,
-          -0.5
-        ],
-        [
-          0.0,
-          -0.5
-        ]
-      ],
-      "waypoint": {
-        "x": 1.4,
-        "y": -2.4,
-        "yaw": 0.0
+        "x": -0.75,
+        "y": 2.8,
+        "yaw": 1.5708
       },
       "tags": [
         "room",
-        "bedroom"
+        "office"
       ]
     },
     {
@@ -740,30 +604,62 @@
       "floor": "f2",
       "polygon": [
         [
-          -7.2,
-          -4.8
+          -6.0,
+          -5.5
         ],
         [
-          -2.85,
-          -4.8
+          -2.6,
+          -5.5
         ],
         [
-          -2.85,
-          -1.4
+          -2.6,
+          -0.65
         ],
         [
-          -7.2,
-          -1.4
+          -6.0,
+          -0.65
         ]
       ],
       "waypoint": {
-        "x": -4.0,
-        "y": -3.0,
+        "x": -3.25,
+        "y": -2.0,
         "yaw": 3.1416
       },
       "tags": [
         "room",
         "bedroom"
+      ]
+    },
+    {
+      "id": "bedroom_2_robe",
+      "label": "Front bedroom robe",
+      "floor": "f2",
+      "polygon": [
+        [
+          -6.0,
+          -0.65
+        ],
+        [
+          -4.2,
+          -0.65
+        ],
+        [
+          -4.2,
+          0.95
+        ],
+        [
+          -6.0,
+          0.95
+        ]
+      ],
+      "waypoint": {
+        "x": -4.8,
+        "y": 0.15,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "room",
+        "closet"
       ]
     },
     {
@@ -772,25 +668,89 @@
       "floor": "f2",
       "polygon": [
         [
-          0.0,
-          -0.5
+          -6.0,
+          0.95
         ],
         [
-          5.0,
-          -0.5
+          -2.0,
+          0.95
         ],
         [
-          5.0,
-          3.6
+          -2.0,
+          5.5
         ],
         [
-          0.0,
-          3.6
+          -6.0,
+          5.5
         ]
       ],
       "waypoint": {
-        "x": 1.4,
-        "y": 1.5,
+        "x": -3.4,
+        "y": 2.0,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "room",
+        "bedroom"
+      ]
+    },
+    {
+      "id": "bathroom",
+      "label": "Family bathroom",
+      "floor": "f2",
+      "polygon": [
+        [
+          -2.6,
+          -5.5
+        ],
+        [
+          -0.56,
+          -5.5
+        ],
+        [
+          -0.56,
+          -0.65
+        ],
+        [
+          -2.6,
+          -0.65
+        ]
+      ],
+      "waypoint": {
+        "x": -1.6,
+        "y": -2.6,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "room",
+        "bathroom"
+      ]
+    },
+    {
+      "id": "master_bedroom",
+      "label": "Master bedroom",
+      "floor": "f2",
+      "polygon": [
+        [
+          0.5,
+          -5.5
+        ],
+        [
+          6.0,
+          -5.5
+        ],
+        [
+          6.0,
+          0.95
+        ],
+        [
+          0.5,
+          0.95
+        ]
+      ],
+      "waypoint": {
+        "x": 2.3,
+        "y": -1.0,
         "yaw": 0.0
       },
       "tags": [
@@ -799,333 +759,188 @@
       ]
     },
     {
-      "id": "study",
-      "label": "Study",
+      "id": "walk_in_robe",
+      "label": "Walk-in robe",
       "floor": "f2",
       "polygon": [
         [
-          -7.2,
-          1.8
+          0.5,
+          0.95
         ],
         [
-          -2.85,
-          1.8
+          3.0,
+          0.95
         ],
         [
-          -2.85,
-          6.2
+          3.0,
+          5.5
         ],
         [
-          -7.2,
-          6.2
+          0.5,
+          5.5
         ]
       ],
       "waypoint": {
-        "x": -4.4,
-        "y": 4.0,
-        "yaw": 3.1416
-      },
-      "tags": [
-        "room"
-      ]
-    },
-    {
-      "id": "bathroom",
-      "label": "Bathroom",
-      "floor": "f2",
-      "polygon": [
-        [
-          -7.2,
-          -1.4
-        ],
-        [
-          -2.85,
-          -1.4
-        ],
-        [
-          -2.85,
-          1.8
-        ],
-        [
-          -7.2,
-          1.8
-        ]
-      ],
-      "waypoint": {
-        "x": -4.2,
-        "y": 0.2,
-        "yaw": 3.1416
-      },
-      "tags": [
-        "room",
-        "bathroom"
-      ]
-    },
-    {
-      "id": "bathroom_2",
-      "label": "Second bathroom",
-      "floor": "f2",
-      "polygon": [
-        [
-          0.0,
-          3.6
-        ],
-        [
-          5.0,
-          3.6
-        ],
-        [
-          5.0,
-          6.2
-        ],
-        [
-          0.0,
-          6.2
-        ]
-      ],
-      "waypoint": {
-        "x": 2.2,
-        "y": 4.5,
-        "yaw": 0.0
-      },
-      "tags": [
-        "room",
-        "bathroom"
-      ]
-    },
-    {
-      "id": "rear_deck",
-      "label": "Rear deck",
-      "floor": "f2",
-      "polygon": [
-        [
-          -2.85,
-          4.8
-        ],
-        [
-          0.0,
-          4.8
-        ],
-        [
-          0.0,
-          6.2
-        ],
-        [
-          -2.85,
-          6.2
-        ]
-      ],
-      "waypoint": {
-        "x": -0.6,
-        "y": 5.3,
+        "x": 1.95,
+        "y": 2.0,
         "yaw": 1.5708
       },
       "tags": [
-        "outdoor",
-        "balcony"
+        "room",
+        "closet"
       ]
     },
     {
-      "id": "front_terrace",
-      "label": "Front terrace",
+      "id": "ensuite",
+      "label": "Ensuite",
       "floor": "f2",
       "polygon": [
         [
-          -7.2,
-          -7.8
+          3.0,
+          0.95
         ],
         [
-          5.0,
-          -7.8
+          6.0,
+          0.95
         ],
         [
-          5.0,
-          -4.8
+          6.0,
+          5.5
         ],
         [
-          -7.2,
-          -4.8
+          3.0,
+          5.5
         ]
       ],
       "waypoint": {
-        "x": -1.1,
-        "y": -6.3,
-        "yaw": -1.5708
+        "x": 4.4,
+        "y": 2.0,
+        "yaw": 1.5708
       },
       "tags": [
-        "outdoor",
-        "balcony"
+        "room",
+        "bathroom"
       ]
     }
   ],
   "connections": [
     {
       "from": "front_yard",
-      "to": "front_porch",
-      "type": "open",
-      "point": [
-        -1.1,
-        -7.8
-      ],
-      "traversable": true
-    },
-    {
-      "from": "front_porch",
-      "to": "reception_hall",
+      "to": "entry_hall",
       "type": "door",
       "point": [
-        -1.12,
-        -4.8
+        -1.5,
+        -5.5
       ],
       "traversable": true
     },
     {
-      "from": "reception_hall",
-      "to": "dining_room",
-      "type": "open",
-      "point": [
-        -2.25,
-        -2.8
-      ],
-      "traversable": true
-    },
-    {
-      "from": "reception_hall",
-      "to": "living_room",
-      "type": "door",
-      "point": [
-        0.0,
-        -2.8
-      ],
-      "traversable": true
-    },
-    {
-      "from": "reception_hall",
-      "to": "stair_hall",
-      "type": "open",
-      "point": [
-        -1.1,
-        -0.7
-      ],
-      "traversable": true
-    },
-    {
-      "from": "stair_hall",
+      "from": "entry_hall",
       "to": "stairs_bottom",
       "type": "open",
       "point": [
-        -0.85,
-        -0.2
+        -0.05,
+        -4.6
       ],
       "traversable": true
     },
     {
-      "from": "stair_hall",
-      "to": "rear_hall",
+      "from": "entry_hall",
+      "to": "study",
+      "type": "door",
+      "point": [
+        -2.6,
+        -2.95
+      ],
+      "traversable": true
+    },
+    {
+      "from": "entry_hall",
+      "to": "powder_room",
+      "type": "door",
+      "point": [
+        -2.6,
+        -0.9
+      ],
+      "traversable": true
+    },
+    {
+      "from": "entry_hall",
+      "to": "living_room",
+      "type": "door",
+      "point": [
+        0.5,
+        -4.9
+      ],
+      "traversable": true
+    },
+    {
+      "from": "entry_hall",
+      "to": "dining_room",
       "type": "open",
       "point": [
-        -0.85,
-        3.5
-      ],
-      "traversable": true
-    },
-    {
-      "from": "rear_hall",
-      "to": "kitchen",
-      "type": "door",
-      "point": [
-        -2.85,
-        4.1
-      ],
-      "traversable": true
-    },
-    {
-      "from": "rear_hall",
-      "to": "lavatory",
-      "type": "door",
-      "point": [
-        -0.92,
-        4.8
-      ],
-      "traversable": true
-    },
-    {
-      "from": "rear_hall",
-      "to": "den",
-      "type": "door",
-      "point": [
-        0.0,
-        4.17
-      ],
-      "traversable": true
-    },
-    {
-      "from": "rear_hall",
-      "to": "rear_porch",
-      "type": "door",
-      "point": [
-        -2.25,
-        4.8
-      ],
-      "traversable": true
-    },
-    {
-      "from": "rear_porch",
-      "to": "back_yard",
-      "type": "open",
-      "point": [
-        -2.25,
-        6.5
-      ],
-      "traversable": true
-    },
-    {
-      "from": "back_yard",
-      "to": "patio",
-      "type": "open",
-      "point": [
-        -2.25,
-        6.9
+        -1.52,
+        0.2
       ],
       "traversable": true
     },
     {
       "from": "dining_room",
-      "to": "pantry",
-      "type": "door",
-      "point": [
-        -4.1,
-        -0.7
-      ],
-      "traversable": true
-    },
-    {
-      "from": "pantry",
       "to": "kitchen",
-      "type": "door",
-      "point": [
-        -5.5,
-        1.2
-      ],
-      "traversable": true
-    },
-    {
-      "from": "living_room",
-      "to": "fireplace_nook",
       "type": "open",
       "point": [
-        2.5,
-        1.6
+        -2.6,
+        3.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "dining_room",
+      "to": "family_room",
+      "type": "open",
+      "point": [
+        2.2,
+        2.5
       ],
       "traversable": true
     },
     {
       "from": "living_room",
-      "to": "sun_room",
+      "to": "family_room",
+      "type": "open",
+      "point": [
+        3.0,
+        0.2
+      ],
+      "traversable": true
+    },
+    {
+      "from": "kitchen",
+      "to": "laundry",
       "type": "door",
       "point": [
-        5.0,
-        -2.6
+        -4.85,
+        0.2
+      ],
+      "traversable": true
+    },
+    {
+      "from": "dining_room",
+      "to": "patio",
+      "type": "sliding_door",
+      "point": [
+        1.15,
+        5.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "patio",
+      "to": "back_garden",
+      "type": "open",
+      "point": [
+        3.6,
+        7.5
       ],
       "traversable": true
     },
@@ -1134,38 +949,48 @@
       "to": "driveway",
       "type": "open",
       "point": [
-        -8.0,
-        -9.0
+        6.6,
+        -8.0
       ],
       "traversable": true
     },
     {
       "from": "front_yard",
-      "to": "side_yard",
+      "to": "side_yard_west",
       "type": "open",
       "point": [
-        9.5,
-        -7.8
+        -9.0,
+        -5.5
       ],
       "traversable": true
     },
     {
-      "from": "side_yard",
-      "to": "back_yard",
+      "from": "side_yard_west",
+      "to": "back_garden",
       "type": "open",
       "point": [
-        9.5,
-        6.2
+        -9.0,
+        5.5
       ],
       "traversable": true
     },
     {
       "from": "driveway",
-      "to": "back_yard",
+      "to": "side_yard_east",
       "type": "open",
       "point": [
-        -9.35,
-        4.2
+        7.1,
+        -0.6
+      ],
+      "traversable": true
+    },
+    {
+      "from": "side_yard_east",
+      "to": "back_garden",
+      "type": "open",
+      "point": [
+        7.1,
+        5.5
       ],
       "traversable": true
     },
@@ -1174,109 +999,99 @@
       "to": "stairs_top",
       "type": "stairs",
       "point": [
-        -2.3,
-        1.5
+        -0.03,
+        -2.4
       ],
       "traversable": false,
-      "note": "Straight flight, 16 risers. Locomotion policies cannot climb stairs; use the teleport action."
+      "note": "Straight flight, 15 risers of 0.2 m. Locomotion policies cannot climb stairs; use the teleport action."
     },
     {
       "from": "stairs_top",
       "to": "landing",
       "type": "open",
       "point": [
-        -1.7,
-        4.15
+        -0.5,
+        0.15
       ],
       "traversable": true
     },
     {
       "from": "landing",
-      "to": "upper_hall",
-      "type": "open",
-      "point": [
-        -0.85,
-        3.5
-      ],
-      "traversable": true
-    },
-    {
-      "from": "landing",
-      "to": "study",
-      "type": "door",
-      "point": [
-        -2.85,
-        4.1
-      ],
-      "traversable": true
-    },
-    {
-      "from": "landing",
-      "to": "bathroom_2",
-      "type": "door",
-      "point": [
-        0.0,
-        4.2
-      ],
-      "traversable": true
-    },
-    {
-      "from": "landing",
-      "to": "rear_deck",
-      "type": "door",
-      "point": [
-        -1.42,
-        4.8
-      ],
-      "traversable": true
-    },
-    {
-      "from": "upper_hall",
-      "to": "bedroom_3",
-      "type": "door",
-      "point": [
-        0.0,
-        1.5
-      ],
-      "traversable": true
-    },
-    {
-      "from": "upper_hall",
-      "to": "master_bedroom",
-      "type": "door",
-      "point": [
-        0.0,
-        -1.1
-      ],
-      "traversable": true
-    },
-    {
-      "from": "upper_hall",
       "to": "bedroom_2",
       "type": "door",
       "point": [
-        -2.85,
-        -2.1
+        -3.35,
+        -0.65
       ],
       "traversable": true
     },
     {
-      "from": "upper_hall",
+      "from": "landing",
       "to": "bathroom",
       "type": "door",
       "point": [
-        -2.85,
-        -0.78
+        -1.9,
+        -0.65
       ],
       "traversable": true
     },
     {
-      "from": "upper_hall",
-      "to": "front_terrace",
+      "from": "landing",
+      "to": "master_bedroom",
       "type": "door",
       "point": [
-        -1.12,
-        -4.8
+        0.5,
+        0.15
+      ],
+      "traversable": true
+    },
+    {
+      "from": "landing",
+      "to": "bedroom_3",
+      "type": "door",
+      "point": [
+        -3.25,
+        0.95
+      ],
+      "traversable": true
+    },
+    {
+      "from": "landing",
+      "to": "homework_nook",
+      "type": "open",
+      "point": [
+        -0.75,
+        0.95
+      ],
+      "traversable": true
+    },
+    {
+      "from": "bedroom_2",
+      "to": "bedroom_2_robe",
+      "type": "open",
+      "point": [
+        -5.1,
+        -0.65
+      ],
+      "traversable": true
+    },
+    {
+      "from": "master_bedroom",
+      "to": "walk_in_robe",
+      "type": "door",
+      "point": [
+        1.85,
+        0.95
+      ],
+      "traversable": true
+    },
+    {
+      "from": "master_bedroom",
+      "to": "ensuite",
+      "type": "door",
+      "point": [
+        4.85,
+        0.95
       ],
       "traversable": true
     }

@@ -6,16 +6,16 @@
  "spawn": {
   "g1": {
    "pos": [
-    -1.1,
-    -3.7,
+    -1.5,
+    -3.6,
     0
    ],
    "yaw": 1.5708
   },
   "go2": {
    "pos": [
-    -1.1,
-    -3.7,
+    -1.5,
+    -3.6,
     0
    ],
    "yaw": 1.5708
@@ -30,79 +30,181 @@
   "distance": 5.0,
   "height": 5.8
  },
+ "ambient": 1.15,
+ "lights": [
+  {
+   "type": "point",
+   "pos": [
+    3.2,
+    -2.4,
+    2.5
+   ],
+   "color": "#fff1e0",
+   "intensity": 7,
+   "distance": 7
+  },
+  {
+   "type": "point",
+   "pos": [
+    -4.2,
+    2.7,
+    2.5
+   ],
+   "color": "#fff1e0",
+   "intensity": 7,
+   "distance": 7
+  },
+  {
+   "type": "point",
+   "pos": [
+    2.0,
+    3.0,
+    2.5
+   ],
+   "color": "#fff1e0",
+   "intensity": 7,
+   "distance": 7
+  },
+  {
+   "type": "point",
+   "pos": [
+    -2.6,
+    -3.0,
+    2.5
+   ],
+   "color": "#fff1e0",
+   "intensity": 6,
+   "distance": 6
+  },
+  {
+   "type": "point",
+   "pos": [
+    3.2,
+    -2.2,
+    5.4
+   ],
+   "color": "#fff1e0",
+   "intensity": 6,
+   "distance": 5
+  },
+  {
+   "type": "point",
+   "pos": [
+    -4.2,
+    -2.6,
+    5.4
+   ],
+   "color": "#fff1e0",
+   "intensity": 5,
+   "distance": 5
+  },
+  {
+   "type": "point",
+   "pos": [
+    -3.0,
+    3.2,
+    5.4
+   ],
+   "color": "#fff1e0",
+   "intensity": 5,
+   "distance": 5
+  },
+  {
+   "type": "point",
+   "pos": [
+    3.6,
+    3.0,
+    5.4
+   ],
+   "color": "#fff1e0",
+   "intensity": 5,
+   "distance": 5
+  }
+ ],
  "props": [
   {
-   "url": "props/vintage_grandfather_clock_01/vintage_grandfather_clock_01.gltf",
+   "url": "props/ceramic_vase_01/ceramic_vase_01.gltf",
    "pos": [
-    -1.9951,
-    -1.25,
-    0.0001
+    -2.37,
+    -2.1,
+    0.8188
    ],
    "yaw": 1.5708,
    "scale": 1.0,
    "floor": "f1"
   },
   {
-   "url": "props/ornate_mirror_01/ornate_mirror_01.gltf",
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
    "pos": [
-    -0.0617,
-    -1.3,
-    1.661
+    -2.3784,
+    -1.72,
+    0.8196
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
+   "pos": [
+    -4.9228,
+    -3.5,
+    -0.0013
    ],
    "yaw": -1.5708,
    "scale": 1.0,
    "floor": "f1"
   },
   {
-   "url": "props/painted_wooden_nightstand/painted_wooden_nightstand.gltf",
+   "url": "props/standing_picture_frame_01/standing_picture_frame_01.gltf",
    "pos": [
-    -0.3149,
-    -1.3011,
-    0.0
+    -5.78,
+    -2.9885,
+    0.7505
    ],
-   "yaw": -1.5708,
+   "yaw": 1.5708,
    "scale": 1.0,
    "floor": "f1"
   },
   {
-   "url": "props/sofa_02/sofa_02.gltf",
+   "url": "props/steel_frame_shelves_03/steel_frame_shelves_03.gltf",
    "pos": [
-    2.5003,
-    -0.7812,
-    -0.0002
+    -4.3503,
+    -2.1482,
+    0.0001
+   ],
+   "yaw": 0.0,
+   "scale": 0.7656,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_arm_chair_01/modern_arm_chair_01.gltf",
+   "pos": [
+    -3.4456,
+    -4.5815,
+    -0.0004
+   ],
+   "yaw": -2.5133,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_02/potted_plant_02.gltf",
+   "pos": [
+    -5.5493,
+    -4.902,
+    -0.0001
    ],
    "yaw": -3.1416,
-   "scale": 1.0,
+   "scale": 1.0699,
    "floor": "f1"
   },
   {
-   "url": "props/modern_coffee_table_01/modern_coffee_table_01.gltf",
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
    "pos": [
-    2.4998,
-    0.32,
-    0.0001
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/ArmChair_01/ArmChair_01.gltf",
-   "pos": [
-    0.6844,
-    0.35,
-    0.0004
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/ArmChair_01/ArmChair_01.gltf",
-   "pos": [
-    4.3156,
-    0.35,
-    0.0004
+    -2.664,
+    -4.1,
+    1.9705
    ],
    "yaw": -1.5708,
    "scale": 1.0,
@@ -111,273 +213,350 @@
   {
    "url": "props/modern_wooden_cabinet/modern_wooden_cabinet.gltf",
    "pos": [
-    2.5,
-    -4.42,
+    0.7882,
+    -2.35,
+    -0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 0.8197,
+   "floor": "f1"
+  },
+  {
+   "url": "props/coffee_table_round_01/coffee_table_round_01.gltf",
+   "pos": [
+    3.45,
+    -2.35,
+    0.0011
+   ],
+   "yaw": 1.5708,
+   "scale": 0.7685,
+   "floor": "f1"
+  },
+  {
+   "url": "props/ceramic_vase_03/ceramic_vase_03.gltf",
+   "pos": [
+    3.3,
+    -2.25,
+    0.49
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_arm_chair_01/modern_arm_chair_01.gltf",
+   "pos": [
+    2.8534,
+    -3.6678,
+    -0.0004
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_arm_chair_01/modern_arm_chair_01.gltf",
+   "pos": [
+    3.9534,
+    -3.6678,
+    -0.0004
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/side_table_01/side_table_01.gltf",
+   "pos": [
+    5.6,
+    -4.1,
+    0.0024
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_02/potted_plant_02.gltf",
+   "pos": [
+    0.9639,
+    -4.8584,
+    -0.0001
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
+   "pos": [
+    5.896,
+    -2.9,
+    1.9705
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
+   "pos": [
+    5.896,
+    -1.8,
+    1.9705
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/metal_stool_01/metal_stool_01.gltf",
+   "pos": [
+    -2.98,
+    1.95,
+    -0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.8609,
+   "floor": "f1"
+  },
+  {
+   "url": "props/metal_stool_01/metal_stool_01.gltf",
+   "pos": [
+    -2.98,
+    2.53,
+    -0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.8609,
+   "floor": "f1"
+  },
+  {
+   "url": "props/metal_stool_01/metal_stool_01.gltf",
+   "pos": [
+    -2.98,
+    3.11,
+    -0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.8609,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_ceiling_lamp_01/modern_ceiling_lamp_01.gltf",
+   "pos": [
+    -3.7515,
+    2.0,
+    1.6289
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_ceiling_lamp_01/modern_ceiling_lamp_01.gltf",
+   "pos": [
+    -3.7515,
+    3.05,
+    1.6289
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
+   "pos": [
+    -3.8584,
+    3.25,
+    0.9196
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
+   "pos": [
+    -0.1,
+    2.3828,
+    -0.0013
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
+   "pos": [
+    -0.1,
+    3.6172,
+    -0.0013
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
+   "pos": [
+    0.9,
+    2.3828,
+    -0.0013
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
+   "pos": [
+    0.9,
+    3.6172,
+    -0.0013
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
+   "pos": [
+    -0.7572,
+    3.0,
+    -0.0013
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
+   "pos": [
+    1.5572,
+    3.0,
+    -0.0013
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/ceramic_vase_01/ceramic_vase_01.gltf",
+   "pos": [
+    0.4,
+    3.0,
+    0.7488
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_ceiling_lamp_01/modern_ceiling_lamp_01.gltf",
+   "pos": [
+    -0.0515,
+    3.0,
+    1.6289
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_ceiling_lamp_01/modern_ceiling_lamp_01.gltf",
+   "pos": [
+    0.8485,
+    3.0,
+    1.6289
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_wooden_cabinet/modern_wooden_cabinet.gltf",
+   "pos": [
+    0.0,
+    0.4882,
     -0.0
    ],
    "yaw": -3.1416,
-   "scale": 1.0,
+   "scale": 0.8197,
    "floor": "f1"
   },
   {
-   "url": "props/potted_plant_02/potted_plant_02.gltf",
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
    "pos": [
-    0.4139,
-    -4.2084,
-    -0.0001
+    -0.35,
+    0.264,
+    1.9705
    ],
    "yaw": -3.1416,
    "scale": 1.0,
    "floor": "f1"
   },
   {
-   "url": "props/potted_plant_02/potted_plant_02.gltf",
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
    "pos": [
-    4.4539,
-    -4.2084,
-    -0.0001
+    0.35,
+    0.264,
+    1.9705
    ],
    "yaw": -3.1416,
    "scale": 1.0,
    "floor": "f1"
   },
   {
-   "url": "props/hanging_picture_frame_02/hanging_picture_frame_02.gltf",
+   "url": "props/steel_frame_shelves_03/steel_frame_shelves_03.gltf",
    "pos": [
-    0.0584,
-    -0.4003,
-    1.5786
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/fancy_picture_frame_01/fancy_picture_frame_01.gltf",
-   "pos": [
-    2.5,
-    -4.6999,
-    1.5321
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/ornate_mirror_01/ornate_mirror_01.gltf",
-   "pos": [
-    2.5,
-    3.1383,
-    1.811
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/WoodenTable_03/WoodenTable_03.gltf",
-   "pos": [
-    3.3953,
-    5.8068,
-    0.0
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/gallinera_chair/gallinera_chair.gltf",
-   "pos": [
-    3.3997,
-    5.2137,
-    0.0002
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/wooden_bookshelf_worn/wooden_bookshelf_worn.gltf",
-   "pos": [
-    4.6,
-    4.55,
-    0.0
+    5.6118,
+    1.5003,
+    0.0001
    ],
    "yaw": -1.5708,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/Rockingchair_01/Rockingchair_01.gltf",
-   "pos": [
-    0.956,
-    5.444,
-    -0.1016
-   ],
-   "yaw": 0.7854,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/dining_table/dining_table.gltf",
-   "pos": [
-    -4.7451,
-    -2.7331,
-    0.0043
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/dining_chair_02/dining_chair_02.gltf",
-   "pos": [
-    -5.35,
-    -3.4972,
-    -0.0013
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/dining_chair_02/dining_chair_02.gltf",
-   "pos": [
-    -5.35,
-    -2.0028,
-    -0.0013
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/dining_chair_02/dining_chair_02.gltf",
-   "pos": [
-    -4.15,
-    -3.4972,
-    -0.0013
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/dining_chair_02/dining_chair_02.gltf",
-   "pos": [
-    -4.15,
-    -2.0028,
-    -0.0013
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/dining_chair_02/dining_chair_02.gltf",
-   "pos": [
-    -6.0072,
-    -2.75,
-    -0.0013
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/dining_chair_02/dining_chair_02.gltf",
-   "pos": [
-    -3.4928,
-    -2.75,
-    -0.0013
-   ],
-   "yaw": -1.5708,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/GothicCommode_01/GothicCommode_01.gltf",
-   "pos": [
-    -6.1989,
-    -1.0488,
-    0.0
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/potted_plant_02/potted_plant_02.gltf",
-   "pos": [
-    -6.7461,
-    -4.2084,
-    -0.0001
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/hanging_picture_frame_02/hanging_picture_frame_02.gltf",
-   "pos": [
-    -6.2003,
-    -0.7564,
-    1.7786
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/round_wooden_table_02/round_wooden_table_02.gltf",
-   "pos": [
-    -6.15,
-    5.4,
-    0.0
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/painted_wooden_bench/painted_wooden_bench.gltf",
-   "pos": [
-    -6.8246,
-    5.3936,
-    0.0005
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/painted_wooden_bench/painted_wooden_bench.gltf",
-   "pos": [
-    -5.3054,
-    5.4064,
-    0.0005
-   ],
-   "yaw": -1.5708,
-   "scale": 1.0,
+   "scale": 0.7656,
    "floor": "f1"
   },
   {
    "url": "props/mid_century_lounge_chair/mid_century_lounge_chair.gltf",
    "pos": [
-    5.85,
-    -0.6262,
+    4.9032,
+    4.3032,
     0.0
    ],
-   "yaw": 0.0,
+   "yaw": -0.7854,
    "scale": 1.0,
    "floor": "f1"
   },
   {
-   "url": "props/mid_century_lounge_chair/mid_century_lounge_chair.gltf",
+   "url": "props/Ottoman_01/Ottoman_01.gltf",
    "pos": [
-    7.3,
-    -0.6262,
+    3.9516,
+    3.3493,
     0.0
+   ],
+   "yaw": -3.1416,
+   "scale": 0.7914,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_arm_chair_01/modern_arm_chair_01.gltf",
+   "pos": [
+    3.4961,
+    4.3819,
+    -0.0004
+   ],
+   "yaw": 0.6354,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/side_table_01/side_table_01.gltf",
+   "pos": [
+    4.25,
+    4.95,
+    0.0024
    ],
    "yaw": 0.0,
    "scale": 1.0,
@@ -386,108 +565,218 @@
   {
    "url": "props/potted_plant_02/potted_plant_02.gltf",
    "pos": [
-    7.5039,
-    -3.6084,
+    5.4562,
+    2.8371,
     -0.0001
    ],
    "yaw": -3.1416,
-   "scale": 1.0,
+   "scale": 0.951,
    "floor": "f1"
   },
   {
    "url": "props/potted_plant_02/potted_plant_02.gltf",
    "pos": [
-    7.5039,
-    -2.1084,
-    -0.0001
+    -2.2911,
+    5.0817,
+    -0.0
    ],
    "yaw": -3.1416,
-   "scale": 1.0,
+   "scale": 0.8916,
    "floor": "f1"
   },
   {
-   "url": "props/Rockingchair_01/Rockingchair_01.gltf",
+   "url": "props/side_table_01/side_table_01.gltf",
    "pos": [
-    -5.6,
-    -6.1377,
-    -0.0816
+    -5.66,
+    -4.46,
+    3.0024
    ],
-   "yaw": 0.0,
+   "yaw": 1.5708,
    "scale": 1.0,
-   "floor": "f1"
+   "floor": "f2"
   },
   {
-   "url": "props/Rockingchair_01/Rockingchair_01.gltf",
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
    "pos": [
-    -4.4,
-    -6.1377,
-    -0.0816
+    -5.6684,
+    -4.46,
+    3.5496
    ],
-   "yaw": 0.0,
+   "yaw": 1.5708,
    "scale": 1.0,
-   "floor": "f1"
+   "floor": "f2"
   },
   {
-   "url": "props/painted_wooden_bench/painted_wooden_bench.gltf",
+   "url": "props/side_table_01/side_table_01.gltf",
    "pos": [
-    2.5936,
-    -5.2054,
-    0.0205
+    -5.66,
+    -2.14,
+    3.0024
    ],
-   "yaw": 0.0,
+   "yaw": 1.5708,
    "scale": 1.0,
-   "floor": "f1"
+   "floor": "f2"
   },
   {
-   "url": "props/planter_box_01/planter_box_01.gltf",
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
    "pos": [
-    -3.4996,
-    -6.7003,
-    0.02
+    -5.6684,
+    -2.14,
+    3.5496
    ],
-   "yaw": 0.0,
+   "yaw": 1.5708,
    "scale": 1.0,
-   "floor": "f1"
+   "floor": "f2"
   },
   {
-   "url": "props/planter_box_01/planter_box_01.gltf",
+   "url": "props/modern_arm_chair_01/modern_arm_chair_01.gltf",
    "pos": [
-    1.6004,
-    -6.7003,
-    0.02
+    -3.4057,
+    -4.6395,
+    2.9996
    ],
-   "yaw": 0.0,
+   "yaw": -2.3562,
    "scale": 1.0,
-   "floor": "f1"
+   "floor": "f2"
   },
   {
-   "url": "props/GothicBed_01/GothicBed_01.gltf",
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
    "pos": [
-    3.8269,
-    -2.6144,
+    -5.896,
+    -3.3,
+    4.8705
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f2"
+  },
+  {
+   "url": "props/side_table_01/side_table_01.gltf",
+   "pos": [
+    -5.66,
+    2.3,
+    3.0024
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f2"
+  },
+  {
+   "url": "props/side_table_01/side_table_01.gltf",
+   "pos": [
+    -5.66,
+    4.5,
+    3.0024
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f2"
+  },
+  {
+   "url": "props/drawer_cabinet/drawer_cabinet.gltf",
+   "pos": [
+    -5.2,
+    1.2636,
     3.0
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f2"
+  },
+  {
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
+   "pos": [
+    -2.8672,
+    4.05,
+    2.9987
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f2"
+  },
+  {
+   "url": "props/standing_picture_frame_01/standing_picture_frame_01.gltf",
+   "pos": [
+    -2.18,
+    4.4885,
+    3.7505
    ],
    "yaw": -1.5708,
    "scale": 1.0,
    "floor": "f2"
   },
   {
-   "url": "props/ClassicNightstand_01/ClassicNightstand_01.gltf",
+   "url": "props/dining_chair_02/dining_chair_02.gltf",
    "pos": [
-    4.68,
-    -3.73,
-    3.0
+    -0.75,
+    4.5928,
+    2.9987
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f2"
+  },
+  {
+   "url": "props/steel_frame_shelves_03/steel_frame_shelves_03.gltf",
+   "pos": [
+    -1.6716,
+    2.9108,
+    3.0001
+   ],
+   "yaw": 1.5708,
+   "scale": 0.6805,
+   "floor": "f2"
+  },
+  {
+   "url": "props/potted_plant_02/potted_plant_02.gltf",
+   "pos": [
+    -0.0038,
+    1.6871,
+    2.9999
+   ],
+   "yaw": -3.1416,
+   "scale": 0.951,
+   "floor": "f2"
+  },
+  {
+   "url": "props/side_table_01/side_table_01.gltf",
+   "pos": [
+    5.66,
+    -4.0,
+    3.0024
    ],
    "yaw": -1.5708,
    "scale": 1.0,
    "floor": "f2"
   },
   {
-   "url": "props/ClassicNightstand_01/ClassicNightstand_01.gltf",
+   "url": "props/ceramic_vase_03/ceramic_vase_03.gltf",
    "pos": [
-    4.68,
-    -1.57,
-    3.0
+    5.66,
+    -3.9,
+    3.55
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f2"
+  },
+  {
+   "url": "props/side_table_01/side_table_01.gltf",
+   "pos": [
+    5.66,
+    -1.2,
+    3.0024
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f2"
+  },
+  {
+   "url": "props/ceramic_vase_03/ceramic_vase_03.gltf",
+   "pos": [
+    5.66,
+    -1.1,
+    3.55
    ],
    "yaw": -1.5708,
    "scale": 1.0,
@@ -496,275 +785,88 @@
   {
    "url": "props/drawer_cabinet/drawer_cabinet.gltf",
    "pos": [
-    1.9,
-    -0.8136,
+    0.8136,
+    -2.6,
     3.0
    ],
-   "yaw": 0.0,
+   "yaw": 1.5708,
    "scale": 1.0,
    "floor": "f2"
   },
   {
-   "url": "props/ArmChair_01/ArmChair_01.gltf",
+   "url": "props/modern_arm_chair_01/modern_arm_chair_01.gltf",
    "pos": [
-    0.7743,
-    -4.0257,
-    3.0004
+    1.3943,
+    -4.5395,
+    2.9996
    ],
-   "yaw": 2.3562,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/hanging_picture_frame_02/hanging_picture_frame_02.gltf",
-   "pos": [
-    4.9006,
-    -2.6497,
-    4.8986
-   ],
-   "yaw": -1.5708,
+   "yaw": -2.3562,
    "scale": 1.0,
    "floor": "f2"
   },
   {
    "url": "props/potted_plant_02/potted_plant_02.gltf",
    "pos": [
-    3.3539,
-    -4.2084,
+    5.4034,
+    -4.9074,
     2.9999
    ],
    "yaw": -3.1416,
+   "scale": 1.0105,
+   "floor": "f2"
+  },
+  {
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
+   "pos": [
+    5.892,
+    -2.6,
+    4.9205
+   ],
+   "yaw": -1.5708,
    "scale": 1.0,
    "floor": "f2"
   },
   {
-   "url": "props/painted_wooden_nightstand/painted_wooden_nightstand.gltf",
+   "url": "props/Ottoman_01/Ottoman_01.gltf",
    "pos": [
-    -6.8351,
-    -4.1889,
+    2.1507,
+    3.0016,
     3.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.7914,
+   "floor": "f2"
+  },
+  {
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
+   "pos": [
+    3.3016,
+    3.35,
+    3.8596
    ],
    "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/painted_wooden_nightstand/painted_wooden_nightstand.gltf",
-   "pos": [
-    -6.8351,
-    -1.9089,
-    3.0
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/GothicCommode_01/GothicCommode_01.gltf",
-   "pos": [
-    -4.2989,
-    -1.7588,
-    3.0
-   ],
-   "yaw": 0.0,
    "scale": 1.0,
    "floor": "f2"
   },
   {
    "url": "props/potted_plant_02/potted_plant_02.gltf",
    "pos": [
-    -3.3561,
-    -4.2084,
-    2.9999
+    -1.7961,
+    6.1416,
+    0.0089
    ],
    "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/fancy_picture_frame_01/fancy_picture_frame_01.gltf",
-   "pos": [
-    -7.0999,
-    -3.05,
-    4.8321
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/painted_wooden_nightstand/painted_wooden_nightstand.gltf",
-   "pos": [
-    4.6351,
-    0.4089,
-    3.0
-   ],
-   "yaw": -1.5708,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/painted_wooden_nightstand/painted_wooden_nightstand.gltf",
-   "pos": [
-    4.6351,
-    2.6889,
-    3.0
-   ],
-   "yaw": -1.5708,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/WoodenTable_03/WoodenTable_03.gltf",
-   "pos": [
-    1.1453,
-    3.2468,
-    3.0
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/gallinera_chair/gallinera_chair.gltf",
-   "pos": [
-    1.1497,
-    2.7137,
-    3.0002
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/drawer_cabinet/drawer_cabinet.gltf",
-   "pos": [
-    1.4,
-    -0.1864,
-    3.0
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/WoodenTable_03/WoodenTable_03.gltf",
-   "pos": [
-    -6.8068,
-    3.6453,
-    3.0
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/gallinera_chair/gallinera_chair.gltf",
-   "pos": [
-    -6.1637,
-    3.6497,
-    3.0002
-   ],
-   "yaw": -1.5708,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/wooden_bookshelf_worn/wooden_bookshelf_worn.gltf",
-   "pos": [
-    -6.35,
-    5.8,
-    3.0
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/wooden_bookshelf_worn/wooden_bookshelf_worn.gltf",
-   "pos": [
-    -4.6,
-    2.16,
-    3.0
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/ArmChair_01/ArmChair_01.gltf",
-   "pos": [
-    -3.6335,
-    5.3698,
-    3.0004
-   ],
-   "yaw": 0.5,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/potted_plant_02/potted_plant_02.gltf",
-   "pos": [
-    -3.3561,
-    2.3916,
-    2.9999
-   ],
-   "yaw": -3.1416,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/ArmChair_01/ArmChair_01.gltf",
-   "pos": [
-    -2.3456,
-    -4.15,
-    3.0004
-   ],
-   "yaw": 1.5708,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/painted_wooden_bench/painted_wooden_bench.gltf",
-   "pos": [
-    -1.4064,
-    5.8446,
-    3.0005
-   ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f2"
-  },
-  {
-   "url": "props/outdoor_table_chair_set_01/outdoor_table_chair_set_01.gltf",
-   "pos": [
-    -2.2062,
-    8.4574,
-    0.0059
-   ],
-   "yaw": 1.5708,
    "scale": 1.0,
    "floor": "f1"
   },
   {
-   "url": "props/painted_wooden_bench/painted_wooden_bench.gltf",
+   "url": "props/potted_plant_02/potted_plant_02.gltf",
    "pos": [
-    0.5936,
-    9.4446,
-    0.0005
+    3.1039,
+    6.1416,
+    0.0089
    ],
-   "yaw": 0.0,
-   "scale": 1.0,
-   "floor": "f1"
-  },
-  {
-   "url": "props/planter_box_01/planter_box_01.gltf",
-   "pos": [
-    -4.9996,
-    9.4497,
-    -0.0
-   ],
-   "yaw": 0.0,
+   "yaw": -3.1416,
    "scale": 1.0,
    "floor": "f1"
   }
@@ -774,487 +876,390 @@
    "kind": "grass",
    "polygon": [
     [
-     -11.25,
-     -10.6
+     -11.65,
+     -11.2
     ],
     [
-     10.85,
-     -10.6
+     11.65,
+     -11.2
     ],
     [
-     10.85,
-     12.25
+     11.65,
+     13.65
     ],
     [
-     -11.25,
-     12.25
+     -11.65,
+     13.65
     ]
    ],
    "exclude": [
     [
      [
-      -7.5,
-      -7.8999999999999995
+      -6.25,
+      -5.75
      ],
      [
-      5.3,
-      -7.8999999999999995
+      6.25,
+      -5.75
      ],
      [
-      5.3,
-      -4.4
+      6.25,
+      5.75
      ],
      [
-      8.25,
-      -4.4
-     ],
-     [
-      8.25,
-      0.4
-     ],
-     [
-      5.3,
-      0.4
-     ],
-     [
-      5.3,
-      6.5
-     ],
-     [
-      -7.5,
-      6.5
+      -6.25,
+      5.75
      ]
     ],
     [
      [
-      -1.95,
-      -10.9
+      -2.15,
+      -11.7
      ],
      [
-      -0.25,
-      -10.9
+      -0.85,
+      -11.7
      ],
      [
-      -0.25,
-      -7.8
+      -0.85,
+      -5.5
      ],
      [
-      -1.95,
-      -7.8
+      -2.15,
+      -5.5
      ]
     ],
     [
      [
-      -10.8,
-      -10.9
+      -2.7,
+      -6.9
      ],
      [
-      -7.9,
-      -10.9
+      -0.3,
+      -6.9
      ],
      [
-      -7.9,
-      4.3
+      -0.3,
+      -5.5
      ],
      [
-      -10.8,
-      4.3
+      -2.7,
+      -5.5
      ]
     ],
     [
      [
-      -5.7,
-      6.2
+      -0.5,
+      -7.7
      ],
      [
-      1.7,
-      6.2
+      6.7,
+      -7.7
      ],
      [
-      1.7,
-      9.9
+      6.7,
+      -6.7
      ],
      [
-      -5.7,
-      9.9
+      -0.5,
+      -6.7
      ]
     ],
     [
      [
-      -7.15,
-      -8.75
+      6.5,
+      -11.7
      ],
      [
-      -2.85,
-      -8.75
+      9.9,
+      -11.7
      ],
      [
-      -2.85,
-      -7.85
+      9.9,
+      -0.5
      ],
      [
-      -7.15,
-      -7.85
+      6.5,
+      -0.5
      ]
     ],
     [
      [
-      0.65,
-      -8.75
+      6.5,
+      -0.6
      ],
      [
-      4.95,
-      -8.75
+      7.7,
+      -0.6
      ],
      [
-      4.95,
-      -7.85
+      7.7,
+      6.9
      ],
      [
-      0.65,
-      -7.85
+      6.5,
+      6.9
      ]
     ],
     [
      [
-      8.2,
-      -4.05
+      -2.3,
+      5.5
      ],
      [
-      9.2,
-      -4.05
+      3.7,
+      5.5
      ],
      [
-      9.2,
-      0.05
+      3.7,
+      9.3
      ],
      [
-      8.2,
-      0.05
+      -2.3,
+      9.3
      ]
     ],
     [
      [
-      2.95,
-      10.15
+      3.6,
+      5.7
      ],
      [
-      10.65,
-      10.15
+      7.7,
+      5.7
      ],
      [
-      10.65,
-      11.65
+      7.7,
+      6.9
      ],
      [
-      2.95,
-      11.65
+      3.6,
+      6.9
      ]
     ],
     [
      [
-      0.95,
-      -10.35
+      -5.95,
+      -6.55
      ],
      [
-      10.45,
-      -10.35
+      -2.7,
+      -6.55
      ],
      [
-      10.45,
-      -9.65
+      -2.7,
+      -5.6
      ],
      [
-      0.95,
-      -9.65
+      -5.95,
+      -5.6
      ]
     ],
     [
      [
-      -7.65,
-      -10.35
+      -0.3,
+      -6.55
      ],
      [
-      -2.55,
-      -10.35
+      5.95,
+      -6.55
      ],
      [
-      -2.55,
-      -9.65
+      5.95,
+      -5.6
      ],
      [
-      -7.65,
-      -9.65
+      -0.3,
+      -5.6
+     ]
+    ],
+    [
+     [
+      -11.55,
+      11.55
+     ],
+     [
+      -3.95,
+      11.55
+     ],
+     [
+      -3.95,
+      13.25
+     ],
+     [
+      -11.55,
+      13.25
      ]
     ]
    ],
    "density": 30,
    "seed": 1,
-   "height": 0.1
-  },
-  {
-   "kind": "flowers",
-   "polygon": [
-    [
-     -7.1,
-     -8.7
-    ],
-    [
-     -2.9,
-     -8.7
-    ],
-    [
-     -2.9,
-     -7.9
-    ],
-    [
-     -7.1,
-     -7.9
-    ]
-   ],
-   "density": 8,
-   "seed": 21,
+   "height": 0.09,
    "colors": [
-    "#e84a5f",
-    "#f9d56e",
-    "#ffffff"
-   ]
-  },
-  {
-   "kind": "flowers",
-   "polygon": [
-    [
-     0.7,
-     -8.7
-    ],
-    [
-     4.9,
-     -8.7
-    ],
-    [
-     4.9,
-     -7.9
-    ],
-    [
-     0.7,
-     -7.9
-    ]
-   ],
-   "density": 8,
-   "seed": 22,
-   "colors": [
-    "#e84a5f",
-    "#f9d56e",
-    "#ffffff"
-   ]
-  },
-  {
-   "kind": "flowers",
-   "polygon": [
-    [
-     8.25,
-     -4.0
-    ],
-    [
-     9.15,
-     -4.0
-    ],
-    [
-     9.15,
-     0.0
-    ],
-    [
-     8.25,
-     0.0
-    ]
-   ],
-   "density": 7,
-   "seed": 23,
-   "colors": [
-    "#b36ae2",
-    "#ffffff",
-    "#f6a5c0"
-   ]
-  },
-  {
-   "kind": "flowers",
-   "polygon": [
-    [
-     3.0,
-     10.2
-    ],
-    [
-     10.6,
-     10.2
-    ],
-    [
-     10.6,
-     11.6
-    ],
-    [
-     3.0,
-     11.6
-    ]
-   ],
-   "density": 7,
-   "seed": 24,
-   "colors": [
-    "#ff8c42",
-    "#f9d56e",
-    "#d7263d"
-   ]
-  },
-  {
-   "kind": "flowers",
-   "polygon": [
-    [
-     1.0,
-     -10.3
-    ],
-    [
-     10.4,
-     -10.3
-    ],
-    [
-     10.4,
-     -9.7
-    ],
-    [
-     1.0,
-     -9.7
-    ]
-   ],
-   "density": 6,
-   "seed": 25,
-   "colors": [
-    "#f6a5c0",
-    "#ffffff",
-    "#b36ae2"
-   ]
-  },
-  {
-   "kind": "flowers",
-   "polygon": [
-    [
-     -7.6,
-     -10.3
-    ],
-    [
-     -2.6,
-     -10.3
-    ],
-    [
-     -2.6,
-     -9.7
-    ],
-    [
-     -7.6,
-     -9.7
-    ]
-   ],
-   "density": 6,
-   "seed": 26,
-   "colors": [
-    "#f6a5c0",
-    "#ffffff",
-    "#e84a5f"
+    "#4f7a35",
+    "#86ad55",
+    "#a9b36a"
    ]
   },
   {
    "kind": "bushes",
    "points": [
     [
-     -8.3,
-     6.0
-    ],
-    [
-     6.3,
-     -5.4
-    ],
-    [
-     6.1,
-     5.6
-    ],
-    [
-     -5.9,
-     7.25
-    ],
-    [
-     2.2,
-     7.25
-    ],
-    [
-     9.15,
-     0.9
+     -5.4,
+     -6.0
     ],
     [
      -3.4,
-     -9.1
+     -6.0
     ],
     [
-     0.9,
-     -9.1
+     0.5,
+     -6.0
+    ],
+    [
+     2.6,
+     -6.0
+    ],
+    [
+     4.7,
+     -6.0
     ]
    ],
    "scale": [
-    0.45,
-    0.65
+    0.42,
+    0.55
    ],
    "seed": 31
   },
   {
-   "kind": "rocks",
+   "kind": "flowers",
+   "polygon": [
+    [
+     -5.9,
+     -6.5
+    ],
+    [
+     -2.75,
+     -6.5
+    ],
+    [
+     -2.75,
+     -5.65
+    ],
+    [
+     -5.9,
+     -5.65
+    ]
+   ],
+   "density": 5,
+   "seed": 21,
+   "colors": [
+    "#ffffff",
+    "#c9b8e8",
+    "#e8e4f0"
+   ]
+  },
+  {
+   "kind": "flowers",
+   "polygon": [
+    [
+     -0.25,
+     -6.5
+    ],
+    [
+     5.9,
+     -6.5
+    ],
+    [
+     5.9,
+     -5.65
+    ],
+    [
+     -0.25,
+     -5.65
+    ]
+   ],
+   "density": 5,
+   "seed": 22,
+   "colors": [
+    "#ffffff",
+    "#c9b8e8",
+    "#e8e4f0"
+   ]
+  },
+  {
+   "kind": "flowers",
+   "polygon": [
+    [
+     -11.5,
+     11.6
+    ],
+    [
+     -4.0,
+     11.6
+    ],
+    [
+     -4.0,
+     13.2
+    ],
+    [
+     -11.5,
+     13.2
+    ]
+   ],
+   "density": 6,
+   "seed": 23,
+   "colors": [
+    "#ffffff",
+    "#f3c6d0",
+    "#c9b8e8"
+   ]
+  },
+  {
+   "kind": "bushes",
    "points": [
     [
-     8.450000000000001,
-     -3.6
+     -10.0,
+     12.4
     ],
     [
-     8.950000000000001,
-     -0.4
+     -7.5,
+     12.6
     ],
     [
-     4.0,
-     10.4
-    ],
-    [
-     9.8,
-     10.6
-    ],
-    [
-     -7.4,
-     -8.4
+     -5.2,
+     12.4
     ]
    ],
    "scale": [
-    0.15,
-    0.35
+    0.5,
+    0.7
    ],
-   "seed": 41
+   "seed": 32
   },
   {
    "kind": "trees",
    "points": [
     [
-     -6.4,
+     -8.4,
+     -8.6
+    ],
+    [
+     3.8,
      -9.4
     ],
     [
-     6.2,
-     -9.2
+     -8.6,
+     10.4
     ],
     [
-     7.8,
-     8.4
-    ],
-    [
-     -7.6,
-     10.6
+     8.8,
+     10.8
     ]
    ],
    "scale": [
     0.95,
-    1.25
+    1.2
    ],
    "species": "broadleaf",
    "seed": 51
@@ -1263,21 +1268,25 @@
    "kind": "trees",
    "points": [
     [
-     9.6,
-     3.2
+     -9.6,
+     1.0
     ],
     [
-     9.7,
-     -6.3
+     -9.0,
+     4.6
     ],
     [
-     2.6,
-     11.4
+     10.8,
+     3.4
+    ],
+    [
+     11.0,
+     -8.6
     ]
    ],
    "scale": [
     0.85,
-    1.1
+    1.05
    ],
    "species": "birch",
    "seed": 52
@@ -1286,21 +1295,17 @@
    "kind": "trees",
    "points": [
     [
-     -9.4,
-     8.6
+     -10.8,
+     12.8
     ],
     [
-     -10.6,
-     11.6
-    ],
-    [
-     10.4,
-     11.6
+     10.9,
+     12.9
     ]
    ],
    "scale": [
     0.9,
-    1.2
+    1.1
    ],
    "species": "conifer",
    "seed": 53
@@ -1309,24 +1314,69 @@
    "kind": "hedge",
    "path": [
     [
-     -11.6,
-     -10.399999999999999
+     -12.0,
+     -11.5
     ],
     [
-     -11.6,
-     12.6
+     -12.0,
+     14.0
     ],
     [
-     11.2,
-     12.6
+     12.0,
+     14.0
     ],
     [
-     11.2,
-     -10.399999999999999
+     12.0,
+     -11.5
     ]
    ],
-   "height": 1.2,
+   "height": 1.4,
    "width": 0.6
+  },
+  {
+   "kind": "hedge",
+   "path": [
+    [
+     -12.0,
+     -11.5
+    ],
+    [
+     -2.6,
+     -11.5
+    ]
+   ],
+   "height": 0.8,
+   "width": 0.5
+  },
+  {
+   "kind": "hedge",
+   "path": [
+    [
+     -0.4,
+     -11.5
+    ],
+    [
+     6.199999999999999,
+     -11.5
+    ]
+   ],
+   "height": 0.8,
+   "width": 0.5
+  },
+  {
+   "kind": "hedge",
+   "path": [
+    [
+     10.200000000000001,
+     -11.5
+    ],
+    [
+     12.0,
+     -11.5
+    ]
+   ],
+   "height": 0.8,
+   "width": 0.5
   }
  ]
 }

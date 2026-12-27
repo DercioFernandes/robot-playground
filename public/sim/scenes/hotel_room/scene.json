@@ -1,0 +1,205 @@
+{
+ "id": "hotel_room",
+ "mjcf": "scene.xml",
+ "assets": [],
+ "regions": "regions.json",
+ "spawn": {
+  "g1": {
+   "pos": [
+    -1.2,
+    -4.6,
+    0
+   ],
+   "yaw": 0.0
+  },
+  "go2": {
+   "pos": [
+    -1.2,
+    -4.6,
+    0
+   ],
+   "yaw": 0.0
+  }
+ },
+ "camera": {
+  "distance": 4.2,
+  "height": 4.4
+ },
+ "props": [
+  {
+   "url": "props/ceramic_vase_01/ceramic_vase_01.gltf",
+   "pos": [
+    1.81,
+    2.45,
+    0.599
+   ],
+   "yaw": -1.5708,
+   "scale": 0.8,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
+   "pos": [
+    1.8184,
+    2.0,
+    0.5996
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_arm_chair_01/modern_arm_chair_01.gltf",
+   "pos": [
+    -1.0422,
+    4.3915,
+    -0.0004
+   ],
+   "yaw": 0.8208,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
+   "pos": [
+    -0.27,
+    5.0084,
+    0.5396
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/ceramic_vase_01/ceramic_vase_01.gltf",
+   "pos": [
+    4.3,
+    -4.85,
+    0.7588
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
+   "pos": [
+    4.3084,
+    -4.35,
+    0.7596
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_02/potted_plant_02.gltf",
+   "pos": [
+    -3.9584,
+    -5.1539,
+    -0.0001
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  }
+ ],
+ "decor": [],
+ "sky": true,
+ "sun": {
+  "intensity": 1.5,
+  "color": "#ffbe82"
+ },
+ "exposure": 0.98,
+ "ambient": 0.62,
+ "lights": [
+  {
+   "type": "point",
+   "pos": [
+    0.0,
+    1.5,
+    2.5
+   ],
+   "color": "#ffe9d0",
+   "intensity": 5,
+   "distance": 5.5
+  },
+  {
+   "type": "point",
+   "pos": [
+    0.3,
+    4.5,
+    2.4
+   ],
+   "color": "#ffe9d0",
+   "intensity": 3.5,
+   "distance": 4
+  },
+  {
+   "type": "point",
+   "pos": [
+    0.9,
+    -2.0,
+    2.5
+   ],
+   "color": "#ffe9d0",
+   "intensity": 3.5,
+   "distance": 3
+  },
+  {
+   "type": "point",
+   "pos": [
+    -1.0,
+    -1.9,
+    2.5
+   ],
+   "color": "#fff1e4",
+   "intensity": 4.5,
+   "distance": 3
+  },
+  {
+   "type": "point",
+   "pos": [
+    -1.42,
+    0.35,
+    1.0
+   ],
+   "color": "#ffd29a",
+   "intensity": 1.0,
+   "distance": 1.6
+  },
+  {
+   "type": "point",
+   "pos": [
+    -1.42,
+    3.05,
+    1.0
+   ],
+   "color": "#ffd29a",
+   "intensity": 1.0,
+   "distance": 1.6
+  },
+  {
+   "type": "point",
+   "pos": [
+    -2.1,
+    -4.6,
+    2.45
+   ],
+   "color": "#ffdcb0",
+   "intensity": 4.5,
+   "distance": 5
+  },
+  {
+   "type": "point",
+   "pos": [
+    2.5,
+    -4.6,
+    2.45
+   ],
+   "color": "#ffdcb0",
+   "intensity": 4.5,
+   "distance": 5
+  }
+ ]
+}

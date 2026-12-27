@@ -9,23 +9,11 @@
  "floors": {
   "f1": [
    {
-    "id": "front_porch",
-    "label": "Front porch",
+    "id": "entry_hall",
+    "label": "Entry hall",
     "point": [
-     -1.1,
-     -6.3
-    ],
-    "tags": [
-     "outdoor",
-     "porch"
-    ]
-   },
-   {
-    "id": "reception_hall",
-    "label": "Reception hall",
-    "point": [
-     -1.12,
-     -2.75
+     -1.5,
+     -2.6
     ],
     "tags": [
      "room",
@@ -33,88 +21,58 @@
     ]
    },
    {
-    "id": "stair_hall",
-    "label": "Stair hall",
-    "point": [
-     -1.43,
-     1.4
-    ],
-    "tags": [
-     "corridor"
-    ]
-   },
-   {
     "id": "stairs_bottom",
     "label": "Stairs (bottom)",
     "point": [
-     -0.85,
-     -0.15
+     -0.05,
+     -4.75
     ],
     "tags": [
      "stairs"
     ]
    },
    {
-    "id": "rear_hall",
-    "label": "Rear hall",
+    "id": "study",
+    "label": "Study",
     "point": [
-     -1.43,
-     4.15
+     -4.2,
+     -3.5
     ],
     "tags": [
-     "corridor"
+     "room",
+     "office"
+    ]
+   },
+   {
+    "id": "powder_room",
+    "label": "Powder room",
+    "point": [
+     -3.2,
+     -0.8
+    ],
+    "tags": [
+     "room",
+     "bathroom"
+    ]
+   },
+   {
+    "id": "laundry",
+    "label": "Laundry",
+    "point": [
+     -4.9,
+     -0.8
+    ],
+    "tags": [
+     "room",
+     "utility"
     ]
    },
    {
     "id": "living_room",
     "label": "Living room",
     "point": [
-     2.5,
-     -1.6
-    ],
-    "tags": [
-     "room"
-    ]
-   },
-   {
-    "id": "fireplace_nook",
-    "label": "Fireplace nook",
-    "point": [
-     2.5,
-     2.55
-    ],
-    "tags": [
-     "room"
-    ]
-   },
-   {
-    "id": "den",
-    "label": "Den",
-    "point": [
-     2.5,
-     4.85
-    ],
-    "tags": [
-     "room"
-    ]
-   },
-   {
-    "id": "dining_room",
-    "label": "Dining room",
-    "point": [
-     -4.72,
-     -2.75
-    ],
-    "tags": [
-     "room"
-    ]
-   },
-   {
-    "id": "pantry",
-    "label": "Butler's pantry",
-    "point": [
-     -5.02,
-     0.25
+     3.3,
+     -2.4
     ],
     "tags": [
      "room"
@@ -124,53 +82,43 @@
     "id": "kitchen",
     "label": "Kitchen",
     "point": [
-     -5.02,
-     3.7
+     -4.3,
+     2.5
     ],
     "tags": [
-     "room"
+     "room",
+     "kitchen"
     ]
    },
    {
-    "id": "lavatory",
-    "label": "Lavatory",
+    "id": "dining_room",
+    "label": "Dining area",
     "point": [
-     -0.8,
-     5.5
+     0.4,
+     3.0
     ],
     "tags": [
-     "room"
+     "room",
+     "dining"
     ]
    },
    {
-    "id": "sun_room",
-    "label": "Sun room",
+    "id": "family_room",
+    "label": "Family area",
     "point": [
-     6.53,
-     -2.0
+     4.1,
+     3.0
     ],
     "tags": [
      "room"
-    ]
-   },
-   {
-    "id": "rear_porch",
-    "label": "Rear porch",
-    "point": [
-     -2.23,
-     5.8
-    ],
-    "tags": [
-     "outdoor",
-     "porch"
     ]
    },
    {
     "id": "front_yard",
     "label": "Front yard",
     "point": [
-     -0.2,
-     -9.25
+     -5.0,
+     -8.6
     ],
     "tags": [
      "outdoor"
@@ -180,30 +128,30 @@
     "id": "driveway",
     "label": "Driveway",
     "point": [
-     -9.35,
-     -3.85
+     8.2,
+     -6.0
     ],
     "tags": [
      "outdoor"
     ]
    },
    {
-    "id": "side_yard",
-    "label": "Side yard",
+    "id": "side_yard_west",
+    "label": "West side yard",
     "point": [
-     9.62,
-     -0.8
+     -8.5,
+     0.0
     ],
     "tags": [
      "outdoor"
     ]
    },
    {
-    "id": "back_yard",
-    "label": "Back yard",
+    "id": "side_yard_east",
+    "label": "East side path",
     "point": [
-     -0.2,
-     9.4
+     8.5,
+     2.5
     ],
     "tags": [
      "outdoor"
@@ -213,8 +161,19 @@
     "id": "patio",
     "label": "Patio",
     "point": [
-     -2.0,
-     8.3
+     0.3,
+     7.5
+    ],
+    "tags": [
+     "outdoor"
+    ]
+   },
+   {
+    "id": "back_garden",
+    "label": "Back garden",
+    "point": [
+     5.5,
+     10.5
     ],
     "tags": [
      "outdoor"
@@ -226,8 +185,8 @@
     "id": "stairs_top",
     "label": "Stairs (top)",
     "point": [
-     -2.27,
-     4.15
+     -0.03,
+     0.15
     ],
     "tags": [
      "stairs"
@@ -235,56 +194,57 @@
    },
    {
     "id": "landing",
-    "label": "Upstairs landing",
+    "label": "Landing",
     "point": [
-     -1.43,
-     4.15
+     -2.3,
+     0.15
     ],
     "tags": [
      "corridor"
     ]
    },
    {
-    "id": "upper_hall",
-    "label": "Upstairs hall",
+    "id": "homework_nook",
+    "label": "Homework nook",
     "point": [
-     -1.43,
-     -0.65
-    ],
-    "tags": [
-     "corridor"
-    ]
-   },
-   {
-    "id": "master_bedroom",
-    "label": "Master bedroom",
-    "point": [
-     2.5,
-     -2.65
+     -0.75,
+     3.2
     ],
     "tags": [
      "room",
-     "bedroom"
+     "office"
     ]
    },
    {
     "id": "bedroom_2",
     "label": "Front bedroom",
     "point": [
-     -5.03,
-     -3.1
+     -4.2,
+     -3.0
     ],
     "tags": [
      "room",
      "bedroom"
+    ]
+   },
+   {
+    "id": "bedroom_2_robe",
+    "label": "Front bedroom robe",
+    "point": [
+     -4.8,
+     0.15
+    ],
+    "tags": [
+     "room",
+     "closet"
     ]
    },
    {
     "id": "bedroom_3",
     "label": "Back bedroom",
     "point": [
-     2.5,
-     1.55
+     -4.0,
+     3.4
     ],
     "tags": [
      "room",
@@ -292,22 +252,11 @@
     ]
    },
    {
-    "id": "study",
-    "label": "Study",
-    "point": [
-     -5.03,
-     4.0
-    ],
-    "tags": [
-     "room"
-    ]
-   },
-   {
     "id": "bathroom",
-    "label": "Bathroom",
+    "label": "Family bathroom",
     "point": [
-     -5.03,
-     0.2
+     -1.6,
+     -2.6
     ],
     "tags": [
      "room",
@@ -315,39 +264,39 @@
     ]
    },
    {
-    "id": "bathroom_2",
-    "label": "Second bathroom",
+    "id": "master_bedroom",
+    "label": "Master bedroom",
     "point": [
-     2.5,
-     4.9
+     3.0,
+     -2.6
+    ],
+    "tags": [
+     "room",
+     "bedroom"
+    ]
+   },
+   {
+    "id": "walk_in_robe",
+    "label": "Walk-in robe",
+    "point": [
+     1.9,
+     3.2
+    ],
+    "tags": [
+     "room",
+     "closet"
+    ]
+   },
+   {
+    "id": "ensuite",
+    "label": "Ensuite",
+    "point": [
+     4.4,
+     3.0
     ],
     "tags": [
      "room",
      "bathroom"
-    ]
-   },
-   {
-    "id": "rear_deck",
-    "label": "Rear deck",
-    "point": [
-     -1.43,
-     5.5
-    ],
-    "tags": [
-     "outdoor",
-     "balcony"
-    ]
-   },
-   {
-    "id": "front_terrace",
-    "label": "Front terrace",
-    "point": [
-     -1.1,
-     -6.3
-    ],
-    "tags": [
-     "outdoor",
-     "balcony"
     ]
    }
   ]

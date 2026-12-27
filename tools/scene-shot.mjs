@@ -55,7 +55,11 @@ process.on('exit', releaseLock);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { releaseLock(); process.exit(130); });
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: +(flags.w ?? 1400), height: +(flags.h ?? 900) } });
+// Software rendering cost scales with pixels: capped at 900 x 560 unless --full (owner decision, 2026-12-27).
+const reqW = +(flags.w ?? 900), reqH = +(flags.h ?? 560);
+const cap = 'full' in flags ? 1 : Math.min(1, 900 / reqW, 560 / reqH);
+if (cap < 1) console.log(`scene-shot: rendering at ${Math.round(reqW * cap)}x${Math.round(reqH * cap)} (capped; see the screenshot budget in docs/SCENE_CONTRACT.md: fewest views, one final round for polish agents)`);
+const page = await browser.newPage({ viewport: { width: Math.round(reqW * cap), height: Math.round(reqH * cap) } });
 const problems = [];
 page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
 page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));

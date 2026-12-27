@@ -1,0 +1,192 @@
+{
+ "format": "robot-playground/labels@1",
+ "scene": "factory",
+ "source": "Operator name pins: one point (roughly the middle of the room) and a name per room, placed on the robot's map. Room extents and doorways are worked out from the SLAM map at run time (src/agent/roomMap.ts).",
+ "floor_labels": {
+  "f1": "Factory floor"
+ },
+ "floors": {
+  "f1": [
+   {
+    "id": "open_office",
+    "label": "Open-plan office",
+    "point": [
+     -16.0,
+     -11.5
+    ],
+    "tags": [
+     "room",
+     "office"
+    ]
+   },
+   {
+    "id": "meeting_room",
+    "label": "Meeting room",
+    "point": [
+     -10.0,
+     -12.0
+    ],
+    "tags": [
+     "room",
+     "office"
+    ]
+   },
+   {
+    "id": "break_room",
+    "label": "Break room",
+    "point": [
+     -6.0,
+     -12.0
+    ],
+    "tags": [
+     "room",
+     "kitchen"
+    ]
+   },
+   {
+    "id": "qc_area",
+    "label": "Quality control",
+    "point": [
+     2.8,
+     -12.0
+    ],
+    "tags": [
+     "room",
+     "inspection"
+    ]
+   },
+   {
+    "id": "forklift_bay",
+    "label": "Forklift parking",
+    "point": [
+     10.8,
+     -12.6
+    ],
+    "tags": [
+     "parking"
+    ]
+   },
+   {
+    "id": "main_aisle",
+    "label": "Main aisle",
+    "point": [
+     -4.3,
+     -6.6
+    ],
+    "tags": [
+     "corridor",
+     "aisle"
+    ]
+   },
+   {
+    "id": "assembly_line",
+    "label": "Assembly line",
+    "point": [
+     -10.0,
+     -2.4
+    ],
+    "tags": [
+     "room",
+     "production"
+    ]
+   },
+   {
+    "id": "packing",
+    "label": "Packing",
+    "point": [
+     10.0,
+     -2.4
+    ],
+    "tags": [
+     "room",
+     "production"
+    ]
+   },
+   {
+    "id": "loading_bay",
+    "label": "Loading bay",
+    "point": [
+     16.5,
+     -7.5
+    ],
+    "tags": [
+     "room",
+     "logistics"
+    ]
+   },
+   {
+    "id": "north_aisle",
+    "label": "North aisle",
+    "point": [
+     0.0,
+     1.5
+    ],
+    "tags": [
+     "corridor",
+     "aisle"
+    ]
+   },
+   {
+    "id": "cell_aisle",
+    "label": "Robot cell aisle",
+    "point": [
+     -11.5,
+     3.8
+    ],
+    "tags": [
+     "corridor"
+    ]
+   },
+   {
+    "id": "robot_cell_1",
+    "label": "Robot cell 1 (palletising)",
+    "point": [
+     -15.5,
+     7.5
+    ],
+    "tags": [
+     "room",
+     "robot_cell",
+     "restricted"
+    ]
+   },
+   {
+    "id": "robot_cell_2",
+    "label": "Robot cell 2 (machine tending)",
+    "point": [
+     -7.5,
+     7.5
+    ],
+    "tags": [
+     "room",
+     "robot_cell",
+     "restricted"
+    ]
+   },
+   {
+    "id": "maintenance",
+    "label": "Maintenance bay",
+    "point": [
+     -15.5,
+     12.8
+    ],
+    "tags": [
+     "room",
+     "workshop"
+    ]
+   },
+   {
+    "id": "racking",
+    "label": "Pallet racking",
+    "point": [
+     8.0,
+     11.9
+    ],
+    "tags": [
+     "room",
+     "storage"
+    ]
+   }
+  ]
+ }
+}

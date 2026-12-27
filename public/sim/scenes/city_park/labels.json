@@ -1,0 +1,240 @@
+{
+ "format": "robot-playground/labels@1",
+ "scene": "city_park",
+ "source": "Operator name pins: one point (roughly the middle of the area) and a name per area, placed on the robot's map. Area extents and openings are worked out from the SLAM map at run time (src/agent/roomMap.ts).",
+ "floor_labels": {
+  "f1": "Park"
+ },
+ "floors": {
+  "f1": [
+   {
+    "id": "south_sidewalk",
+    "label": "South Street sidewalk",
+    "tags": [
+     "outdoor",
+     "street",
+     "sidewalk"
+    ],
+    "point": [
+     0.0,
+     -27.6
+    ]
+   },
+   {
+    "id": "east_sidewalk",
+    "label": "East Avenue sidewalk",
+    "tags": [
+     "outdoor",
+     "street",
+     "sidewalk"
+    ],
+    "point": [
+     32.4,
+     -1.0
+    ]
+   },
+   {
+    "id": "south_promenade",
+    "label": "South promenade",
+    "tags": [
+     "outdoor",
+     "path",
+     "entrance"
+    ],
+    "point": [
+     0.0,
+     -20.0
+    ]
+   },
+   {
+    "id": "east_promenade",
+    "label": "East promenade",
+    "tags": [
+     "outdoor",
+     "path",
+     "entrance"
+    ],
+    "point": [
+     25.5,
+     2.0
+    ]
+   },
+   {
+    "id": "fountain_plaza",
+    "label": "Fountain plaza",
+    "tags": [
+     "outdoor",
+     "plaza",
+     "open"
+    ],
+    "point": [
+     0.0,
+     -3.8
+    ]
+   },
+   {
+    "id": "north_walk",
+    "label": "North walk",
+    "tags": [
+     "outdoor",
+     "path"
+    ],
+    "point": [
+     0.0,
+     13.0
+    ]
+   },
+   {
+    "id": "cafe_terrace",
+    "label": "Cafe terrace",
+    "tags": [
+     "outdoor",
+     "cafe",
+     "seating"
+    ],
+    "point": [
+     0.0,
+     18.4
+    ]
+   },
+   {
+    "id": "pond_lookout",
+    "label": "Pond lookout",
+    "tags": [
+     "outdoor",
+     "water",
+     "viewpoint"
+    ],
+    "point": [
+     -20.08,
+     10.76
+    ]
+   },
+   {
+    "id": "west_lawn",
+    "label": "West lawn",
+    "tags": [
+     "outdoor",
+     "lawn"
+    ],
+    "point": [
+     -12.0,
+     1.0
+    ]
+   },
+   {
+    "id": "northeast_lawn",
+    "label": "Northeast lawn",
+    "tags": [
+     "outdoor",
+     "lawn"
+    ],
+    "point": [
+     11.0,
+     7.0
+    ]
+   },
+   {
+    "id": "southeast_lawn",
+    "label": "Southeast lawn",
+    "tags": [
+     "outdoor",
+     "lawn"
+    ],
+    "point": [
+     11.0,
+     -7.0
+    ]
+   },
+   {
+    "id": "pond_garden",
+    "label": "Pond garden",
+    "tags": [
+     "outdoor",
+     "garden",
+     "water"
+    ],
+    "point": [
+     -14.6,
+     10.6
+    ]
+   },
+   {
+    "id": "dog_area",
+    "label": "Dog area",
+    "tags": [
+     "outdoor",
+     "dog_park",
+     "fenced"
+    ],
+    "point": [
+     17.5,
+     15.6
+    ]
+   },
+   {
+    "id": "dog_approach",
+    "label": "Northeast garden",
+    "tags": [
+     "outdoor",
+     "garden"
+    ],
+    "point": [
+     12.0,
+     17.0
+    ]
+   },
+   {
+    "id": "playground",
+    "label": "Playground",
+    "tags": [
+     "outdoor",
+     "playground",
+     "fenced"
+    ],
+    "point": [
+     16.5,
+     -14.6
+    ]
+   },
+   {
+    "id": "southeast_garden",
+    "label": "Southeast garden",
+    "tags": [
+     "outdoor",
+     "garden"
+    ],
+    "point": [
+     6.0,
+     -16.0
+    ]
+   },
+   {
+    "id": "mound_garden",
+    "label": "Mound garden",
+    "tags": [
+     "outdoor",
+     "lawn",
+     "slope"
+    ],
+    "point": [
+     -10.3,
+     -14.0
+    ]
+   },
+   {
+    "id": "picnic_lawn",
+    "label": "Picnic lawn",
+    "tags": [
+     "outdoor",
+     "lawn",
+     "picnic"
+    ],
+    "point": [
+     -7.4,
+     -18.3
+    ]
+   }
+  ]
+ }
+}

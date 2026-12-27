@@ -1,114 +1,82 @@
 # House scene: sources and licences
 
-## Floor plan: Sears, Roebuck and Co., "The Magnolia" (Honor Bilt No. 2089)
+Scene id `house`, built by `tools/model-prep/house.py` (`build_house()`), output in `public/sim/scenes/house/`.
+This is the scenes-v2 rebuild: a contemporary two-storey family house. It replaces the earlier
+adaptation of the 1921 Sears "Magnolia", which looked cluttered and had period furniture
+(gothic and Victorian chairs, beds and commodes) in a mismatched mix.
 
-- **Source:** *Honor Bilt Modern Homes*, Sears, Roebuck and Co., Chicago–Philadelphia, **1921**, pages 10–11 ("Ten Room Colonial").
-  - Scan: Internet Archive, `honorbiltmodernh00sear`, <https://archive.org/details/honorbiltmodernh00sear>
-  - Plan page image: <https://archive.org/download/honorbiltmodernh00sear/page/n13_w1200.jpg>
-- **Licence: public domain.** It is a US publication from 1921, so it is out of copyright: US works published before 1930 are in the public domain as of 2026.
+## Reference plans (layout and room sizes; nothing copied verbatim)
 
-### Printed dimensions (1921 plan)
+The layout follows the room programme that current volume-builder two-storey plans share. The
+geometry was drawn fresh for the robots, so no plan is reproduced.
 
-Main block: 40'-0" wide × 36'-0" deep (12.19 m × 10.97 m). Front porch: 10'-0" deep, full width. Sun room: on the right side.
+- Houseplans.com plan 39730, "Contemporary, 2145 sq ft, 4 bed": closed entrance hall, powder room
+  paired with the laundry, open living / kitchen-with-island / nook, and four bedrooms upstairs
+  with a primary walk-in closet and ensuite.
+  <https://www.houseplans.com/plan/2145-square-feet-4-bedroom-2-bathroom-2-garage-contemporary-39730>
+- Metricon "Alto" (Queensland, double storey) room schedule: study 3.30 x 3.63 m, main bedroom
+  4.00 x 4.70 m, bedrooms about 2.9-3.3 x 3.0-3.2 m, dining 2.95 x 4.07 m. It was used to
+  sanity-check room sizes. <https://www.metricon.com.au/house-designs/queensland/alto>
+- Drummond House Plans, "Modern 2 storey house plan with contemporary inspiration": powder room by
+  the entry, open-concept rear living.
+  <https://blog.drummondhouseplans.com/2015/01/23/2-storey-house-plan-with-contemporary-inspiration-2/>
+- Jennian Homes "Edward 4" (NZ): 4-bed, open-plan kitchen / dining / living on a ~135 m2 footprint.
+  <https://jennian.co.nz/listings/edward-4>
 
-| Floor | Room | Printed size | Metres |
+### Resulting plan (metres; footprint 12.0 x 11.0, x [-6, 6], y [-5.5, 5.5], street at -y)
+
+| Floor | Room | Interior size |
+|---|---|---|
+| Ground | Entry hall with straight stair (walkway 2.0 wide) | 3.1 x 5.6 |
+| Ground | Study | 3.2 x 3.5 |
+| Ground | Powder room | 1.2 x 1.9 |
+| Ground | Laundry | 1.9 x 1.9 |
+| Ground | Living room | 5.3 x 5.5 |
+| Ground | Open kitchen / dining / family area (full width, garden side) | 11.8 x 5.1 |
+| Upper (z = 3.0) | Master bedroom | 5.3 x 6.3 |
+| Upper | Walk-in robe, ensuite | 2.4 x 4.4, 2.8 x 4.4 |
+| Upper | Front bedroom (+ walk-in robe 1.6 x 1.4) | 3.2 x 4.7 |
+| Upper | Back bedroom | 3.8 x 4.4 |
+| Upper | Family bathroom | 1.9 x 4.7 |
+| Upper | Landing corridor 1.5 wide, homework nook | 4.6 x 1.5, 2.4 x 4.4 |
+
+Robot rules:
+- every doorway is 0.9 m; the open-plan openings are 2.0-2.8 m;
+- aisles are at least 1.0 m (the kitchen aisles are 1.08 m and 1.18 m);
+- all floors are flush: the visual finishes are 4-7 mm layers, and there are no lips;
+- the patio slider has one leaf parked open (1.3 m clear);
+- the stairs have 15 risers of 0.2 m x 0.25 m, are collidable, are not traversable (use the teleport), and have a glass balustrade;
+- `lint_overlaps` reports 0 prop/prop and prop/wall overlaps.
+
+## 3D models: Poly Haven, CC0 1.0 (https://polyhaven.com/license)
+
+Downloaded at 1k with `fetch_polyhaven.py`; textures were downscaled to 512 px JPEG.
+
+| Model | Author (Poly Haven) | URL | Used as |
 |---|---|---|---|
-| 1st | Living room | 15'6" × 20'5" | 4.72 × 6.22 |
-| 1st | Dining room | 15'0" × 12'9" | 4.57 × 3.89 |
-| 1st | Reception hall | 7'0" × 12'9" | 2.13 × 3.89 |
-| 1st | Den | 15'6" × 8'9" | 4.72 × 2.67 |
-| 1st | Kitchen | 10'0" × 12'0" | 3.05 × 3.66 |
-| 1st | Sun room | 10'0" × 14'0" | 3.05 × 4.27 |
-| 1st | Stair hall, rear hall, nook (with fireplace), pantry, lav., rear porch | (not dimensioned) | |
-| 2nd | Bedroom (front right) | 15'6" × 15'0" | 4.72 × 4.57 |
-| 2nd | Bedroom (rear right) | 15'6" × 15'0" | 4.72 × 4.57 |
-| 2nd | Bedroom (front left) | 12'0" × 12'0" | 3.66 × 3.66 |
-| 2nd | Bedroom (rear left) | 10'0" × 8'9" | 3.05 × 2.67 |
-| 2nd | Sleeping porch | 10'10" × 8'0" | 3.30 × 2.44 |
-| 2nd | 2 baths, hall, landing, dressing rooms, decks, balcony | | |
+| modern_arm_chair_01 | Vibrant Nordic | https://polyhaven.com/a/modern_arm_chair_01 | living / study / bedroom armchairs |
+| coffee_table_round_01 | Ulan Cabanilla | https://polyhaven.com/a/coffee_table_round_01 | living-room coffee table |
+| side_table_01 | James Ray Cock | https://polyhaven.com/a/side_table_01 | nightstands, side tables |
+| metal_stool_01 | Ulan Cabanilla | https://polyhaven.com/a/metal_stool_01 | island bar stools (x3, matching) |
+| dining_chair_02 | James Ray Cock | https://polyhaven.com/a/dining_chair_02 | dining chairs (x6, matching), desk chairs |
+| modern_wooden_cabinet | Patrik Pangerl | https://polyhaven.com/a/modern_wooden_cabinet | TV / media unit, dining sideboard |
+| steel_frame_shelves_03 | Ulan Cabanilla | https://polyhaven.com/a/steel_frame_shelves_03 | study, family-area and nook shelving |
+| drawer_cabinet | Ulan Cabanilla | https://polyhaven.com/a/drawer_cabinet | master dresser, bedroom storage |
+| mid_century_lounge_chair | Kuutti Siitonen | https://polyhaven.com/a/mid_century_lounge_chair | family-area reading chair |
+| Ottoman_01 | Caspian Fortune | https://polyhaven.com/a/Ottoman_01 | bed-end bench, footstools |
+| modern_ceiling_lamp_01 | James Ray Cock | https://polyhaven.com/a/modern_ceiling_lamp_01 | pendants over the island and dining table |
+| potted_plant_02, potted_plant_04 | Rico Cilliers; James Ray Cock | https://polyhaven.com/a/potted_plant_02, https://polyhaven.com/a/potted_plant_04 | plants |
+| ceramic_vase_01, ceramic_vase_03 | James Ray Cock | https://polyhaven.com/a/ceramic_vase_01, https://polyhaven.com/a/ceramic_vase_03 | decor |
+| hanging_picture_frame_01, standing_picture_frame_01 | James Ray Cock | https://polyhaven.com/a/hanging_picture_frame_01, https://polyhaven.com/a/standing_picture_frame_01 | wall art, desk frames |
 
-### How the sim adapts it (`house.py`)
+Authors as listed by the Poly Haven API. All are CC0, so no attribution is
+required; they are listed here for provenance.
 
-The robots need room to move, so:
+Built from primitives (textured with the project's CC0 texture sets, see `attribution/textures.md`):
+- kitchen: handleless white units, oak island, stone tops, induction hob, hood, fridge, oven tower;
+- laundry: washer and dryer;
+- beds, sofa, tables and desks, wardrobes, floor lamps, TV, books;
+- bathroom fixtures: vanities, toilets, baths, showers with frosted screens, mirrors;
+- windows, glass balustrade, patio furniture, letterbox.
 
-- **Kept:**
-  - the 12.2 m × 11.0 m main block;
-  - the full-width front porch with the two-storey portico and balustrades;
-  - the reception hall on the axis of the front door;
-  - the stair hall behind it, with the rear hall beyond;
-  - living room plus fireplace nook behind a colonnade, with the den behind;
-  - dining room → butler's pantry → kitchen, with the breakfast booth in the rear-left corner and the rear porch;
-  - the lav;
-  - the sun room off the living room through French doors;
-  - the balcony over the front door (here the porch roof becomes a walkable terrace);
-  - the rear deck over the rear porch.
-- **Merged or simplified:**
-  - The kitchen absorbs the cellar stair, closets and refrigerator lobby (4.35 m × 5.0 m), so it has 1 m+ aisles around an island.
-  - The servant stair is removed.
-  - Upstairs: the rear-left bedroom becomes a study. Bath 1 + bath 2 + small hall become one family bathroom. The sleeping porch + dressing room become a second bathroom.
-  - The four bedrooms become master + 2 bedrooms + study.
-  - The porte-cochère is replaced by a gravel driveway along the left side.
-- **Stairs:** a straight flight of 16 risers (0.1875 m × 0.256 m) along the stair hall's left wall, rising from the reception-hall opening toward the rear. That leaves a 1.7 m walkway beside it.
-  - Upstairs it arrives on a landing over the rear hall. The well is railed on the open sides.
-  - The stairs are visual + collidable and not traversable (teleport).
-- **Robot clearances:**
-  - every doorway is ≥ 0.95 m (the front door is 1.05 m; cased openings and French doors are 1.2–2.0 m);
-  - halls are ≥ 1.1 m;
-  - the porch is a 2 cm lip;
-  - furniture keeps ≥ 0.8 m paths. `lint_overlaps` in `scene_lib.py` checks that no prop overlaps a wall or another prop.
-- **Heights:** walls are 2.6 m. The upper floor is at z = 3.0 m (MJCF `f2_` prefix, dollhouse cutaway). There is no roof.
-
-## Furniture: Poly Haven (CC0 1.0)
-
-All models are from <https://polyhaven.com>, licensed **CC0 1.0** (public domain dedication, no attribution required; credited anyway).
-
-- Downloaded as glTF at 1k with `tools/model-prep/fetch_polyhaven.py`.
-- Textures are downscaled to 512 px JPEG.
-- Stored as `public/sim/scenes/house/props/<id>/`.
-
-| id | Name | Author(s) | URL |
-|---|---|---|---|
-| `sofa_02` | Sofa 02 | Kirill Sannikov | https://polyhaven.com/a/sofa_02 |
-| `ArmChair_01` | Arm Chair 01 | Kirill Sannikov | https://polyhaven.com/a/ArmChair_01 |
-| `modern_coffee_table_01` | Modern Coffee Table 01 | Amin | https://polyhaven.com/a/modern_coffee_table_01 |
-| `modern_wooden_cabinet` | Modern Wooden Cabinet | Patrik Pangerl | https://polyhaven.com/a/modern_wooden_cabinet |
-| `potted_plant_02` | Potted Plant 02 | Rico Cilliers | https://polyhaven.com/a/potted_plant_02 |
-| `fancy_picture_frame_01` | Fancy Picture Frame 01 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fancy_picture_frame_01 |
-| `hanging_picture_frame_02` | Hanging Picture Frame 02 | James Ray Cock | https://polyhaven.com/a/hanging_picture_frame_02 |
-| `vintage_grandfather_clock_01` | Vintage Grandfather Clock 01 | Yann Kervran, James Ray Cock | https://polyhaven.com/a/vintage_grandfather_clock_01 |
-| `ornate_mirror_01` | Ornate Mirror 01 | James Ray Cock | https://polyhaven.com/a/ornate_mirror_01 |
-| `dining_table` | Dining Table | Aron Łyczek | https://polyhaven.com/a/dining_table |
-| `dining_chair_02` | Dining Chair 02 | James Ray Cock | https://polyhaven.com/a/dining_chair_02 |
-| `GothicBed_01` | Gothic Bed 01 | Kirill Sannikov | https://polyhaven.com/a/GothicBed_01 |
-| `ClassicNightstand_01` | Classic Nightstand 01 | Kirill Sannikov | https://polyhaven.com/a/ClassicNightstand_01 |
-| `painted_wooden_nightstand` | Painted Wooden Nightstand | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_nightstand |
-| `drawer_cabinet` | Drawer Cabinet | Ulan Cabanilla | https://polyhaven.com/a/drawer_cabinet |
-| `GothicCommode_01` | Gothic Commode 01 | Kirill Sannikov | https://polyhaven.com/a/GothicCommode_01 |
-| `WoodenTable_03` | Wooden Table 03 | Gabriel Radić | https://polyhaven.com/a/WoodenTable_03 |
-| `gallinera_chair` | Gallinera Chair | Ulan Cabanilla | https://polyhaven.com/a/gallinera_chair |
-| `wooden_bookshelf_worn` | Wooden Bookshelf Worn | Ulan Cabanilla | https://polyhaven.com/a/wooden_bookshelf_worn |
-| `mid_century_lounge_chair` | Mid Century Lounge Chair | Kuutti Siitonen | https://polyhaven.com/a/mid_century_lounge_chair |
-| `round_wooden_table_02` | Round Wooden Table 02 | Ulan Cabanilla | https://polyhaven.com/a/round_wooden_table_02 |
-| `outdoor_table_chair_set_01` | Outdoor Table Chair Set 01 | James Ray Cock | https://polyhaven.com/a/outdoor_table_chair_set_01 |
-| `painted_wooden_bench` | Painted Wooden Bench | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_bench |
-| `planter_box_01` | Planter Box 01 | James Ray Cock | https://polyhaven.com/a/planter_box_01 |
-| `Rockingchair_01` | Rockingchair 01 | Jorge Camacho | https://polyhaven.com/a/Rockingchair_01 |
-
-Reproduce the downloads (the cache dir is arbitrary):
-
-```
-cd tools/model-prep
-uv run python fetch_polyhaven.py --raw <cache> --out ../../public/sim/scenes/house/props sofa_02 ArmChair_01 ...
-uv run python scenes.py --only house
-```
-
-Built from primitives with the contract materials, because no suitable CC0 model exists:
-- kitchen units, worktops and appliances;
-- bathtubs, toilets and vanities;
-- beds in bedrooms 2 and 3;
-- rugs, fireplace, window seats;
-- windows, doors, columns, balustrades, fence.
-
-Vegetation is `scene.json` `decor` (see `docs/SCENE_CONTRACT.md`).
-
-KayKit Furniture Bits is no longer used by the house.
+Vegetation (grass, trees, hedges, bushes, flowers) is procedural (`src/render/decor.ts`). No brand names or logos.

@@ -1,5 +1,8 @@
 # Scene contract (shared by the scene, texture and decor work)
 
+> **Screenshot budget (orchestrator, 2026-12-27, applies to every scenes-v2 agent):** the machine renders screenshots in software, one browser at a time, so screenshots are the bottleneck. `tools/scene-shot.mjs` now renders at most 900 x 560 (pass `--full` only for one final hero shot if really needed). Take the fewest views that answer your question, batch views into one scene-shot call, and **polish agents: after fixing, do ONE final screenshot round plus the g1/go2 robot check, then report. No extra re-check rounds.**
+
+
 ## Visual direction
 
 **Clean semi-realistic architectural visualisation.** That means:

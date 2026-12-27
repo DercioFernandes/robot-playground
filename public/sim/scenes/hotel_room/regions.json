@@ -1,0 +1,220 @@
+{
+  "format": "robot-playground/regions@1",
+  "scene": "hotel_room",
+  "frame": "world",
+  "units": "meters",
+  "source": "Typical upscale city-hotel king room (rectangular bay, ~4.2 x 9.0 m) plus corridor; see attribution/hotel_room.md",
+  "floors": [
+    {
+      "id": "f1",
+      "label": "Guest floor",
+      "z": 0.0
+    }
+  ],
+  "regions": [
+    {
+      "id": "corridor",
+      "label": "Hotel corridor",
+      "floor": "f1",
+      "polygon": [
+        [
+          -4.5,
+          -5.65
+        ],
+        [
+          4.5,
+          -5.65
+        ],
+        [
+          4.5,
+          -3.55
+        ],
+        [
+          -4.5,
+          -3.55
+        ]
+      ],
+      "waypoint": {
+        "x": 1.0,
+        "y": -4.6,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "corridor"
+      ]
+    },
+    {
+      "id": "entry",
+      "label": "Room entry",
+      "floor": "f1",
+      "polygon": [
+        [
+          0.32,
+          -3.4
+        ],
+        [
+          2.1,
+          -3.4
+        ],
+        [
+          2.1,
+          -0.43
+        ],
+        [
+          0.32,
+          -0.43
+        ]
+      ],
+      "waypoint": {
+        "x": 0.95,
+        "y": -1.8,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "entry"
+      ]
+    },
+    {
+      "id": "bathroom",
+      "label": "Bathroom",
+      "floor": "f1",
+      "polygon": [
+        [
+          -2.1,
+          -3.4
+        ],
+        [
+          0.2,
+          -3.4
+        ],
+        [
+          0.2,
+          -0.55
+        ],
+        [
+          -2.1,
+          -0.55
+        ]
+      ],
+      "waypoint": {
+        "x": -0.7,
+        "y": -1.3,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "room",
+        "bathroom"
+      ]
+    },
+    {
+      "id": "bedroom",
+      "label": "Bedroom",
+      "floor": "f1",
+      "polygon": [
+        [
+          -2.1,
+          -0.43
+        ],
+        [
+          2.1,
+          -0.43
+        ],
+        [
+          2.1,
+          3.5
+        ],
+        [
+          -2.1,
+          3.5
+        ]
+      ],
+      "waypoint": {
+        "x": 0.9,
+        "y": 0.2,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "room",
+        "bedroom"
+      ]
+    },
+    {
+      "id": "lounge",
+      "label": "Lounge and desk",
+      "floor": "f1",
+      "polygon": [
+        [
+          -2.1,
+          3.5
+        ],
+        [
+          2.1,
+          3.5
+        ],
+        [
+          2.1,
+          5.6
+        ],
+        [
+          -2.1,
+          5.6
+        ]
+      ],
+      "waypoint": {
+        "x": 0.3,
+        "y": 4.1,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "office"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "corridor",
+      "to": "entry",
+      "type": "door",
+      "point": [
+        1.0,
+        -3.475
+      ],
+      "traversable": true,
+      "width": 1.0
+    },
+    {
+      "from": "entry",
+      "to": "bathroom",
+      "type": "door",
+      "point": [
+        0.26,
+        -1.125
+      ],
+      "traversable": true,
+      "width": 0.95,
+      "note": "sliding door, open"
+    },
+    {
+      "from": "entry",
+      "to": "bedroom",
+      "type": "open",
+      "point": [
+        0.91,
+        -0.43
+      ],
+      "traversable": true
+    },
+    {
+      "from": "bedroom",
+      "to": "lounge",
+      "type": "open",
+      "point": [
+        0.7,
+        3.5
+      ],
+      "traversable": true
+    }
+  ]
+}

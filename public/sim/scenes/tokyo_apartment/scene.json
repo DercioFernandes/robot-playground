@@ -1,0 +1,311 @@
+{
+ "id": "tokyo_apartment",
+ "mjcf": "scene.xml",
+ "assets": [],
+ "regions": "regions.json",
+ "spawn": {
+  "g1": {
+   "pos": [
+    -0.1,
+    2.5,
+    0
+   ],
+   "yaw": 1.5708
+  },
+  "go2": {
+   "pos": [
+    -0.1,
+    2.5,
+    0
+   ],
+   "yaw": 1.5708
+  }
+ },
+ "camera": {
+  "distance": 4.5,
+  "height": 5.0
+ },
+ "props": [
+  {
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
+   "pos": [
+    -0.4184,
+    -4.4,
+    1.0796
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
+   "pos": [
+    0.589,
+    -0.6,
+    1.3186
+   ],
+   "yaw": -1.5708,
+   "scale": 0.7576,
+   "floor": "f1"
+  },
+  {
+   "url": "props/side_table_01/side_table_01.gltf",
+   "pos": [
+    -4.3,
+    -3.4,
+    0.0018
+   ],
+   "yaw": 1.5708,
+   "scale": 0.7636,
+   "floor": "f1"
+  },
+  {
+   "url": "props/hanging_picture_frame_01/hanging_picture_frame_01.gltf",
+   "pos": [
+    -4.4897,
+    -4.34,
+    1.554
+   ],
+   "yaw": 1.5708,
+   "scale": 0.8418,
+   "floor": "f1"
+  },
+  {
+   "url": "props/standing_picture_frame_01/standing_picture_frame_01.gltf",
+   "pos": [
+    -1.4115,
+    -4.88,
+    0.6205
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/side_table_01/side_table_01.gltf",
+   "pos": [
+    2.22,
+    -4.86,
+    0.0018
+   ],
+   "yaw": -3.1416,
+   "scale": 0.7636,
+   "floor": "f1"
+  },
+  {
+   "url": "props/desk_lamp_arm_01/desk_lamp_arm_01.gltf",
+   "pos": [
+    3.3176,
+    -2.1297,
+    0.808
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_04/potted_plant_04.gltf",
+   "pos": [
+    1.95,
+    0.3916,
+    0.8896
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_ceiling_lamp_01/modern_ceiling_lamp_01.gltf",
+   "pos": [
+    2.45,
+    1.9485,
+    1.3269
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_wooden_cabinet/modern_wooden_cabinet.gltf",
+   "pos": [
+    3.3926,
+    4.15,
+    -0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.7377,
+   "floor": "f1"
+  },
+  {
+   "url": "props/standing_picture_frame_01/standing_picture_frame_01.gltf",
+   "pos": [
+    3.4,
+    4.9385,
+    0.5005
+   ],
+   "yaw": -1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/modern_arm_chair_01/modern_arm_chair_01.gltf",
+   "pos": [
+    -1.1178,
+    4.5966,
+    -0.0004
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_02/potted_plant_02.gltf",
+   "pos": [
+    -1.252,
+    1.3993,
+    -0.0001
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0699,
+   "floor": "f1"
+  },
+  {
+   "url": "props/wall_clock/wall_clock.gltf",
+   "pos": [
+    -1.15,
+    0.9629,
+    2.0
+   ],
+   "yaw": -3.1416,
+   "scale": 0.9361,
+   "floor": "f1"
+  },
+  {
+   "url": "props/ceramic_vase_01/ceramic_vase_01.gltf",
+   "pos": [
+    -3.908,
+    1.26,
+    0.099
+   ],
+   "yaw": -3.1416,
+   "scale": 0.7995,
+   "floor": "f1"
+  },
+  {
+   "url": "props/exterior_aircon_unit/exterior_aircon_unit.gltf",
+   "pos": [
+    -3.5435,
+    5.8457,
+    0.2905
+   ],
+   "yaw": -3.1416,
+   "scale": 0.8889,
+   "floor": "f1"
+  },
+  {
+   "url": "props/potted_plant_02/potted_plant_02.gltf",
+   "pos": [
+    2.9966,
+    6.5074,
+    0.0059
+   ],
+   "yaw": 0.0,
+   "scale": 1.0105,
+   "floor": "f1"
+  }
+ ],
+ "decor": [],
+ "sky": false,
+ "sun": {
+  "intensity": 0.7,
+  "color": "#ffb48a"
+ },
+ "exposure": 1.1,
+ "ambient": 0.75,
+ "lights": [
+  {
+   "type": "point",
+   "pos": [
+    0.9,
+    3.4,
+    2.4
+   ],
+   "color": "#ffe9d0",
+   "intensity": 8,
+   "distance": 7
+  },
+  {
+   "type": "spot",
+   "pos": [
+    2.45,
+    1.95,
+    1.5
+   ],
+   "target": [
+    2.45,
+    1.95,
+    0.7
+   ],
+   "angle": 55,
+   "penumbra": 0.7,
+   "color": "#ffdcb0",
+   "intensity": 14,
+   "distance": 4
+  },
+  {
+   "type": "point",
+   "pos": [
+    2.2,
+    -0.7,
+    2.4
+   ],
+   "color": "#fff6ea",
+   "intensity": 5,
+   "distance": 3.5
+  },
+  {
+   "type": "point",
+   "pos": [
+    -3.15,
+    3.1,
+    2.3
+   ],
+   "color": "#ffdcb0",
+   "intensity": 4.5,
+   "distance": 5
+  },
+  {
+   "type": "point",
+   "pos": [
+    -2.6,
+    -3.8,
+    2.35
+   ],
+   "color": "#ffe9d0",
+   "intensity": 4.5,
+   "distance": 4.5
+  },
+  {
+   "type": "point",
+   "pos": [
+    2.2,
+    -3.5,
+    2.35
+   ],
+   "color": "#ffe9d0",
+   "intensity": 4,
+   "distance": 4
+  },
+  {
+   "type": "point",
+   "pos": [
+    -0.6,
+    -1.6,
+    2.4
+   ],
+   "color": "#ffe9d0",
+   "intensity": 4,
+   "distance": 4.5
+  }
+ ]
+}

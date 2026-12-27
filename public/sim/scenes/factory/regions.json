@@ -1,0 +1,733 @@
+{
+  "format": "robot-playground/regions@1",
+  "scene": "factory",
+  "frame": "world",
+  "units": "meters",
+  "source": "Generic light-manufacturing hall built for this project (see tools/model-prep/attribution/factory.md)",
+  "floors": [
+    {
+      "id": "f1",
+      "label": "Factory floor",
+      "z": 0.0
+    }
+  ],
+  "regions": [
+    {
+      "id": "open_office",
+      "label": "Open-plan office",
+      "floor": "f1",
+      "polygon": [
+        [
+          -20.0,
+          -15.0
+        ],
+        [
+          -12.0,
+          -15.0
+        ],
+        [
+          -12.0,
+          -9.0
+        ],
+        [
+          -20.0,
+          -9.0
+        ]
+      ],
+      "waypoint": {
+        "x": -16.0,
+        "y": -11.5,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "room",
+        "office"
+      ]
+    },
+    {
+      "id": "meeting_room",
+      "label": "Meeting room",
+      "floor": "f1",
+      "polygon": [
+        [
+          -12.0,
+          -15.0
+        ],
+        [
+          -8.0,
+          -15.0
+        ],
+        [
+          -8.0,
+          -9.0
+        ],
+        [
+          -12.0,
+          -9.0
+        ]
+      ],
+      "waypoint": {
+        "x": -10.0,
+        "y": -10.0,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "room",
+        "office"
+      ]
+    },
+    {
+      "id": "break_room",
+      "label": "Break room",
+      "floor": "f1",
+      "polygon": [
+        [
+          -8.0,
+          -15.0
+        ],
+        [
+          -4.0,
+          -15.0
+        ],
+        [
+          -4.0,
+          -9.0
+        ],
+        [
+          -8.0,
+          -9.0
+        ]
+      ],
+      "waypoint": {
+        "x": -5.6,
+        "y": -12.2,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "room",
+        "kitchen"
+      ]
+    },
+    {
+      "id": "qc_area",
+      "label": "Quality control",
+      "floor": "f1",
+      "polygon": [
+        [
+          -3.0,
+          -15.0
+        ],
+        [
+          8.6,
+          -15.0
+        ],
+        [
+          8.6,
+          -9.0
+        ],
+        [
+          -3.0,
+          -9.0
+        ]
+      ],
+      "waypoint": {
+        "x": 4.6,
+        "y": -11.0,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "room",
+        "inspection"
+      ]
+    },
+    {
+      "id": "forklift_bay",
+      "label": "Forklift parking",
+      "floor": "f1",
+      "polygon": [
+        [
+          8.6,
+          -15.0
+        ],
+        [
+          13.0,
+          -15.0
+        ],
+        [
+          13.0,
+          -9.0
+        ],
+        [
+          8.6,
+          -9.0
+        ]
+      ],
+      "waypoint": {
+        "x": 11.0,
+        "y": -10.0,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "parking"
+      ]
+    },
+    {
+      "id": "main_aisle",
+      "label": "Main aisle",
+      "floor": "f1",
+      "polygon": [
+        [
+          -20.0,
+          -9.0
+        ],
+        [
+          13.0,
+          -9.0
+        ],
+        [
+          13.0,
+          -4.8
+        ],
+        [
+          -20.0,
+          -4.8
+        ]
+      ],
+      "waypoint": {
+        "x": -8.0,
+        "y": -6.3,
+        "yaw": 0.0
+      },
+      "tags": [
+        "corridor",
+        "aisle"
+      ]
+    },
+    {
+      "id": "assembly_line",
+      "label": "Assembly line",
+      "floor": "f1",
+      "polygon": [
+        [
+          -20.0,
+          -4.8
+        ],
+        [
+          7.0,
+          -4.8
+        ],
+        [
+          7.0,
+          0.0
+        ],
+        [
+          -20.0,
+          0.0
+        ]
+      ],
+      "waypoint": {
+        "x": -4.3,
+        "y": -1.0,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "production"
+      ]
+    },
+    {
+      "id": "packing",
+      "label": "Packing",
+      "floor": "f1",
+      "polygon": [
+        [
+          7.0,
+          -4.8
+        ],
+        [
+          13.0,
+          -4.8
+        ],
+        [
+          13.0,
+          0.0
+        ],
+        [
+          7.0,
+          0.0
+        ]
+      ],
+      "waypoint": {
+        "x": 11.0,
+        "y": -2.4,
+        "yaw": 0.0
+      },
+      "tags": [
+        "room",
+        "production"
+      ]
+    },
+    {
+      "id": "loading_bay",
+      "label": "Loading bay",
+      "floor": "f1",
+      "polygon": [
+        [
+          13.0,
+          -15.0
+        ],
+        [
+          20.0,
+          -15.0
+        ],
+        [
+          20.0,
+          0.0
+        ],
+        [
+          13.0,
+          0.0
+        ]
+      ],
+      "waypoint": {
+        "x": 14.8,
+        "y": -5.0,
+        "yaw": 0.0
+      },
+      "tags": [
+        "room",
+        "logistics"
+      ]
+    },
+    {
+      "id": "north_aisle",
+      "label": "North aisle",
+      "floor": "f1",
+      "polygon": [
+        [
+          -20.0,
+          0.0
+        ],
+        [
+          20.0,
+          0.0
+        ],
+        [
+          20.0,
+          3.0
+        ],
+        [
+          -20.0,
+          3.0
+        ]
+      ],
+      "waypoint": {
+        "x": -4.0,
+        "y": 1.5,
+        "yaw": 0.0
+      },
+      "tags": [
+        "corridor",
+        "aisle"
+      ]
+    },
+    {
+      "id": "cell_aisle",
+      "label": "Robot cell aisle",
+      "floor": "f1",
+      "polygon": [
+        [
+          -20,
+          3
+        ],
+        [
+          -3,
+          3
+        ],
+        [
+          -3,
+          10.5
+        ],
+        [
+          -4.5,
+          10.5
+        ],
+        [
+          -4.5,
+          4.5
+        ],
+        [
+          -10.5,
+          4.5
+        ],
+        [
+          -10.5,
+          10.5
+        ],
+        [
+          -12.5,
+          10.5
+        ],
+        [
+          -12.5,
+          4.5
+        ],
+        [
+          -18.5,
+          4.5
+        ],
+        [
+          -18.5,
+          10.5
+        ],
+        [
+          -20,
+          10.5
+        ]
+      ],
+      "waypoint": {
+        "x": -11.5,
+        "y": 3.75,
+        "yaw": 0.0
+      },
+      "tags": [
+        "corridor"
+      ]
+    },
+    {
+      "id": "robot_cell_1",
+      "label": "Robot cell 1 (palletising)",
+      "floor": "f1",
+      "polygon": [
+        [
+          -18.5,
+          4.5
+        ],
+        [
+          -12.5,
+          4.5
+        ],
+        [
+          -12.5,
+          10.5
+        ],
+        [
+          -18.5,
+          10.5
+        ]
+      ],
+      "waypoint": {
+        "x": -15.5,
+        "y": 6.0,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "robot_cell",
+        "restricted"
+      ]
+    },
+    {
+      "id": "robot_cell_2",
+      "label": "Robot cell 2 (machine tending)",
+      "floor": "f1",
+      "polygon": [
+        [
+          -10.5,
+          4.5
+        ],
+        [
+          -4.5,
+          4.5
+        ],
+        [
+          -4.5,
+          10.5
+        ],
+        [
+          -10.5,
+          10.5
+        ]
+      ],
+      "waypoint": {
+        "x": -8.6,
+        "y": 6.0,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "robot_cell",
+        "restricted"
+      ]
+    },
+    {
+      "id": "maintenance",
+      "label": "Maintenance bay",
+      "floor": "f1",
+      "polygon": [
+        [
+          -20.0,
+          10.5
+        ],
+        [
+          -3.0,
+          10.5
+        ],
+        [
+          -3.0,
+          15.0
+        ],
+        [
+          -20.0,
+          15.0
+        ]
+      ],
+      "waypoint": {
+        "x": -15.0,
+        "y": 12.0,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "workshop"
+      ]
+    },
+    {
+      "id": "racking",
+      "label": "Pallet racking",
+      "floor": "f1",
+      "polygon": [
+        [
+          -3.0,
+          3.0
+        ],
+        [
+          20.0,
+          3.0
+        ],
+        [
+          20.0,
+          15.0
+        ],
+        [
+          -3.0,
+          15.0
+        ]
+      ],
+      "waypoint": {
+        "x": 17.5,
+        "y": 9.0,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "storage"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "main_aisle",
+      "to": "open_office",
+      "type": "door",
+      "point": [
+        -14.9,
+        -9.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "main_aisle",
+      "to": "meeting_room",
+      "type": "door",
+      "point": [
+        -10.9,
+        -9.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "main_aisle",
+      "to": "break_room",
+      "type": "door",
+      "point": [
+        -6.9,
+        -9.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "main_aisle",
+      "to": "qc_area",
+      "type": "open",
+      "point": [
+        2.8,
+        -9.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "main_aisle",
+      "to": "forklift_bay",
+      "type": "open",
+      "point": [
+        10.8,
+        -9.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "main_aisle",
+      "to": "assembly_line",
+      "type": "open",
+      "point": [
+        -18.8,
+        -4.8
+      ],
+      "traversable": true
+    },
+    {
+      "from": "main_aisle",
+      "to": "packing",
+      "type": "open",
+      "point": [
+        10.0,
+        -4.8
+      ],
+      "traversable": true
+    },
+    {
+      "from": "main_aisle",
+      "to": "loading_bay",
+      "type": "open",
+      "point": [
+        13.0,
+        -6.3
+      ],
+      "traversable": true
+    },
+    {
+      "from": "forklift_bay",
+      "to": "loading_bay",
+      "type": "open",
+      "point": [
+        13.0,
+        -10.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "assembly_line",
+      "to": "north_aisle",
+      "type": "open",
+      "point": [
+        -18.8,
+        0.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "assembly_line",
+      "to": "north_aisle",
+      "type": "open",
+      "point": [
+        -4.3,
+        0.0
+      ],
+      "traversable": true,
+      "note": "pedestrian crossing through the line gap (x -5.0 .. -3.6)"
+    },
+    {
+      "from": "packing",
+      "to": "north_aisle",
+      "type": "open",
+      "point": [
+        10.0,
+        0.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "loading_bay",
+      "to": "north_aisle",
+      "type": "open",
+      "point": [
+        16.5,
+        0.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "north_aisle",
+      "to": "cell_aisle",
+      "type": "open",
+      "point": [
+        -11.5,
+        3.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "north_aisle",
+      "to": "racking",
+      "type": "open",
+      "point": [
+        0.0,
+        3.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "cell_aisle",
+      "to": "maintenance",
+      "type": "open",
+      "point": [
+        -11.5,
+        10.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "cell_aisle",
+      "to": "racking",
+      "type": "open",
+      "point": [
+        -3.0,
+        6.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "maintenance",
+      "to": "racking",
+      "type": "open",
+      "point": [
+        -3.0,
+        12.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "cell_aisle",
+      "to": "robot_cell_1",
+      "type": "door",
+      "point": [
+        -17.55,
+        4.5
+      ],
+      "traversable": false,
+      "note": "guard door, interlocked and closed"
+    },
+    {
+      "from": "cell_aisle",
+      "to": "robot_cell_2",
+      "type": "door",
+      "point": [
+        -9.55,
+        4.5
+      ],
+      "traversable": false,
+      "note": "guard door, interlocked and closed"
+    }
+  ]
+}

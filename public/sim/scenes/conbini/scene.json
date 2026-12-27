@@ -1,0 +1,455 @@
+{
+ "id": "conbini",
+ "mjcf": "scene.xml",
+ "assets": [],
+ "regions": "regions.json",
+ "spawn": {
+  "g1": {
+   "pos": [
+    2.9,
+    -3.5,
+    0
+   ],
+   "yaw": 1.5708
+  },
+  "go2": {
+   "pos": [
+    2.9,
+    -3.5,
+    0
+   ],
+   "yaw": 1.5708
+  }
+ },
+ "camera": {
+  "distance": 4.5,
+  "height": 4.2
+ },
+ "sun": false,
+ "sky": true,
+ "exposure": 1.05,
+ "ambient": 1.0,
+ "lights": [
+  {
+   "type": "point",
+   "pos": [
+    -3.4,
+    -2.6,
+    2.7
+   ],
+   "color": "#f6f9ff",
+   "intensity": 7,
+   "distance": 8
+  },
+  {
+   "type": "point",
+   "pos": [
+    -3.4,
+    2.0,
+    2.7
+   ],
+   "color": "#f6f9ff",
+   "intensity": 7,
+   "distance": 8
+  },
+  {
+   "type": "point",
+   "pos": [
+    -0.2,
+    -2.6,
+    2.7
+   ],
+   "color": "#f6f9ff",
+   "intensity": 7,
+   "distance": 8
+  },
+  {
+   "type": "point",
+   "pos": [
+    -0.2,
+    2.0,
+    2.7
+   ],
+   "color": "#f6f9ff",
+   "intensity": 7,
+   "distance": 8
+  },
+  {
+   "type": "point",
+   "pos": [
+    2.9,
+    -2.6,
+    2.7
+   ],
+   "color": "#f6f9ff",
+   "intensity": 7,
+   "distance": 8
+  },
+  {
+   "type": "point",
+   "pos": [
+    2.9,
+    2.0,
+    2.7
+   ],
+   "color": "#f6f9ff",
+   "intensity": 7,
+   "distance": 8
+  },
+  {
+   "type": "point",
+   "pos": [
+    0.0,
+    7.6,
+    2.6
+   ],
+   "color": "#fff4e6",
+   "intensity": 5,
+   "distance": 7
+  },
+  {
+   "type": "point",
+   "pos": [
+    -4.4,
+    5.8,
+    2.5
+   ],
+   "color": "#fff4e6",
+   "intensity": 2.5,
+   "distance": 3
+  }
+ ],
+ "props": [
+  {
+   "url": "props/bar_chair_round_01/bar_chair_round_01.gltf",
+   "pos": [
+    -5.1787,
+    -4.1616,
+    -0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 0.906,
+   "floor": "f1"
+  },
+  {
+   "url": "props/bar_chair_round_01/bar_chair_round_01.gltf",
+   "pos": [
+    -5.1787,
+    -3.1616,
+    -0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 0.906,
+   "floor": "f1"
+  },
+  {
+   "url": "props/bar_chair_round_01/bar_chair_round_01.gltf",
+   "pos": [
+    -5.1787,
+    -2.1616,
+    -0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 0.906,
+   "floor": "f1"
+  },
+  {
+   "url": "props/bananas/bananas.gltf",
+   "pos": [
+    4.3044,
+    -1.2209,
+    0.9703
+   ],
+   "yaw": -1.5708,
+   "scale": 0.5333,
+   "floor": "f1"
+  },
+  {
+   "url": "props/steel_frame_shelves_01/steel_frame_shelves_01.gltf",
+   "pos": [
+    -1.3,
+    8.3,
+    0.0009
+   ],
+   "yaw": 0.0,
+   "scale": 0.0888,
+   "floor": "f1"
+  },
+  {
+   "url": "props/steel_frame_shelves_01/steel_frame_shelves_01.gltf",
+   "pos": [
+    1.2,
+    8.3,
+    0.0009
+   ],
+   "yaw": 0.0,
+   "scale": 0.0888,
+   "floor": "f1"
+  },
+  {
+   "url": "props/steel_frame_shelves_01/steel_frame_shelves_01.gltf",
+   "pos": [
+    3.7,
+    8.3,
+    0.0009
+   ],
+   "yaw": 0.0,
+   "scale": 0.0888,
+   "floor": "f1"
+  },
+  {
+   "url": "props/metal_office_desk/metal_office_desk.gltf",
+   "pos": [
+    -4.95,
+    8.1242,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 0.9397,
+   "floor": "f1"
+  },
+  {
+   "url": "props/SchoolChair_01/SchoolChair_01.gltf",
+   "pos": [
+    -4.95,
+    7.3,
+    0.0014
+   ],
+   "yaw": -3.1416,
+   "scale": 0.8449,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    -0.6,
+    6.83,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    -0.6,
+    6.83,
+    0.26
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    -0.6,
+    6.83,
+    0.52
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    -0.6,
+    6.83,
+    0.78
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    1.6,
+    6.83,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    1.6,
+    6.83,
+    0.26
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    1.6,
+    6.83,
+    0.52
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    2.15,
+    6.83,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    2.15,
+    6.83,
+    0.26
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    2.15,
+    6.83,
+    0.52
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/plastic_crate_01/plastic_crate_01.gltf",
+   "pos": [
+    2.15,
+    6.83,
+    0.78
+   ],
+   "yaw": 1.5708,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/cardboard_box_01/cardboard_box_01.gltf",
+   "pos": [
+    -3.199,
+    8.2471,
+    0.0068
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/cardboard_box_01/cardboard_box_01.gltf",
+   "pos": [
+    -2.799,
+    8.2471,
+    0.0068
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/cardboard_box_01/cardboard_box_01.gltf",
+   "pos": [
+    -2.999,
+    8.2471,
+    0.3468
+   ],
+   "yaw": -3.1416,
+   "scale": 1.0,
+   "floor": "f1"
+  },
+  {
+   "url": "props/korean_fire_extinguisher_01/korean_fire_extinguisher_01.gltf",
+   "pos": [
+    5.8005,
+    6.75,
+    0.0
+   ],
+   "yaw": -1.5708,
+   "scale": 0.8343,
+   "floor": "f1"
+  },
+  {
+   "url": "props/security_camera_02/security_camera_02.gltf",
+   "pos": [
+    -5.9384,
+    4.9384,
+    2.4784
+   ],
+   "yaw": 0.7854,
+   "scale": 0.6349,
+   "floor": "f1"
+  },
+  {
+   "url": "props/security_camera_02/security_camera_02.gltf",
+   "pos": [
+    5.9384,
+    -4.1884,
+    2.4784
+   ],
+   "yaw": -2.3562,
+   "scale": 0.6349,
+   "floor": "f1"
+  },
+  {
+   "url": "props/security_camera_02/security_camera_02.gltf",
+   "pos": [
+    5.975,
+    3.0,
+    2.4784
+   ],
+   "yaw": -1.5708,
+   "scale": 0.6349,
+   "floor": "f1"
+  },
+  {
+   "url": "props/metal_trash_can/metal_trash_can.gltf",
+   "pos": [
+    -0.1217,
+    -5.48,
+    -0.0001
+   ],
+   "yaw": 0.0,
+   "scale": 0.8122,
+   "floor": "f1"
+  },
+  {
+   "url": "props/exterior_aircon_unit/exterior_aircon_unit.gltf",
+   "pos": [
+    6.366,
+    5.996,
+    0.1778
+   ],
+   "yaw": 1.5708,
+   "scale": 0.5556,
+   "floor": "f1"
+  },
+  {
+   "url": "props/goods/goods.gltf",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "scale": 1,
+   "floor": "f1"
+  }
+ ],
+ "decor": []
+}
