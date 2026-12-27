@@ -591,6 +591,8 @@ export class SceneRenderer {
     this.occluders = [];
     this.faded.clear();
     this.clearProps();
+    // decor too: a scene with no decor skips loadDecor, so the last scene's garden would linger
+    this.clearDecor();
   }
 
   /** Visual-only glTF props (furniture, trees). Collisions come from boxes in the MJCF. */
