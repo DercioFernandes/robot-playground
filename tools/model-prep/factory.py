@@ -21,12 +21,13 @@ PLAN (MuJoCo world, z up, metres; hall interior x [-20, 20], y [-15, 15])
  -15.0 +------------------------------------------------------------------------------+
        x -20                  -4           -3                          8    13          20
 
-* Structure: steel portal frames every 8 m (x = -20 .. 20), tubular roof trusses, purlins, metal
-  roof with ridge-to-eave rooflight strips in every bay, high-bay lamps. Everything overhead is
-  named ``roof_*`` and listed as the scene's cutaway, so the orbit and map views look into the hall
-  from above, while the robot's own camera sees the real ceiling.
-* Walls: 2.4 m precast concrete plinth with insulated metal cladding above, high-level ribbon
-  glazing, office windows. All exterior doors are closed: the robots stay inside.
+* Structure: steel portal frames every 8 m (x = -20 .. 20), tubular roof trusses, purlins, roof
+  liner with rooflight strips in every bay, high-bay lamps. The liner, rooflights and the office
+  ceiling are downward-facing planes (single-sided in three.js): solid from inside the building,
+  invisible from the map / high orbit camera, so no cut-away is needed and the steelwork stays.
+* Walls: 2.4 m painted plinth with white insulated sandwich panels above (horizontal joints every
+  1 m), high-level ribbon glazing, office windows. All exterior doors are closed: the robots stay
+  inside.
 * Floor: grey epoxy, painted green walkway, yellow aisle / zone lines, yellow-black hatching in
   front of the dock doors, electrical panels and the robot-cell doors; red quarantine bay.
 * Walkability: flat everywhere (ground plane), aisles 2.9-3.2 m, walkway 1.2 m, line crossing
@@ -152,8 +153,8 @@ def wall_piece(g: G, axis, a0, a1, t0, t1, z0, z1, wall=True):
     lo = (a0, t0, za) if axis == "x" else (t0, a0, za)
     hi = (a1, t1, zb) if axis == "x" else (t1, a1, zb)
     g.s("wall", lo, hi, mat, wall=wall)
-  box(z0, min(z1, PLINTH), "concrete_plinth")
-  box(max(z0, PLINTH), z1, "painted_metal_clad")
+  box(z0, min(z1, PLINTH), "wall_paint_plinth")
+  box(max(z0, PLINTH), z1, "wall_paint_clad")
 
 
 def ext_wall(g: G, axis, c, a0, a1, out, ops):
@@ -212,8 +213,8 @@ def shell(g: G):
   for x in (X0 - WT / 2, X1 + WT / 2):
     for sgn in (-1, 1):
       yc = sgn * Y1 / 2
-      zc = (EAVE + RIDGE) / 2 - 0.6
-      g.vc("roof_gable", (x, yc, zc), (WT / 2, Y1 / 2 / math.cos(ang) + 0.1, 0.65), "painted_metal_clad", euler=(-sgn * ang, 0, 0))
+      zt = EAVE + (RIDGE - EAVE) * 0.5  # slope height at the middle of this half
+      g.vc("gable", (x, yc, zt + 0.35 - 0.8), (WT / 2 - 0.005, Y1 / 2 / math.cos(ang) + 0.1, 0.8), "wall_paint_clad", euler=(-sgn * ang, 0, 0))
 
   # columns: I-sections on the frame lines along both long walls, gable posts on the end walls
   for x in FRAMES:
@@ -256,6 +257,14 @@ def roller_shutter(g: G, a, b_, h, kind):
     for z in (0.75, 0.95):
       g.cylz("bollard", x - 0.45, y, z, z + 0.07, 0.092, "painted_metal_black")
     g.c((x - 0.55, y - 0.1, 0), (x - 0.35, y + 0.1, 1.1), pre="bollard")
+  # vision panes in the curtain
+  n = max(3, round((b_ - a) / 0.75))
+  for i in range(n):
+    ya_ = a + (b_ - a) * (i + 0.2) / n
+    yb_ = a + (b_ - a) * (i + 0.8) / n
+    g.v("shutter", (x + 0.045, ya_, 1.55), (x + 0.06, yb_, 1.75), "glass_vision")
+  # door number panel above the roll housing (7-segment digit, read from inside the hall)
+  door_number(g, x, (a + b_) / 2, h + 0.85, DOORS_E.index(next(d for d in DOORS_E if d[0] == a)) + 1)
   if kind == "dock":
     g.v("leveller", (x - 2.6, a + 0.2, 0.004), (x, b_ - 0.2, 0.012), "painted_metal_leveler")
     g.v("leveller", (x - 2.6, a + 0.2, 0.012), (x - 2.5, b_ - 0.2, 0.014), "painted_metal_yellow")
@@ -267,8 +276,87 @@ def roller_shutter(g: G, a, b_, h, kind):
     g.v("dockctl", (x - 0.145, b_ + 0.93, 1.42), (x - 0.14, b_ + 0.98, 1.47), "light_red")
 
 
+def plane_down(g: G, pre, c, half, mat, tilt=0.0):
+  """Visual plane facing down (normal -z, then tilted about x by `tilt`). three.js draws planes
+  single-sided, so it is a solid ceiling from inside the hall and invisible from the map / high
+  orbit camera above: no cut-away needed."""
+  g.b._n += 1
+  g.b.geoms.append(f'    <geom name="{pre}_{g.b._n}" type="plane" pos="{c[0]:.3f} {c[1]:.3f} {c[2]:.3f}" '
+                   f'size="{half[0]:.3f} {half[1]:.3f} 0.5" euler="{PI + tilt:.4f} 0 0" material="{mat}" '
+                   f'group="2" contype="0" conaffinity="0"/>')
+
+
+def shell_finish(g: G):
+  """Interior finish of the exterior walls: dark skirting, a flashing line on the plinth top,
+  horizontal sandwich-panel joints every 1 m in the cladding, wall caps up to the roof liner."""
+  doors = [(a, b_, h) for a, b_, h, _ in DOORS_E]
+
+  def run(side, z0, z1, proud, mat, skip_doors=False):
+    # side: S, N, W, E. Pieces along the interior face, split around the east doors if asked
+    if side in ("S", "N"):
+      y = Y0 if side == "S" else Y1
+      lo_t, hi_t = (y, y + proud) if side == "S" else (y - proud, y)
+      g.v("wfin", (X0, lo_t, z0), (X1, hi_t, z1), mat)
+      return
+    x = X0 if side == "W" else X1
+    lo_t, hi_t = (x, x + proud) if side == "W" else (x - proud, x)
+    segs = [(Y0, Y1)]
+    if skip_doors:
+      segs, pos = [], Y0
+      for a, b_, h in sorted(doors):
+        if z0 < h:
+          segs.append((pos, a - 0.15))
+          pos = b_ + 0.15
+      segs.append((pos, Y1))
+    for a, b_ in segs:
+      if b_ - a > 0.01:
+        g.v("wfin", (lo_t, a, z0), (hi_t, b_, z1), mat)
+
+  for side in ("S", "N", "W", "E"):
+    run(side, 0.0, 0.1, 0.025, "wall_paint_skirt", skip_doors=True)
+    run(side, PLINTH - 0.02, PLINTH + 0.03, 0.012, "wall_paint_skirt", skip_doors=True)
+    for z in (3.4, 4.4, 5.4, 8.4):
+      run(side, z - 0.012, z + 0.012, 0.006, "wall_paint_joint", skip_doors=True)
+  # long-wall caps up to the roof liner (the liner meets the outer wall face at ~9.25 m)
+  for y0, y1 in ((Y0 - WT, Y0), (Y1, Y1 + WT)):
+    g.v("wcap", (X0 - WT, y0, EAVE), (X1 + WT, y1, EAVE + 0.35), "wall_paint_clad")
+
+
+SEGS = {1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc"}
+
+
+def door_number(g: G, x, yc, z0, num):
+  """Dark-blue sign with a white 7-segment digit on the east wall's inside face (viewer looks +x,
+  so the viewer's right is -y)."""
+  W, H, T = 0.45, 0.75, 0.08
+  g.v("sign", (x - 0.03, yc - 0.45, z0), (x, yc + 0.45, z0 + 1.0), "painted_metal_sign")
+  zc = z0 + 0.5
+  xs = x - 0.04
+  seg = {
+    "a": ((yc - W / 2, zc + H / 2 - T), (yc + W / 2, zc + H / 2)),
+    "d": ((yc - W / 2, zc - H / 2), (yc + W / 2, zc - H / 2 + T)),
+    "g": ((yc - W / 2, zc - T / 2), (yc + W / 2, zc + T / 2)),
+    "b": ((yc - W / 2, zc), (yc - W / 2 + T, zc + H / 2)),
+    "c": ((yc - W / 2, zc - H / 2), (yc - W / 2 + T, zc)),
+    "f": ((yc + W / 2 - T, zc), (yc + W / 2, zc + H / 2)),
+    "e": ((yc + W / 2 - T, zc - H / 2), (yc + W / 2, zc)),
+  }
+  for k in SEGS[num]:
+    (y0, za), (y1, zb) = seg[k]
+    g.v("sign", (xs, y0, za), (x - 0.03, y1, zb), "painted_metal_white")
+
+
+def column_guard(g: G, x, y0, y1):
+  """1.2 m yellow/black impact guard wrapped round a column foot."""
+  g.v("cguard", (x - 0.26, y0, 0), (x + 0.26, y1, 1.2), "painted_metal_yellow")
+  for z in (0.3, 0.75):
+    g.v("cguard", (x - 0.262, y0 - 0.002, z), (x + 0.262, y1 + 0.002, z + 0.18), "painted_metal_black")
+
+
 def roof(g: G):
-  """Trusses, purlins, metal roof with rooflights, high-bay lamps, services. All roof_* (cutaway)."""
+  """Trusses, purlins, roof liner with rooflights, high-bay lamps, services.
+  Nothing here is cut away: the liner and rooflights are downward-facing planes (see plane_down),
+  so the steelwork and lamps stay visible from every camera while the map still looks in."""
   pitch = math.atan2(RIDGE - EAVE, Y1)
   yi = Y1 - COL_D  # truss bearing
   def z_top(y):
@@ -279,51 +367,51 @@ def roof(g: G):
     for sgn in (-1, 1):  # top chords
       y_mid = sgn * yi / 2
       L = yi / math.cos(pitch)
-      g.vc("roof_truss", (xx, y_mid, (z_top(yi) + z_top(0)) / 2 + 0.05), (0.08, L / 2, 0.1), "painted_metal_truss", euler=(-sgn * pitch, 0, 0))
+      g.vc("truss", (xx, y_mid, (z_top(yi) + z_top(0)) / 2 + 0.05), (0.08, L / 2, 0.1), "painted_metal_truss", euler=(-sgn * pitch, 0, 0))
     if abs(x) > 19:  # end frames: rafters only (the gable wall carries the rest)
       continue
-    g.vc("roof_truss", (xx, 0, bot), (0.07, yi, 0.07), "painted_metal_truss")  # bottom chord
+    g.vc("truss", (xx, 0, bot), (0.07, yi, 0.07), "painted_metal_truss")  # bottom chord
     n = 8
     pts = [(-yi + 2 * yi * i / n) for i in range(n + 1)]
     for i, y in enumerate(pts):
-      g.ft("roof_web", (xx, y, bot), (xx, y, z_top(y) - 0.02), 0.035, "painted_metal_truss")
+      g.ft("truss", (xx, y, bot), (xx, y, z_top(y) - 0.02), 0.035, "painted_metal_truss")
       if i < n:
         y2 = pts[i + 1]
         if (i < n / 2) == (i % 2 == 0):
-          g.ft("roof_web", (xx, y, bot), (xx, y2, z_top(y2) - 0.02), 0.03, "painted_metal_truss")
+          g.ft("truss", (xx, y, bot), (xx, y2, z_top(y2) - 0.02), 0.03, "painted_metal_truss")
         else:
-          g.ft("roof_web", (xx, y, z_top(y) - 0.02), (xx, y2, bot), 0.03, "painted_metal_truss")
+          g.ft("truss", (xx, y, z_top(y) - 0.02), (xx, y2, bot), 0.03, "painted_metal_truss")
   # purlins
   for k in range(9):
     for sgn in (-1, 1):
       y = sgn * (0.4 + k * 1.75)
       z = z_top(y) + 0.14
-      g.v("roof_purlin", (X0, y - 0.035, z - 0.1), (X1, y + 0.035, z + 0.1), "painted_metal_truss")
-  # roof sheeting with a rooflight strip in the middle of every bay (both slopes)
-  for xa, xb in zip(FRAMES, FRAMES[1:]):
-    xm = (xa + xb) / 2
-    for sgn in (-1, 1):
-      yc = sgn * Y1 / 2
-      L = (Y1 + WT) / math.cos(pitch)
-      zc = (z_top(0) + z_top(Y1)) / 2 + 0.3
-      for s0, s1, mat in ((xa, xm - 1.0, "painted_metal_roof"), (xm - 1.0, xm + 1.0, "light_skylight"), (xm + 1.0, xb, "painted_metal_roof")):
-        g.vc("roof_sheet", ((s0 + s1) / 2, yc, zc), ((s1 - s0) / 2 + (0.13 if mat != "light_skylight" else 0), L / 2, 0.03), mat,
-             euler=(-sgn * pitch, 0, 0))
+      g.v("purlin", (X0, y - 0.035, z - 0.1), (X1, y + 0.035, z + 0.1), "painted_metal_truss")
+  # roof liner (one plane per slope, out to the outer wall face) + a rooflight strip per bay
+  for sgn in (-1, 1):
+    half_run = (Y1 + WT) / 2
+    yc = sgn * half_run
+    plane_down(g, "ceil", (0.0, yc, z_top(half_run) + 0.26), ((X1 - X0) / 2 + WT, half_run / math.cos(pitch)), "wall_paint_liner",
+               tilt=-sgn * pitch)
+    for xa, xb in zip(FRAMES, FRAMES[1:]):
+      xm = (xa + xb) / 2
+      plane_down(g, "ceil_sky", (xm, sgn * 7.5, z_top(7.5) + 0.25), (1.0, 6.5 / math.cos(pitch)), "light_skylight", tilt=-sgn * pitch)
   # high-bay LED lamps on drop rods, 4 rows, 5 bays
   for xa, xb in zip(FRAMES, FRAMES[1:]):
     xm = (xa + xb) / 2
     for y in (-6.4, -1.2, 4.0, 9.5):
-      z = 7.2
-      g.ft("roof_lamp", (xm, y, z), (xm, y, z + 0.25), 0.25, "painted_metal_dark")
-      g.ft("roof_lamp", (xm, y, z - 0.02), (xm, y, z), 0.22, "light_highbay")
+      z = 7.95
+      g.ft("lamp", (xm, y, z + 0.25), (xm, y, z_top(y) + 0.04), 0.008, "metal_dark")  # drop rod
+      g.ft("lamp", (xm, y, z), (xm, y, z + 0.25), 0.25, "painted_metal_dark")
+      g.ft("lamp", (xm, y, z - 0.02), (xm, y, z), 0.22, "light_highbay")
   # services: spiral supply duct along the hall, sprinkler mains
-  g.ft("roof_duct", (X0 + 0.4, 2.0, 7.9), (X1 - 0.4, 2.0, 7.9), 0.38, "brushed_metal_duct")
+  g.ft("duct", (X0 + 0.4, 2.0, 7.9), (X1 - 0.4, 2.0, 7.9), 0.38, "brushed_metal_duct")
   for x in range(-16, 17, 4):
-    g.ft("roof_duct", (x, 2.0, 7.55), (x, 2.0, 7.2), 0.2, "brushed_metal_duct")
+    g.ft("duct", (x, 2.0, 7.55), (x, 2.0, 7.2), 0.2, "brushed_metal_duct")
   for y in (-8.0, 6.0, 12.0):
-    g.ft("roof_sprinkler", (X0 + 0.3, y, 8.2), (X1 - 0.3, y, 8.2), 0.05, "painted_metal_red")
+    g.ft("sprk", (X0 + 0.3, y, 8.2), (X1 - 0.3, y, 8.2), 0.05, "painted_metal_red")
   # cable tray over the assembly line with drops to the stations
-  g.v("roof_tray", (-16.0, LINE_Y - 0.25, 3.3), (7.0, LINE_Y + 0.25, 3.38), "painted_metal_grey")
+  g.v("tray", (-16.0, LINE_Y - 0.25, 3.3), (7.0, LINE_Y + 0.25, 3.38), "painted_metal_grey")
 
 
 # =============================================================================================
@@ -337,13 +425,13 @@ def floor(g: G):
   g.v("floor_off", (-8.0, Y0, 0.004), (OFF_X1, OFF_Y, 0.008), "vinyl_break")
   z = (0.004, 0.0065)
 
-  def line(x0, y0, x1, y1, w=0.1, mat="epoxy_yellow"):
+  def line(x0, y0, x1, y1, w=0.12, mat="epoxy_yellow"):
     if abs(x1 - x0) > abs(y1 - y0):
       g.v("mark", (min(x0, x1), y0 - w / 2, z[0]), (max(x0, x1), y0 + w / 2, z[1]), mat)
     else:
       g.v("mark", (x0 - w / 2, min(y0, y1), z[0]), (x0 + w / 2, max(y0, y1), z[1]), mat)
 
-  def outline(x0, y0, x1, y1, w=0.1, mat="epoxy_yellow"):
+  def outline(x0, y0, x1, y1, w=0.12, mat="epoxy_yellow"):
     line(x0, y0, x1, y0, w, mat)
     line(x0, y1, x1, y1, w, mat)
     line(x0, y0, x0, y1, w, mat)
@@ -413,13 +501,33 @@ def floor(g: G):
     line(RACK_X0, y, rx1, y, 0.08)
   outline(-19.4, 11.0, -12.9, 14.5, 0.08, "epoxy_white")  # maintenance bay
   outline(15.0, 10.6, 19.85, 14.5, 0.08, "epoxy_white")  # recycling corner
+  # walkway direction chevrons (white), alternating east / west
+  yw = (WALK_Y[0] + WALK_Y[1]) / 2
+  for i, xc in enumerate(range(-16, 13, 6)):
+    d = 1 if i % 2 == 0 else -1
+    for sy in (-1, 1):
+      g.vc("chev", (xc - d * 0.14, yw + sy * 0.14, z[1] + 0.001), (0.2, 0.04, 0.0015), "epoxy_white", yaw=-sy * d * PI / 4)
+  # zebra crossings over the main (forklift) aisle, lined up with the line-gap crossing and packing
+  for xa, xb in ((-4.95, -3.65), (9.35, 10.65)):
+    for i in range(6):
+      y = AISLE_Y[0] + 0.15 + i * 0.5
+      g.v("zebra", (xa, y, z[0]), (xb, y + 0.25, z[1]), "epoxy_white")
+  # AGV charging bay and finished-goods staging grid
+  outline(-2.7, 10.9, -0.9, 12.1, 0.08, "epoxy_white")
+  hatch(-2.7, 10.65, -0.9, 10.9, step=0.3, w=0.08)
+  for j, yc in enumerate((4.3, 5.7)):
+    for k, xc in enumerate((16.0, 17.3, 18.6)):
+      outline(xc - 0.65, yc - 0.48, xc + 0.65, yc + 0.48, 0.06, "epoxy_white")
+  outline(17.95, 6.95, 19.25, 7.85, 0.06, "epoxy_white")
+  # kanban supermarket footprint
+  outline(-4.45, 4.75, -3.15, 10.25, 0.08)
 
 
 # =============================================================================================
 # office block
 # =============================================================================================
 
-def partition(g: G, axis, c, a0, a1, ops=(), h=3.0, t=0.06):
+def partition(g: G, axis, c, a0, a1, ops=(), h=3.0, t=0.06, face=0):
   """Office partition (plasterboard) along `axis` at c from a0 to a1. ops: (s0, s1, kind) with kind
   door (1.0 m, 2.1 m head) or window (sill 1.0, head 2.1)."""
   def bx(s0, s1, z0, z1, wall=True):
@@ -427,7 +535,15 @@ def partition(g: G, axis, c, a0, a1, ops=(), h=3.0, t=0.06):
       return
     lo = (s0, c - t, z0) if axis == "x" else (c - t, s0, z0)
     hi = (s1, c + t, z1) if axis == "x" else (c + t, s1, z1)
-    g.s("f1_wall", lo, hi, "wall_paint_office", wall=wall)
+    g.s("f1_wall", lo, hi, "office_wall", wall=wall)
+    if face and z0 == 0:  # dark base band on the hall face
+      flo = (s0, c + face * t, 0.0) if axis == "x" else (c + face * t, s0, 0.0)
+      fhi = (s1, c + face * (t + 0.008), 0.3) if axis == "x" else (c + face * (t + 0.008), s1, 0.3)
+      g.v("band", [min(p, q) for p, q in zip(flo, fhi)], [max(p, q) for p, q in zip(flo, fhi)], "painted_metal_dark")
+  if face:  # accent stripe (brand colour) along the whole hall face
+    flo = (a0, c + face * t, 2.5) if axis == "x" else (c + face * t, a0, 2.5)
+    fhi = (a1, c + face * (t + 0.008), 2.66) if axis == "x" else (c + face * (t + 0.008), a1, 2.66)
+    g.v("band", [min(p, q) for p, q in zip(flo, fhi)], [max(p, q) for p, q in zip(flo, fhi)], "painted_metal_accent")
   pos = a0
   for s0, s1, kind in sorted(ops):
     bx(pos, s0, 0, h)
@@ -466,7 +582,7 @@ def desk(g: G, x, y, face, w=1.6, d=0.8, label="desk", chair=True, monitor=True)
   g.vc("desk", (*at(0), 0.725), (d / 2, w / 2, 0.015), "light_oak_desk", yaw=yaw)
   for sd in (-1, 1):  # sled legs
     g.vc("desk", (*at(0, sd * (w / 2 - 0.04)), 0.36), (d / 2 - 0.05, 0.02, 0.35), "painted_metal_white", yaw=yaw)
-  g.vc("desk", (*at(-d / 2 + 0.05), 0.55), (0.01, w / 2 - 0.06, 0.15), "painted_metal_white", yaw=yaw)  # modesty panel
+  g.vc("desk", (*at(-d / 2 + 0.05), 0.55), (0.012, w / 2 - 0.06, 0.15), "light_oak_desk", yaw=yaw)  # modesty panel
   g.b.box("col", (*at(0), 0.37), (d / 2, w / 2, 0.37), "collider", yaw=yaw, group=1)
   hx, hy = (d / 2, w / 2) if abs(math.sin(face)) < 0.5 else (w / 2, d / 2)
   g.fp(label, (x - hx, y - hy, 0), (x + hx, y + hy, 0.75))
@@ -496,21 +612,38 @@ def offices(g: G, place):
   partition(g, "x", OFF_Y, X0, OFF_X1 + 0.06, ops=[
     (-19.2, -16.2, "window"), (-15.4, -14.4, "door"), (-13.6, -12.6, "window"),
     (-11.4, -10.4, "door"), (-9.6, -8.6, "window"),
-    (-7.4, -6.4, "door"), (-5.6, -4.4, "window")])
+    (-7.4, -6.4, "door"), (-5.6, -4.4, "window")], face=1)
   partition(g, "y", -12.0, Y0, OFF_Y)
   partition(g, "y", -8.0, Y0, OFF_Y)
-  partition(g, "y", OFF_X1, Y0, OFF_Y)
+  partition(g, "y", OFF_X1, Y0, OFF_Y, face=1)
   door_leaf(g, "x", OFF_Y, -15.36, 1, -1)
   door_leaf(g, "x", OFF_Y, -11.36, 1, -1)
   door_leaf(g, "x", OFF_Y, -7.36, 1, -1)
   # exit sign over each door (hall side)
   for xa in (-15.4, -11.4, -7.4):
     g.v("exit", (xa + 0.3, OFF_Y + 0.065, 2.25), (xa + 0.7, OFF_Y + 0.08, 2.42), "light_exit")
-  # office ceiling + light panels (roof_* so the cutaway hides them from above)
-  g.v("roof_ceiling", (X0, Y0, 3.0), (OFF_X1 + 0.06, OFF_Y + 0.06, 3.06), "wall_paint_office")
+  # suspended ceiling + light panels: downward planes, so eye-level cameras see a finished room
+  # while the follow / map cameras above look straight in
+  cx0, cx1, cy0, cy1 = X0, OFF_X1 + 0.06, Y0, OFF_Y + 0.06
+  plane_down(g, "ceil_off", ((cx0 + cx1) / 2, (cy0 + cy1) / 2, 3.0), ((cx1 - cx0) / 2, (cy1 - cy0) / 2), "office_ceiling")
   for x in (-18.0, -14.0, -10.0, -6.0):
     for y in (-13.4, -10.8):
-      g.v("roof_panel", (x - 0.6, y - 0.3, 2.985), (x + 0.6, y + 0.3, 3.0), "light_panel")
+      plane_down(g, "ceil_panel", (x, y, 2.995), (0.6, 0.3), "light_panel")
+  # line the hall's exterior walls inside the offices (white plaster up to the ceiling), roller blinds
+  wins = [(-19.0, -16.4), (-15.6, -13.0), (-11.2, -8.8), (-7.4, -5.0)]
+  pos = X0
+  for s0, s1 in wins:
+    g.v("lining", (pos, Y0, 0.1), (s0, Y0 + 0.02, 3.0), "office_wall")
+    g.v("lining", (s0, Y0, 0.1), (s1, Y0 + 0.02, 0.9), "office_wall")
+    g.v("lining", (s0, Y0, 2.2), (s1, Y0 + 0.02, 3.0), "office_wall")
+    g.v("blind", (s0 + 0.02, Y0 + 0.03, 1.72), (s1 - 0.02, Y0 + 0.04, 2.2), "fabric_blind")
+    g.v("blind", (s0, Y0 + 0.02, 2.2), (s1, Y0 + 0.09, 2.28), "painted_metal_white")  # cassette
+    pos = s1
+  g.v("lining", (pos, Y0, 0.1), (OFF_X1, Y0 + 0.02, 3.0), "office_wall")
+  g.v("lining", (X0, Y0, 0.1), (X0 + 0.02, OFF_Y, 3.0), "office_wall")
+  # pin board in the open office (west face of the meeting-room wall)
+  g.v("pinboard", (-12.06 - 0.02, -14.3, 1.0), (-12.06, -13.1, 1.85), "fabric_pinboard")
+  g.v("pinboard", (-12.06 - 0.025, -14.33, 0.97), (-12.06, -13.07, 1.0), "light_oak_desk")
 
   # --- open office x [-20, -12]: 2 x 2 bench desks, storage, plants
   # two pairs of back-to-back desks (monitors meet in the middle, chairs outside)
@@ -521,8 +654,8 @@ def offices(g: G, place):
   place(g.b, "potted_plant_02", -19.45, -14.15, 0, N, "f1", label="office plant")
   place(g.b, "potted_plant_02", -12.75, -9.75, 0, S, "f1", label="office plant 2")
   # wall screen (production KPIs) on the west wall
-  g.v("screen", (X0 + 0.0, -12.9, 1.3), (X0 + 0.04, -11.3, 2.2), "metal_dark")
-  g.v("screen", (X0 + 0.04, -12.85, 1.35), (X0 + 0.045, -11.35, 2.15), "light_screen")
+  g.v("screen", (X0 + 0.02, -12.9, 1.3), (X0 + 0.06, -11.3, 2.2), "metal_dark")
+  g.v("screen", (X0 + 0.06, -12.85, 1.35), (X0 + 0.065, -11.35, 2.15), "light_screen")
 
   # --- meeting room x [-12, -8]: table for 6, wall screen
   tx, ty = -10.0, -12.4
@@ -589,11 +722,19 @@ def conveyor(g: G, x0, x1, y, label):
     x = x0 + 0.15 + (x1 - x0 - 0.3) * i / (n - 1)
     g.v("conv", (x - 0.03, y - hw + 0.02, 0), (x + 0.03, y + hw - 0.02, zt - 0.12), "brushed_metal_frame")
     g.v("conv", (x - 0.1, y - hw, 0), (x + 0.1, y + hw, 0.015), "metal_dark")
-  # products on the belt: grey device housings, every 1.5 m
+  # products on the belt, progressing along the line: bare base plate -> assembled housing -> boxed
   x = x0 + 0.6
   while x < x1 - 0.4:
-    g.v("product", (x - 0.18, y - 0.14, zt), (x + 0.18, y + 0.14, zt + 0.16), "painted_metal_product")
-    g.v("product", (x - 0.1, y - 0.145, zt + 0.06), (x + 0.1, y - 0.135, zt + 0.12), "metal_dark")
+    t = (x + 16.0) / 23.0  # 0 at the line start (x -16), 1 at the packing table (x 7)
+    if t < 0.4:
+      g.v("product", (x - 0.18, y - 0.14, zt), (x + 0.18, y + 0.14, zt + 0.03), "painted_metal_product")
+      g.v("product", (x - 0.06, y - 0.06, zt + 0.03), (x + 0.06, y + 0.06, zt + 0.06), "painted_metal_pcb")
+    elif t < 0.8:
+      g.v("product", (x - 0.18, y - 0.14, zt), (x + 0.18, y + 0.14, zt + 0.16), "painted_metal_product")
+      g.v("product", (x - 0.1, y - 0.145, zt + 0.06), (x + 0.1, y - 0.135, zt + 0.12), "metal_dark")
+    else:
+      g.v("product", (x - 0.21, y - 0.16, zt), (x + 0.21, y + 0.16, zt + 0.2), "carton")
+      g.v("product", (x - 0.21, y - 0.03, zt + 0.2), (x + 0.21, y + 0.03, zt + 0.203), "carton_tape")
     x += 1.5
   g.c((x0, y - hw, 0), (x1, y + hw, zt + 0.05))
   g.fp(label, (x0, y - hw, 0), (x1, y + hw, zt + 0.2))
@@ -607,7 +748,7 @@ def workstation(g: G, place, x, side, idx, tool=None):
   ya, yb = sorted((y_in, y_out))
   x0, x1 = x - 0.8, x + 0.8
   zt = 0.9
-  g.v("bench", (x0, ya, zt - 0.04), (x1, yb, zt), "painted_metal_benchtop")  # ESD top
+  g.v("bench", (x0, ya, zt - 0.04), (x1, yb, zt), "light_oak_bench")  # laminate top
   for xx in (x0 + 0.02, x1 - 0.06):
     g.v("bench", (xx, ya + 0.03, 0), (xx + 0.04, yb - 0.03, zt - 0.04), "brushed_metal_frame")
   g.v("bench", (x0 + 0.05, ya + 0.05, 0.15), (x1 - 0.05, yb - 0.05, 0.17), "brushed_metal_frame")  # bottom shelf
@@ -634,7 +775,24 @@ def workstation(g: G, place, x, side, idx, tool=None):
   g.ft("tool", (x - 0.2, ye + side * 0.15, 1.92), (x - 0.2, ye + side * 0.15, 1.45), 0.004, "metal_dark")
   g.ft("tool", (x - 0.2, ye + side * 0.15, 1.45), (x - 0.2, ye + side * 0.15, 1.2), 0.025, "painted_metal_tool")
   # part on the bench + anti-fatigue mat for the operator
-  g.v("part", (x - 0.15, (ya + yb) / 2 - 0.12, zt), (x + 0.15, (ya + yb) / 2 + 0.12, zt + 0.12), "painted_metal_product")
+  ym = (ya + yb) / 2
+  g.v("part", (x - 0.15, ym - 0.12, zt), (x + 0.15, ym + 0.12, zt + 0.12), "painted_metal_product")
+  kind = idx % 4
+  ex = x0 + 0.3
+  if kind == 1:  # small bench press
+    g.v("equip", (ex - 0.15, ym - 0.15, zt), (ex + 0.15, ym + 0.15, zt + 0.04), "painted_metal_machine")
+    g.v("equip", (ex - 0.05, ym + side * 0.08 - 0.05, zt + 0.04), (ex + 0.05, ym + side * 0.08 + 0.05, zt + 0.55), "painted_metal_machine")
+    g.v("equip", (ex - 0.08, ym - 0.08, zt + 0.42), (ex + 0.08, ym + side * 0.13, zt + 0.55), "painted_metal_accent")
+    g.ft("equip", (ex, ym, zt + 0.42), (ex, ym, zt + 0.25), 0.02, "metal_steel")
+  elif kind == 2:  # test fixture with a lit screen
+    g.v("equip", (ex - 0.18, ym - 0.14, zt), (ex + 0.18, ym + 0.14, zt + 0.1), "painted_metal_charcoal")
+    g.v("equip", (ex - 0.16, ym - 0.12, zt + 0.1), (ex + 0.16, ym + 0.12, zt + 0.11), "painted_metal_accent")
+    g.v("equip", (ex - 0.12, ym + side * 0.13 - 0.01, zt + 0.1), (ex + 0.12, ym + side * 0.13 + 0.01, zt + 0.28), "metal_dark")
+    g.v("equip", (ex - 0.1, ym + side * 0.13 - side * 0.012 - 0.002, zt + 0.12), (ex + 0.1, ym + side * 0.13 - side * 0.012 + 0.002, zt + 0.26), "light_screen")
+  elif kind == 3:  # label printer
+    g.v("equip", (ex - 0.12, ym - 0.1, zt), (ex + 0.12, ym + 0.1, zt + 0.16), "painted_metal_white")
+    g.v("equip", (ex - 0.06, ym - side * 0.1 - 0.005, zt + 0.08), (ex + 0.06, ym - side * 0.1 + 0.005, zt + 0.09), "metal_dark")
+  stack_light(g, x1 - 0.04, ye, 2.06)
   m0, m1 = sorted((y_out + side * 0.02, y_out + side * 0.72))
   g.v("mat", (x0 + 0.1, m0, 0.004), (x1 - 0.1, m1, 0.016), "rubber_mat")
   if tool:
@@ -669,6 +827,23 @@ def assembly_line(g: G, place):
   place(g.b, "plastic_crate_02", -16.6, LINE_Y - 0.25, 0, E, "f1", label="crate stack")
   place(g.b, "plastic_crate_02", -16.6, LINE_Y - 0.25, 0.254, E, "f1", collide=False, lint=False)
   place(g.b, "plastic_crate_02", -16.6, LINE_Y + 0.25, 0, E, "f1", label="crate stack 2")
+  # line-head visual management: andon / KPI board on a stand, facing the operators (east)
+  ax, ay = -16.7, -0.95
+  g.v("andon", (ax - 0.3, ay - 0.3, 0), (ax + 0.3, ay + 0.3, 0.04), "painted_metal_dark")
+  g.cylz("andon", ax, ay, 0.04, 2.1, 0.04, "painted_metal_grey")
+  g.v("andon", (ax + 0.02, ay - 0.6, 1.55), (ax + 0.08, ay + 0.6, 2.25), "metal_dark")
+  g.v("andon", (ax + 0.08, ay - 0.57, 1.58), (ax + 0.085, ay + 0.57, 2.22), "light_screen")
+  for k, m in enumerate(("light_green", "light_green", "light_amber", "light_green")):
+    g.v("andon", (ax + 0.086, ay - 0.5 + k * 0.26, 1.62), (ax + 0.09, ay - 0.3 + k * 0.26, 1.7), m)
+  g.c((ax - 0.3, ay - 0.6, 0), (ax + 0.3, ay + 0.6, 2.25))
+  g.fp("andon board", (ax - 0.3, ay - 0.6, 0), (ax + 0.3, ay + 0.6, 2.25))
+  # 5S shadow board on the west wall by the line head
+  g.v("shadow", (X0 + 0.02, -4.4, 1.0), (X0 + 0.05, -3.0, 1.9), "painted_metal_white")
+  g.v("shadow", (X0 + 0.02, -4.43, 1.9), (X0 + 0.06, -2.97, 2.0), "painted_metal_accent")
+  for k in range(5):
+    yy = -4.2 + k * 0.27
+    g.v("shadow", (X0 + 0.05, yy - 0.04, 1.15), (X0 + 0.052, yy + 0.04, 1.65), "metal_dark")  # tool outline
+    g.v("shadow", (X0 + 0.052, yy - 0.025, 1.2), (X0 + 0.07, yy + 0.025, 1.6 - k * 0.05), "painted_metal_tool" if k % 2 else "metal_steel")
 
 
 # =============================================================================================
@@ -710,49 +885,88 @@ def pallet(g: G, x, y, along_x=True, z=0.0, load=None, wrapped=False, label=None
   return top
 
 
+RACK_LEVELS = (0.0, 1.75, 3.5, 5.25)
+RACK_H = 6.6
+
+
+def rack_load(g: G, x, y, top, kind, rnd, front):
+  """Unit load on a rack pallet (pallet short side to the aisle: 0.8 wide in x, 1.2 deep in y).
+  kind: cartons (stacked boxes with seams + a label), wrapped (stretch-wrapped stack), crates
+  (plastic crate stack), drums (two steel drums). `front` = sign of the aisle side in y."""
+  hx, hy = 0.38, 0.58
+  if kind == "drums":
+    for dy in (-0.29, 0.29):
+      g.cylz("load", x, y + dy, top, top + 0.88, 0.28, "painted_metal_drum")
+    return
+  if kind == "crates":
+    h = rnd.choice((0.66, 0.99))
+    g.v("load", (x - hx, y - hy, top), (x + hx, y + hy, top + h), "plastic_crate")
+    zr = top + h - 0.33  # rim of the top crate (one groove line keeps it reading as a stack)
+    g.v("load", (x - hx - 0.006, y - hy - 0.006, zr - 0.012), (x + hx + 0.006, y + hy + 0.006, zr), "plastic_crate_rim")
+    return
+  h = rnd.choice((0.8, 1.0, 1.2))
+  mat = rnd.choice(("carton", "carton", "carton_white"))
+  g.v("load", (x - hx, y - hy, top), (x + hx, y + hy, top + h), mat)
+  if kind == "wrapped":
+    g.v("load", (x - hx - 0.01, y - hy - 0.01, top), (x + hx + 0.01, y + hy + 0.01, top + h + 0.01), "glass_wrap")
+    return
+  g.v("load", (x - hx - 0.004, y - hy - 0.004, top + h / 2 - 0.006), (x + hx + 0.004, y + hy + 0.004, top + h / 2 + 0.006), "carton_seam")
+  # pick label on the aisle face
+  fy = y + front * (hy + 0.012)
+  g.v("load", (x - 0.1, min(fy, fy - front * 0.008), top + h * 0.55), (x + 0.1, max(fy, fy - front * 0.008), top + h * 0.55 + 0.14), "carton_label")
+
+
 def racking(g: G):
-  """Selective pallet racking: rows along x, 2.7 m bays, 1.1 m frames, beams at 1.75 m and 3.5 m.
-  Blue uprights, orange beams, 3 Euro pallets (short side to the aisle) per level."""
-  rows = [(4.05, "S"), (7.15, "N"), (8.25 + 0.0, "S2"), (12.25, "N2")]
-  rows = [(4.05, 5.15), (8.25, 9.35), (9.35, 10.45), (13.35, 14.45)]
+  """Selective pallet racking: rows along x, 2.7 m bays, 1.1 m frames, 4 beam levels (top load at
+  ~6.2 m). Steel-blue uprights, orange beams, 3 Euro pallets (short side to the aisle) per level,
+  mixed unit loads, ~18 % empty slots, bay ID plates on the bottom beams, upright protectors."""
+  rows = [(4.05, 5.15, -1), (8.25, 9.35, -1), (9.35, 10.45, 1), (13.35, 14.45, -1)]
   x0 = RACK_X0
   x1 = x0 + RACK_BAYS * BAY_W
   import random
   rnd = random.Random(7)
-  for ri, (ya, yb) in enumerate(rows):
-    # upright frames
+  for ri, (ya, yb, front) in enumerate(rows):
+    fy = ya if front < 0 else yb  # aisle face
     for i in range(RACK_BAYS + 1):
       x = x0 + i * BAY_W
       for y in (ya + 0.05, yb - 0.05):
-        g.v("rack", (x - 0.05, y - 0.04, 0), (x + 0.05, y + 0.04, 5.0), "painted_metal_upright")
+        g.v("rack", (x - 0.05, y - 0.04, 0), (x + 0.05, y + 0.04, RACK_H), "painted_metal_upright")
         g.v("rack", (x - 0.12, y - 0.08, 0), (x + 0.12, y + 0.08, 0.01), "painted_metal_dark")
-      for zz in (1.0, 3.4):
+      for zz in (1.0, 3.4, 5.6):
         g.ft("rack", (x, ya + 0.08, zz - 0.8), (x, yb - 0.08, zz + 0.8), 0.015, "painted_metal_upright")
-      # column guards at aisle ends
+      # upright protector on the aisle-side leg of every frame, double at the row ends
+      py = fy + (-front) * 0.05
+      g.v("rack", (x - 0.1, min(py, py + front * 0.14), 0), (x + 0.1, max(py, py + front * 0.14), 0.4), "painted_metal_yellow")
       if i in (0, RACK_BAYS):
         for y in (ya + 0.05, yb - 0.05):
-          g.v("rack", (x - 0.09, y - 0.09, 0), (x + 0.09, y + 0.09, 0.4), "painted_metal_yellow")
-    # beams (front and back) at two levels
-    for zb in (1.75, 3.5):
+          xe = x - 0.12 if i == 0 else x + 0.12
+          g.v("rack", (min(xe, x) - 0.03, y - 0.1, 0), (max(xe, x) + 0.03, y + 0.1, 0.6), "painted_metal_yellow")
+          g.v("rack", (min(xe, x) - 0.031, y - 0.101, 0.35), (max(xe, x) + 0.031, y + 0.101, 0.45), "painted_metal_black")
+    for zb in RACK_LEVELS[1:]:
       for y in (ya + 0.02, yb - 0.08):
         g.v("rack", (x0, y, zb - 0.12), (x1, y + 0.06, zb), "painted_metal_beam")
-    # end-of-aisle barrier (yellow) at the east end
-    # pallets: 3 per bay per level, a few empty slots
+    # bay ID plates on the aisle face of the first beam
     for bi in range(RACK_BAYS):
-      for lvl, z in enumerate((0.0, 1.75, 3.5)):
+      xm = x0 + (bi + 0.5) * BAY_W
+      pa, pb = fy - front * 0.02, fy - front * 0.008
+      g.v("rack", (xm - 0.15, min(pa, pb), 1.65), (xm + 0.15, max(pa, pb), 1.73), "carton_label")
+    for bi in range(RACK_BAYS):
+      for lvl, z in enumerate(RACK_LEVELS):
         for k in range(3):
-          if rnd.random() < 0.12:
-            continue
+          r = rnd.random()
           x = x0 + bi * BAY_W + 0.1 + 0.42 + k * 0.84
           y = (ya + yb) / 2
-          load = "carton" if rnd.random() < 0.7 else "white"
-          h = 1.25 if lvl < 2 else 1.0
-          h *= rnd.choice((0.75, 0.9, 1.0))
-          pallet(g, x, y, along_x=False, z=z, load=load, wrapped=rnd.random() < 0.5, collide=False, h=h, simple=True)
-    # row collider: ground level loads + uprights
-    g.c((x0 - 0.05, ya, 0), (x1 + 0.05, yb, 5.0), pre="rackcol")
+          if r < 0.13:
+            continue  # empty slot
+          if r < 0.18:
+            pallet(g, x, y, along_x=False, z=z, collide=False, simple=True)  # empty pallet
+            continue
+          top = pallet(g, x, y, along_x=False, z=z, collide=False, simple=True)
+          kind = rnd.choices(("cartons", "wrapped", "crates", "drums"), (4, 3, 2, 1 if lvl == 0 else 0))[0]
+          rack_load(g, x, y, top, kind, rnd, front)
+    g.c((x0 - 0.05, ya, 0), (x1 + 0.05, yb, RACK_H), pre="rackcol")
     WALLS.append(dict(name=f"rack row {ri}", floor="f1", cx=(x0 + x1) / 2, cy=(ya + yb) / 2, hx=(x1 - x0) / 2 + 0.05,
-                      hy=(yb - ya) / 2, yaw=0.0, z0=0, z1=5.0))
+                      hy=(yb - ya) / 2, yaw=0.0, z0=0, z1=RACK_H))
   # end barrier between the rack ends and the north aisle crossing
   for ya, yb in ((4.05, 5.15),):
     g.v("rack", (x0 - 0.35, ya, 0.0), (x0 - 0.25, yb, 0.5), "painted_metal_yellow")
@@ -870,31 +1084,36 @@ def packing_and_loading(g: G, place):
 # robot cells
 # =============================================================================================
 
-def arm(g: G, x, y, base_z, yaw, color, pose=(0.0, 0.6, -0.9, 0.0)):
+def arm(g: G, x, y, base_z, yaw, color, pose=(0.0, 0.6, -0.9, 0.0), k=1.0, carton=False):
   """6-axis industrial arm (visual): base, turret, upper arm, forearm, wrist, gripper.
-  pose = (j1 yaw offset, j2 shoulder pitch from vertical, j3 elbow, wrist pitch)."""
+  pose = (j1 yaw offset, j2 shoulder pitch from vertical, j3 elbow, wrist pitch); k = size scale.
+  carton = hold a carton under the gripper (palletiser)."""
   j1, j2, j3, j5 = pose
   a = yaw + j1
   ca, sa = math.cos(a), math.sin(a)
-  g.cylz("arm", x, y, base_z, base_z + 0.25, 0.32, color)
-  g.cylz("arm", x, y, base_z + 0.25, base_z + 0.28, 0.3, "painted_metal_dark")
-  g.cylz("arm", x, y, base_z + 0.28, base_z + 0.62, 0.26, color)  # turret
-  sh = (x + 0.15 * ca, y + 0.15 * sa, base_z + 0.68)
-  # shoulder motor housing (sideways cylinder)
-  g.ft("arm", (sh[0] - 0.22 * sa, sh[1] + 0.22 * ca, sh[2]), (sh[0] + 0.22 * sa, sh[1] - 0.22 * ca, sh[2]), 0.2, color)
-  L1, L2 = 0.95, 0.9
+  g.cylz("arm", x, y, base_z, base_z + 0.25 * k, 0.32 * k, color)
+  g.cylz("arm", x, y, base_z + 0.25 * k, base_z + 0.28 * k, 0.3 * k, "painted_metal_dark")
+  g.cylz("arm", x, y, base_z + 0.28 * k, base_z + 0.62 * k, 0.26 * k, color)  # turret
+  sh = (x + 0.15 * k * ca, y + 0.15 * k * sa, base_z + 0.68 * k)
+  r = 0.22 * k
+  g.ft("arm", (sh[0] - r * sa, sh[1] + r * ca, sh[2]), (sh[0] + r * sa, sh[1] - r * ca, sh[2]), 0.2 * k, color)
+  L1, L2 = 0.95 * k, 0.9 * k
   el = (sh[0] + L1 * math.sin(j2) * ca, sh[1] + L1 * math.sin(j2) * sa, sh[2] + L1 * math.cos(j2))
-  g.ft("arm", sh, el, 0.13, color, kind="capsule")
-  g.ft("arm", (el[0] - 0.17 * sa, el[1] + 0.17 * ca, el[2]), (el[0] + 0.17 * sa, el[1] - 0.17 * ca, el[2]), 0.15, color)
+  g.ft("arm", sh, el, 0.13 * k, color, kind="capsule")
+  r = 0.17 * k
+  g.ft("arm", (el[0] - r * sa, el[1] + r * ca, el[2]), (el[0] + r * sa, el[1] - r * ca, el[2]), 0.15 * k, color)
   t = j2 + PI / 2 + j3  # forearm direction from vertical
   wr = (el[0] + L2 * math.sin(t) * ca, el[1] + L2 * math.sin(t) * sa, el[2] + L2 * math.cos(t))
-  g.ft("arm", el, wr, 0.09, color, kind="capsule")
-  # counter-balance on the back of the elbow
-  back = (el[0] - 0.25 * math.sin(t) * ca, el[1] - 0.25 * math.sin(t) * sa, el[2] - 0.25 * math.cos(t))
-  g.ft("arm", el, back, 0.12, color)
-  # wrist + tool pointing down
-  tool = (wr[0], wr[1], wr[2] - 0.22)
-  g.ft("arm", wr, tool, 0.07, "painted_metal_dark")
+  g.ft("arm", el, wr, 0.09 * k, color, kind="capsule")
+  back = (el[0] - 0.25 * k * math.sin(t) * ca, el[1] - 0.25 * k * math.sin(t) * sa, el[2] - 0.25 * k * math.cos(t))
+  g.ft("arm", el, back, 0.12 * k, color)
+  tool = (wr[0], wr[1], wr[2] - 0.22 * k)
+  g.ft("arm", wr, tool, 0.07 * k, "painted_metal_dark")
+  if carton:  # vacuum gripper plate + the carton it is placing
+    g.vc("arm", (tool[0], tool[1], tool[2] - 0.03), (0.22, 0.17, 0.03), "brushed_metal_frame", yaw=a)
+    g.vc("arm", (tool[0], tool[1], tool[2] - 0.06 - 0.13), (0.2, 0.15, 0.13), "carton", yaw=a)
+    g.vc("arm", (tool[0], tool[1], tool[2] - 0.06 + 0.0015), (0.2, 0.03, 0.0015), "carton_tape", yaw=a)
+    return tool
   g.vc("arm", (tool[0], tool[1], tool[2] - 0.05), (0.12, 0.12, 0.05), "brushed_metal_frame", yaw=a)
   for d in (-0.08, 0.08):
     g.vc("arm", (tool[0] - d * sa, tool[1] + d * ca, tool[2] - 0.16), (0.02, 0.025, 0.08), "metal_dark", yaw=a)
@@ -915,8 +1134,10 @@ def fence_run(g: G, axis, c, a0, a1, door=None):
     n = max(1, round((s1 - s0) / 1.4))
     for i in range(n + 1):
       pts.append(s0 + (s1 - s0) * i / n)
-    bx(s0, s1, c - 0.01, c + 0.01, 0.15, H - 0.05, "glass_mesh")
+    bx(s0, s1, c - 0.01, c + 0.01, 0.6, H - 0.05, "glass_poly")
+    bx(s0, s1, c - 0.012, c + 0.012, 0.15, 0.6, "painted_metal_black")  # solid lower panel
     bx(s0, s1, c - 0.025, c + 0.025, H - 0.05, H, "painted_metal_yellow")
+    bx(s0, s1, c - 0.025, c + 0.025, 1.08, 1.13, "painted_metal_yellow")  # mid rail
     bx(s0, s1, c - 0.025, c + 0.025, 0.12, 0.17, "painted_metal_yellow")
   for p in sorted(set(round(v, 3) for v in pts)):
     bx(p - 0.03, p + 0.03, c - 0.03, c + 0.03, 0, H, "painted_metal_yellow")
@@ -969,18 +1190,28 @@ def robot_cells(g: G, place):
       g.fp("infeed", (rx0, py - 0.3, 0), (rx1, py + 0.3, 0.9), group=f"cell{ci}")
       pallet(g, px + 1.5, py - 0.2, along_x=False, load="carton", h=0.75, label="cell pallet")
       pallet(g, px + 1.5, py + 1.45, along_x=False, collide=True, label="cell pallet 2")
-      arm(g, px, py, 0.5, E, color, pose=(0.5, 0.5, -0.7, 0.0))
+      # palletiser (reach ~2.6 m) placing a carton on the pallet east of it
+      arm(g, px, py, 0.5, E, color, pose=(-0.13, 0.45, 0.41, 0.0), k=1.3, carton=True)
     else:
       # machine-tending cell: CNC machining centre along the back fence, part table in front
       color = "painted_metal_robot2"
       mx0, mx1, my0, my1 = xa + 0.6, xb - 0.6, yb - 2.0, yb - 0.4
-      g.v("cnc", (mx0, my0, 0), (mx1, my1, 2.3), "painted_metal_machine")
-      g.v("cnc", (mx0 - 0.01, my0 - 0.01, 0), (mx1 + 0.01, my1 + 0.01, 0.15), "painted_metal_dark")
-      g.v("cnc", (cx - 1.1, my0 - 0.012, 0.75), (cx + 0.9, my0 + 0.01, 1.9), "painted_metal_dark")  # door frame
-      g.v("cnc", (cx - 1.0, my0 - 0.03, 0.85), (cx + 0.8, my0 - 0.015, 1.8), "glass_window")  # window
-      g.v("cnc", (cx - 0.99, my0 - 0.008, 0.86), (cx + 0.79, my0 - 0.002, 1.79), "light_cnc")  # lit interior
-      g.v("cnc", (mx1 - 0.6, my0 - 0.15, 1.0), (mx1 - 0.1, my0, 1.7), "painted_metal_dark")  # control pendant
+      g.v("cnc", (mx0, my0, 0.9), (mx1, my1, 2.3), "painted_metal_machine")  # white upper body
+      g.v("cnc", (mx0, my0, 0.12), (mx1, my1, 0.9), "painted_metal_charcoal")  # charcoal lower body
+      g.v("cnc", (mx0 - 0.01, my0 - 0.01, 0), (mx1 + 0.01, my1 + 0.01, 0.12), "painted_metal_dark")  # plinth
+      g.v("cnc", (mx0 - 0.005, my0 - 0.012, 2.02), (mx1 + 0.005, my0, 2.12), "painted_metal_accent")  # brand stripe
+      g.v("cnc", (cx - 1.35, my0 - 0.03, 0.7), (cx + 1.05, my0, 2.0), "painted_metal_charcoal")  # sliding door
+      g.v("cnc", (cx - 1.25, my0 - 0.045, 0.82), (cx + 0.95, my0 - 0.03, 1.88), "glass_window")  # big window
+      g.v("cnc", (cx - 1.24, my0 - 0.028, 0.83), (cx + 0.94, my0 - 0.022, 1.87), "light_cnc")  # lit interior
+      g.v("cnc", (cx - 0.2, my0 - 0.08, 1.2), (cx - 0.15, my0 - 0.045, 1.5), "brushed_metal_frame")  # door handle
+      g.v("cnc", (mx1 - 0.6, my0 - 0.15, 1.0), (mx1 - 0.1, my0, 1.7), "painted_metal_charcoal")  # control pendant
       g.v("cnc", (mx1 - 0.55, my0 - 0.155, 1.1), (mx1 - 0.15, my0 - 0.15, 1.6), "light_screen")
+      # chip conveyor (west end) and coolant tank (east end)
+      g.v("cnc", (mx0 - 0.4, my0 + 0.3, 0), (mx0, my1 - 0.3, 0.55), "painted_metal_charcoal")
+      g.v("cnc", (mx0 - 0.3, my0 + 0.4, 0.55), (mx0, my1 - 0.4, 1.25), "painted_metal_charcoal")
+      g.v("cnc", (mx0 - 0.4, my0 - 0.5, 0), (mx0 - 0.05, my0 - 0.08, 0.45), "painted_metal_red")  # chip bin
+      g.v("cnc", (mx1, my0 + 0.25, 0), (mx1 + 0.4, my1 - 0.25, 0.75), "painted_metal_green")
+      g.cylz("cnc", mx1 + 0.2, my0 + 0.5, 0.75, 0.95, 0.06, "metal_dark")  # pump
       stack_light(g, mx1 - 0.2, my1 - 0.2, 2.3)
       g.c((mx0, my0, 0), (mx1, my1, 2.3))
       g.fp("CNC machine", (mx0, my0, 0), (mx1, my1, 2.3), group=f"cell{ci}")
@@ -1017,25 +1248,51 @@ def robot_cells(g: G, place):
 # =============================================================================================
 
 def qc_area(g: G, place):
-  # coordinate measuring machine: dark granite table + aluminium bridge
+  # coordinate measuring machine (bridge type, ~1.0 x 1.2 m table): white base, black granite table
+  # at 0.85 m, slim white bridge (top ~1.95 m) with a Z-ram and a ruby probe, controller PC cart
   cx, cy = 1.6, -12.2
-  g.v("cmm", (cx - 1.3, cy - 0.9, 0), (cx + 1.3, cy + 0.9, 0.55), "painted_metal_grey")
-  g.v("cmm", (cx - 1.25, cy - 0.85, 0.55), (cx + 1.25, cy + 0.85, 0.85), "granite_cmm")
-  for sx in (-1, 1):
-    g.v("cmm", (cx - 1.2, cy + sx * 0.8 - 0.06, 0.85), (cx - 0.95, cy + sx * 0.8 + 0.06, 1.95), "brushed_metal_cmm")
-  g.v("cmm", (cx - 1.22, cy - 0.9, 1.95), (cx - 0.93, cy + 0.9, 2.15), "brushed_metal_cmm")
-  g.v("cmm", (cx - 1.15, cy + 0.05, 1.3), (cx - 1.0, cy + 0.2, 2.25), "painted_metal_white")  # Z ram
-  g.ft("cmm", (cx - 1.075, cy + 0.125, 1.3), (cx - 1.075, cy + 0.125, 1.18), 0.01, "painted_metal_redlamp")
-  g.v("cmm", (cx + 0.1, cy - 0.3, 0.85), (cx + 0.5, cy + 0.1, 1.0), "painted_metal_product")  # part on the table
-  g.c((cx - 1.3, cy - 0.9, 0), (cx + 1.3, cy + 0.9, 2.25))
-  g.fp("CMM", (cx - 1.3, cy - 0.9, 0), (cx + 1.3, cy + 0.9, 2.25))
+  g.v("cmm", (cx - 0.55, cy - 0.45, 0), (cx + 0.55, cy + 0.45, 0.6), "painted_metal_white")
+  g.v("cmm", (cx - 0.6, cy - 0.5, 0), (cx + 0.6, cy + 0.5, 0.06), "painted_metal_dark")
+  g.v("cmm", (cx - 0.6, cy - 0.5, 0.6), (cx + 0.6, cy + 0.5, 0.85), "granite_cmm")
+  bxp = cx - 0.15  # bridge position along x
+  for sy in (-1, 1):
+    g.v("cmm", (bxp - 0.06, cy + sy * 0.47 - 0.06, 0.85), (bxp + 0.06, cy + sy * 0.47 + 0.06, 1.85), "painted_metal_white")
+    g.v("cmm", (bxp - 0.09, cy + sy * 0.47 - 0.08, 0.85), (bxp + 0.09, cy + sy * 0.47 + 0.08, 0.91), "painted_metal_charcoal")
+  g.v("cmm", (bxp - 0.07, cy - 0.55, 1.85), (bxp + 0.07, cy + 0.55, 1.97), "painted_metal_white")  # bridge beam
+  g.v("cmm", (bxp - 0.12, cy + 0.02, 1.78), (bxp + 0.12, cy + 0.22, 2.02), "painted_metal_charcoal")  # carriage
+  g.v("cmm", (bxp - 0.03, cy + 0.09, 1.22), (bxp + 0.03, cy + 0.15, 2.12), "brushed_metal_cmm")  # Z ram
+  g.ft("cmm", (bxp, cy + 0.12, 1.22), (bxp, cy + 0.12, 1.12), 0.012, "painted_metal_charcoal")  # probe head
+  g.ft("cmm", (bxp, cy + 0.12, 1.12), (bxp, cy + 0.12, 1.04), 0.003, "metal_steel")  # stylus
+  g.ft("cmm", (bxp, cy + 0.12, 1.035), (bxp, cy + 0.12, 1.025), 0.008, "light_red")  # ruby tip
+  g.v("cmm", (cx + 0.05, cy - 0.15, 0.85), (cx + 0.35, cy + 0.15, 0.95), "painted_metal_product")  # part
+  g.c((cx - 0.6, cy - 0.55, 0), (cx + 0.6, cy + 0.55, 2.12))
+  g.fp("CMM", (cx - 0.6, cy - 0.55, 0), (cx + 0.6, cy + 0.55, 2.12))
+  # controller PC cart beside the machine
+  px_, py_ = cx + 1.05, cy - 0.2
+  g.v("cmmpc", (px_ - 0.3, py_ - 0.25, 0.08), (px_ + 0.3, py_ + 0.25, 0.75), "painted_metal_grey")
+  g.v("cmmpc", (px_ - 0.32, py_ - 0.27, 0.75), (px_ + 0.32, py_ + 0.27, 0.78), "light_oak_bench")
+  for dx in (-0.25, 0.25):
+    for dy in (-0.2, 0.2):
+      g.cylz("cmmpc", px_ + dx, py_ + dy, 0.0, 0.08, 0.035, "rubber_tyre")
+  g.v("cmmpc", (px_ - 0.25, py_ + 0.18, 0.8), (px_ + 0.25, py_ + 0.2, 1.12), "metal_dark")
+  g.v("cmmpc", (px_ - 0.23, py_ + 0.175, 0.82), (px_ + 0.23, py_ + 0.178, 1.1), "light_screen")
+  g.v("cmmpc", (px_ - 0.04, py_ + 0.2, 0.78), (px_ + 0.04, py_ + 0.23, 0.82), "metal_dark")
+  g.c((px_ - 0.32, py_ - 0.27, 0), (px_ + 0.32, py_ + 0.27, 1.12))
+  g.fp("CMM controller", (px_ - 0.32, py_ - 0.27, 0), (px_ + 0.32, py_ + 0.27, 1.12))
   # CMM operator desk
   desk(g, cx, cy + 1.75, S, w=1.4, d=0.7, label="CMM desk", chair=False)
   office_chair(g, cx + 0.2, cy + 2.55, S)
   # inspection benches along the south wall, with magnifier lamps
   for bx in (5.1, 7.1):
     y0b, y1b = Y0 + 0.05, Y0 + 0.85
-    g.v("qcb", (bx - 0.85, y0b, 0.86), (bx + 0.85, y1b, 0.9), "painted_metal_benchtop")
+    g.v("qcb", (bx - 0.85, y0b, 0.86), (bx + 0.85, y1b, 0.9), "light_oak_bench")
+    g.v("qcb", (bx - 0.8, y0b + 0.05, 1.32), (bx + 0.8, y0b + 0.32, 1.35), "painted_metal_white")  # shelf
+    g.v("qcb", (bx - 0.75, y0b + 0.2, 1.315), (bx + 0.75, y0b + 0.26, 1.32), "light_task")  # strip under it
+    # stereo microscope block
+    g.v("qcb", (bx - 0.75, y0b + 0.35, 0.9), (bx - 0.45, y0b + 0.6, 0.93), "painted_metal_white")
+    g.v("qcb", (bx - 0.63, y0b + 0.38, 0.93), (bx - 0.57, y0b + 0.44, 1.25), "painted_metal_white")
+    g.v("qcb", (bx - 0.68, y0b + 0.4, 1.12), (bx - 0.52, y0b + 0.56, 1.22), "painted_metal_charcoal")
+    g.ft("qcb", (bx - 0.6, y0b + 0.5, 1.22), (bx - 0.6, y0b + 0.42, 1.32), 0.02, "metal_dark")
     for xx in (bx - 0.83, bx + 0.79):
       g.v("qcb", (xx, y0b + 0.03, 0), (xx + 0.04, y1b - 0.03, 0.86), "brushed_metal_frame")
     g.v("qcb", (bx - 0.8, y0b, 0.9), (bx + 0.8, y0b + 0.05, 1.6), "painted_metal_grey")  # back panel
@@ -1145,12 +1402,82 @@ def fire_point_y(g: G, x, y):
   g.v("fire", (x, y - 0.15, 1.5), (x + 0.02, y + 0.15, 1.8), "painted_metal_red")
 
 
+def flow_rack(g: G, x0, x1, y0, y1):
+  """Gravity flow rack (kanban supermarket), pick face toward +x: 3 sloped lanes of blue bins."""
+  for xx in (x0, x1 - 0.05):
+    for yy in (y0, y1 - 0.05):
+      g.v("flow", (xx, yy, 0), (xx + 0.05, yy + 0.05, 2.0), "brushed_metal_frame")
+  for yy in (y0, y1 - 0.04):
+    g.v("flow", (x0, yy, 1.96), (x1, yy + 0.04, 2.0), "brushed_metal_frame")
+  pitch = 0.18  # lanes slope down toward the pick face
+  for k, z in enumerate((0.35, 0.95, 1.55)):
+    zc = z + 0.0
+    L = (x1 - x0) / math.cos(pitch)
+    g.vc("flow", ((x0 + x1) / 2, (y0 + y1) / 2, zc), (L / 2, (y1 - y0) / 2 - 0.03, 0.012), "brushed_metal_frame", euler=(0, pitch, 0))
+    # bins (two deep), sitting on the sloped lane
+    n = int((y1 - y0 - 0.1) / 0.42)
+    for i in range(n):
+      yc = y0 + 0.08 + 0.21 + i * 0.42
+      for j, frac in enumerate((0.27, 0.73)):
+        xc = x1 - (x1 - x0) * frac
+        zb = zc + 0.012 + (xc - (x0 + x1) / 2) * -math.tan(pitch)
+        mat = ("bin_blue", "bin_blue", "bin_yellow", "bin_blue", "bin_red")[(i + k * 2 + j) % 5]
+        g.vc("bin", (xc, yc, zb + 0.09), (0.25, 0.18, 0.09), mat, euler=(0, pitch, 0))
+    g.v("flow", (x1 - 0.02, y0, zc - 0.12), (x1 + 0.02, y1, zc - 0.05), "carton_label")  # lane label strip
+  g.c((x0, y0, 0), (x1 + 0.02, y1, 2.0))
+  g.fp("flow rack", (x0, y0, 0), (x1 + 0.02, y1, 2.0))
+
+
+def agv(g: G, x, y):
+  """Parked AGV (low-deck automated cart) in a marked charging bay with a wall charger."""
+  g.v("agv", (x - 0.6, y - 0.4, 0.08), (x + 0.6, y + 0.4, 0.33), "painted_metal_machine")
+  g.v("agv", (x - 0.6, y - 0.4, 0.03), (x + 0.6, y + 0.4, 0.08), "painted_metal_charcoal")
+  g.v("agv", (x - 0.61, y - 0.41, 0.24), (x + 0.61, y + 0.41, 0.27), "painted_metal_accent")
+  g.cylz("agv", x + 0.45, y, 0.33, 0.42, 0.05, "metal_dark")  # lidar
+  g.v("agv", (x - 0.5, y - 0.3, 0.33), (x + 0.3, y + 0.3, 0.345), "rubber_mat")  # deck mat
+  for sx in (-1, 1):
+    g.v("agv", (x + sx * 0.61 - 0.005, y - 0.15, 0.12), (x + sx * 0.61 + 0.005, y + 0.15, 0.18), "light_green" if sx > 0 else "light_red")
+  g.c((x - 0.62, y - 0.42, 0), (x + 0.62, y + 0.42, 0.45))
+  g.fp("AGV", (x - 0.62, y - 0.42, 0), (x + 0.62, y + 0.42, 0.45))
+
+
+def logistics(g: G, place):
+  """Line-side logistics and finished-goods staging that a real plant has in its 'empty' zones."""
+  # kanban supermarket: two gravity flow racks against cell 2's east fence, pick face east
+  flow_rack(g, -4.4, -3.2, 4.8, 7.4)
+  flow_rack(g, -4.4, -3.2, 7.6, 10.2)
+  # AGV charging bay (x -2.6 .. -1.0) south of the maintenance / racking crossing
+  agv(g, -1.8, 11.5)
+  # finished-goods staging grid at the east end, 2 x 3 lanes, wrapped pallets + empty pallet stack
+  import random
+  rnd = random.Random(11)
+  for j, yc in enumerate((4.3, 5.7)):
+    for k, xc in enumerate((16.0, 17.3, 18.6)):
+      if (j, k) == (1, 2):
+        continue
+      pallet(g, xc, yc, along_x=True, load=rnd.choice(["carton", "white"]), wrapped=True, h=rnd.choice((1.0, 1.2)), label="FG pallet")
+  for k in range(9):
+    pallet(g, 18.6, 7.4, along_x=True, z=k * 0.144, collide=False, simple=True)
+  g.c((18.0, 7.0, 0), (19.2, 7.8, 9 * 0.144))
+  g.fp("empty pallets 2", (18.0, 7.0, 0), (19.2, 7.8, 1.3))
+  # first-aid point and an extra extinguisher on the north columns
+  fx = -5.0  # first-aid cabinet on the north wall by the maintenance bay
+  g.v("firstaid", (fx - 0.2, Y1 - 0.12, 1.3), (fx + 0.2, Y1, 1.75), "painted_metal_firstaid")
+  g.v("firstaid", (fx - 0.04, Y1 - 0.125, 1.45), (fx + 0.04, Y1 - 0.12, 1.6), "painted_metal_white")
+  g.v("firstaid", (fx - 0.08, Y1 - 0.125, 1.49), (fx + 0.08, Y1 - 0.12, 1.56), "painted_metal_white")
+  for x, y0, y1 in ((4.0, Y0, Y0 + 0.46), (12.0, Y0, Y0 + 0.46), (-4.0, Y1 - 0.46, Y1), (-12.0, Y1 - 0.46, Y1)):
+    column_guard(g, x, y0, y1)
+
+
 # =============================================================================================
 
 MATERIALS = {
   # floors
-  "concrete_yard": "0.6 0.6 0.58 1",
-  "epoxy_floor": "0.7 0.72 0.72 1",
+  "asphalt_yard": "0.52 0.52 0.54 1",
+  "concrete_apron": "0.7 0.7 0.68 1",
+  "concrete_kerb": "0.78 0.78 0.76 1",
+  "gravel_strip": "0.72 0.71 0.68 1",
+  "epoxy_floor": "0.55 0.58 0.57 1",
   "epoxy_green": "0.42 0.6 0.47 1",
   "epoxy_green_line": "0.3 0.62 0.4 1",
   "epoxy_yellow": "0.95 0.75 0.12 1",
@@ -1160,10 +1487,13 @@ MATERIALS = {
   "carpet_office": "0.5 0.53 0.58 1",
   "vinyl_break": "0.92 0.92 0.9 1",
   # shell
-  "concrete_plinth": "0.8 0.79 0.76 1",
-  "painted_metal_clad": "0.88 0.9 0.91 1",
-  "painted_metal_steel": "0.3 0.42 0.58 1",
-  "painted_metal_steel_web": "0.28 0.39 0.54 1",
+  "wall_paint_plinth": "0.86 0.87 0.88 1",
+  "wall_paint_skirt": "0.3 0.31 0.33 1",
+  "wall_paint_joint": "0.66 0.68 0.7 1",
+  "wall_paint_liner": "0.9 0.91 0.92 1",
+  "wall_paint_clad": "0.92 0.93 0.94 1",
+  "painted_metal_steel": "0.32 0.4 0.5 1",
+  "painted_metal_steel_web": "0.3 0.38 0.48 1",
   "painted_metal_truss": "0.86 0.87 0.88 1",
   "painted_metal_roof": "0.78 0.8 0.82 1",
   "painted_metal_dark": "0.22 0.23 0.25 1",
@@ -1184,7 +1514,14 @@ MATERIALS = {
   "painted_metal_redlamp": "0.85 0.15 0.12 1",
   "painted_metal_amber": "0.95 0.6 0.1 1",
   "painted_metal_green": "0.35 0.55 0.45 1",
-  "painted_metal_machine": "0.9 0.9 0.88 1",
+  "painted_metal_machine": "0.93 0.93 0.92 1",
+  "painted_metal_charcoal": "0.2 0.21 0.23 1",
+  "painted_metal_accent": "0.08 0.52 0.58 1",
+  "painted_metal_sign": "0.1 0.18 0.36 1",
+  "painted_metal_firstaid": "0.1 0.55 0.3 1",
+  "painted_metal_pcb": "0.12 0.4 0.22 1",
+  "painted_metal_drum": "0.16 0.3 0.55 1",
+  "painted_metal_drum_rib": "0.12 0.24 0.45 1",
   "painted_metal_robot": "0.95 0.48 0.12 1",
   "painted_metal_robot2": "0.95 0.75 0.15 1",
   "painted_metal_product": "0.55 0.58 0.62 1",
@@ -1192,9 +1529,11 @@ MATERIALS = {
   "painted_metal_benchtop": "0.52 0.6 0.66 1",
   "painted_metal_pegboard": "0.6 0.64 0.66 1",
   "painted_metal_counter": "0.25 0.26 0.28 1",
-  "painted_metal_upright": "0.18 0.33 0.62 1",
+  "painted_metal_upright": "0.22 0.34 0.55 1",
   "painted_metal_beam": "0.95 0.45 0.1 1",
   "glass_mesh": "0.15 0.16 0.17 0.45",
+  "glass_poly": "0.9 0.93 0.94 0.12",
+  "glass_vision": "0.3 0.36 0.42 0.6",
   "glass_wrap": "0.92 0.94 0.96 0.3",
   "light_green": "0.2 0.9 0.35 1",
   "light_red": "0.95 0.2 0.15 1",
@@ -1213,9 +1552,9 @@ MATERIALS = {
   "belt_rubber": "0.13 0.13 0.14 1",
   "rubber_mat": "0.1 0.1 0.1 1",
   "rubber_tyre": "0.07 0.07 0.07 1",
-  "bin_blue": "0.12 0.32 0.68 1",
-  "bin_red": "0.75 0.16 0.13 1",
-  "bin_yellow": "0.92 0.72 0.12 1",
+  "bin_blue": "0.15 0.35 0.7 1",
+  "bin_red": "0.75 0.2 0.15 1",
+  "bin_yellow": "0.88 0.72 0.2 1",
   "metal_dark": "0.1 0.1 0.11 1",
   "metal_steel": "0.6 0.62 0.64 1",
   "leather_seat": "0.15 0.15 0.16 1",
@@ -1227,9 +1566,17 @@ MATERIALS = {
   "carton_seam": "0.6 0.46 0.3 1",
   "carton_wrap": "0.78 0.64 0.48 1",
   "carton_white_wrap": "0.93 0.92 0.9 1",
+  "carton_label": "0.96 0.96 0.95 1",
+  "carton_tape": "0.82 0.7 0.5 1",
+  "plastic_crate": "0.2 0.38 0.62 1",
+  "plastic_crate_rim": "0.15 0.3 0.52 1",
   # office
-  "wall_paint_office": "0.95 0.95 0.93 1",
+  "office_wall": "0.93 0.93 0.91 1",  # untextured on purpose: the plaster set reads as concrete
+  "office_ceiling": "0.96 0.96 0.95 1",
   "light_oak_desk": "1 1 1 1",
+  "light_oak_bench": "0.95 0.95 0.93 1",
+  "fabric_blind": "0.88 0.88 0.86 1",
+  "fabric_pinboard": "0.62 0.48 0.34 1",
   "light_oak_door": "0.95 0.95 0.95 1",
   "fabric_chair": "0.2 0.22 0.25 1",
   "cabinet_kitchen": "0.9 0.9 0.88 1",
@@ -1259,9 +1606,10 @@ def build_factory() -> None:
   props = PropLibrary(None, props_dir, models=props_dir)
   place = props.place_model
   g = G(b, props)
-  world = '    <geom name="ground" type="plane" size="60 60 0.1" material="concrete_yard" group="0"/>\n'
+  world = '    <geom name="ground" type="plane" size="60 60 0.1" material="asphalt_yard" group="0"/>\n'
 
   shell(g)
+  shell_finish(g)
   roof(g)
   floor(g)
   offices(g, place)
@@ -1273,11 +1621,23 @@ def build_factory() -> None:
   maintenance(g, place)
   wall_details(g, place)
   recycling(g)
+  logistics(g, place)
 
   # outside: truck apron in front of the docks and a footpath to the office entrance (visual)
-  g.v("yard", (X1 + WT, -16.0, 0), (X1 + 14.0, 1.5, 0.004), "painted_metal_leveler")
-  for a, b_, h, _ in DOORS_E:
-    g.v("yard", (X1 + WT, (a + b_) / 2 - 0.06, 0.004), (X1 + 12.0, (a + b_) / 2 + 0.06, 0.007), "epoxy_white")
+  g.v("yard", (X1 + WT, -16.0, 0), (X1 + 14.0, 1.5, 0.004), "concrete_apron")
+  for a, b_, h, _ in DOORS_E:  # truck lane lines between the docks
+    for yy in (a - 0.3, b_ + 0.3):
+      g.v("yard", (X1 + WT + 1.0, yy - 0.06, 0.004), (X1 + 13.0, yy + 0.06, 0.007), "epoxy_white")
+  # gravel strip + kerb round the other walls
+  for lo, hi in (((X0 - WT - 1.0, Y0 - WT - 1.0, 0), (X1 + WT, Y0 - WT, 0.01)),
+                 ((X0 - WT - 1.0, Y1 + WT, 0), (X1 + WT + 1.0, Y1 + WT + 1.0, 0.01)),
+                 ((X0 - WT - 1.0, Y0 - WT, 0), (X0 - WT, Y1 + WT, 0.01))):
+    g.v("yard", lo, hi, "gravel_strip")
+  for lo, hi in (((X0 - WT - 1.15, Y0 - WT - 1.15, 0), (X1 + WT, Y0 - WT - 1.0, 0.12)),
+                 ((X0 - WT - 1.15, Y1 + WT + 1.0, 0), (X1 + WT + 1.15, Y1 + WT + 1.15, 0.12)),
+                 ((X0 - WT - 1.15, Y0 - WT - 1.15, 0), (X0 - WT - 1.0, Y1 + WT + 1.15, 0.12)),
+                 ((X1 + WT, Y1 + WT - 0.0, 0), (X1 + WT + 1.15, Y1 + WT + 1.15, 0.12))):
+    g.v("yard", lo, hi, "concrete_kerb")
 
   issues = lint_overlaps(props.footprints, WALLS)
   for msg in issues:
@@ -1336,7 +1696,7 @@ def build_factory() -> None:
     door("north_aisle", "cell_aisle", (-11.5, 3.0), type="open"),
     door("north_aisle", "racking", (0.0, 3.0), type="open"),
     door("cell_aisle", "maintenance", (-11.5, 10.5), type="open"),
-    door("cell_aisle", "racking", (-3.0, 6.0), type="open"),
+    door("cell_aisle", "racking", (-3.0, 3.8), type="open"),
     door("maintenance", "racking", (-3.0, 12.5), type="open"),
     door("cell_aisle", "robot_cell_1", (CELLS[0][0] + 0.95, CELL_Y[0]), traversable=False, note="guard door, interlocked and closed"),
     door("cell_aisle", "robot_cell_2", (CELLS[1][0] + 0.95, CELL_Y[0]), traversable=False, note="guard door, interlocked and closed"),
@@ -1368,29 +1728,29 @@ def build_factory() -> None:
   # ---------------------------------------------------------------------------------------
   # scene.json (lighting: windowless-feel hall lit by high bays; no sun, sky behind the glazing)
   # ---------------------------------------------------------------------------------------
+  # point lights only (rect area lights are far too costly per pixel for a 40 x 30 m hall: the
+  # software renderer could not draw a frame in 30 s with 10 of them). 6 high-bay groups + 2 office.
   lights = []
   for x in (-13.0, 0.0, 13.0):
-    for y in (-3.0, 8.0):
-      lights.append({"type": "rect", "pos": [x, y, 7.0], "size": [11.0, 8.0], "color": "#f4f7ff", "intensity": 7})
+    for y in (-4.0, 8.0):
+      lights.append({"type": "point", "pos": [x, y, 7.8], "color": "#f4f7ff", "intensity": 32, "distance": 0})
   lights += [
-    {"type": "rect", "pos": [-12.0, -12.0, 2.95], "size": [7.0, 4.5], "color": "#fff3e6", "intensity": 9},
-    {"type": "rect", "pos": [-6.0, -12.0, 2.95], "size": [3.5, 4.5], "color": "#fff3e6", "intensity": 8},
-    {"type": "rect", "pos": [16.5, -7.5, 7.0], "size": [6.5, 14.0], "color": "#f4f7ff", "intensity": 6},
-    {"type": "rect", "pos": [2.8, -12.0, 7.0], "size": [11.0, 5.5], "color": "#ffffff", "intensity": 7},
+    {"type": "point", "pos": [-15.0, -12.0, 2.85], "color": "#fff3e6", "intensity": 7, "distance": 9},
+    {"type": "point", "pos": [-7.0, -12.0, 2.85], "color": "#fff3e6", "intensity": 6, "distance": 7},
   ]
-  spawn = {"pos": [-15.0, -6.3, 0], "yaw": 0.0}
+  spawn = {"pos": [-9.0, -6.3, 0], "yaw": 0.0}  # follow camera (6 m behind) stays inside the hall
   scene = {
     "id": SID,
     "mjcf": "scene.xml",
     "assets": [],
     "regions": "regions.json",
     "spawn": {"g1": spawn, "go2": spawn},
-    "cutaway": {"prefix": "roof_", "floor": "roof", "showAboveZ": 50.0},
     "camera": {"distance": 6.0, "height": 4.5},
-    "sun": False,
+    # soft, cool, high "skylight" sun: gives the contact shadows the point lights can't afford
+    "sun": {"intensity": 1.0, "color": "#eef4ff"},
     "sky": True,
-    "exposure": 1.05,
-    "ambient": 1.1,
+    "exposure": 1.0,
+    "ambient": 1.4,
     "lights": lights,
     "props": b.props,
     "decor": [],

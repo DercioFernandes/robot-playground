@@ -6,7 +6,7 @@
  "spawn": {
   "g1": {
    "pos": [
-    -15.0,
+    -9.0,
     -6.3,
     0
    ],
@@ -14,166 +14,112 @@
   },
   "go2": {
    "pos": [
-    -15.0,
+    -9.0,
     -6.3,
     0
    ],
    "yaw": 0.0
   }
  },
- "cutaway": {
-  "prefix": "roof_",
-  "floor": "roof",
-  "showAboveZ": 50.0
- },
  "camera": {
   "distance": 6.0,
   "height": 4.5
  },
- "sun": false,
+ "sun": {
+  "intensity": 1.0,
+  "color": "#eef4ff"
+ },
  "sky": true,
- "exposure": 1.05,
- "ambient": 1.1,
+ "exposure": 1.0,
+ "ambient": 1.4,
  "lights": [
   {
-   "type": "rect",
+   "type": "point",
    "pos": [
     -13.0,
-    -3.0,
-    7.0
-   ],
-   "size": [
-    11.0,
-    8.0
+    -4.0,
+    7.8
    ],
    "color": "#f4f7ff",
-   "intensity": 7
+   "intensity": 32,
+   "distance": 0
   },
   {
-   "type": "rect",
+   "type": "point",
    "pos": [
     -13.0,
     8.0,
-    7.0
-   ],
-   "size": [
-    11.0,
-    8.0
+    7.8
    ],
    "color": "#f4f7ff",
-   "intensity": 7
+   "intensity": 32,
+   "distance": 0
   },
   {
-   "type": "rect",
+   "type": "point",
    "pos": [
     0.0,
-    -3.0,
-    7.0
-   ],
-   "size": [
-    11.0,
-    8.0
+    -4.0,
+    7.8
    ],
    "color": "#f4f7ff",
-   "intensity": 7
+   "intensity": 32,
+   "distance": 0
   },
   {
-   "type": "rect",
+   "type": "point",
    "pos": [
     0.0,
     8.0,
-    7.0
-   ],
-   "size": [
-    11.0,
-    8.0
+    7.8
    ],
    "color": "#f4f7ff",
-   "intensity": 7
+   "intensity": 32,
+   "distance": 0
   },
   {
-   "type": "rect",
+   "type": "point",
    "pos": [
     13.0,
-    -3.0,
-    7.0
-   ],
-   "size": [
-    11.0,
-    8.0
+    -4.0,
+    7.8
    ],
    "color": "#f4f7ff",
-   "intensity": 7
+   "intensity": 32,
+   "distance": 0
   },
   {
-   "type": "rect",
+   "type": "point",
    "pos": [
     13.0,
     8.0,
-    7.0
-   ],
-   "size": [
-    11.0,
-    8.0
+    7.8
    ],
    "color": "#f4f7ff",
-   "intensity": 7
+   "intensity": 32,
+   "distance": 0
   },
   {
-   "type": "rect",
+   "type": "point",
    "pos": [
+    -15.0,
     -12.0,
-    -12.0,
-    2.95
-   ],
-   "size": [
-    7.0,
-    4.5
+    2.85
    ],
    "color": "#fff3e6",
-   "intensity": 9
+   "intensity": 7,
+   "distance": 9
   },
   {
-   "type": "rect",
+   "type": "point",
    "pos": [
-    -6.0,
+    -7.0,
     -12.0,
-    2.95
-   ],
-   "size": [
-    3.5,
-    4.5
+    2.85
    ],
    "color": "#fff3e6",
-   "intensity": 8
-  },
-  {
-   "type": "rect",
-   "pos": [
-    16.5,
-    -7.5,
-    7.0
-   ],
-   "size": [
-    6.5,
-    14.0
-   ],
-   "color": "#f4f7ff",
-   "intensity": 6
-  },
-  {
-   "type": "rect",
-   "pos": [
-    2.8,
-    -12.0,
-    7.0
-   ],
-   "size": [
-    11.0,
-    5.5
-   ],
-   "color": "#ffffff",
-   "intensity": 7
+   "intensity": 6,
+   "distance": 7
   }
  ],
  "props": [
