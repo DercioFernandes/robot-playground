@@ -23,16 +23,30 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import importlib
+
 from house import build_house
 from park import build_park
+
+# scenes-v2: one module per scene, tools/model-prep/<id>.py exposing build_<id>().
+V2 = ["tokyo_apartment", "hotel_room", "factory", "city_park", "conbini"]
 
 if __name__ == "__main__":
   ap = argparse.ArgumentParser()
   ap.add_argument("--kaykit", type=Path, help="(legacy, optional) KayKit-Furniture-Bits-1.0/addons/kaykit_furniture_bits/Assets/gltf")
   ap.add_argument("--models", type=Path, help="dir of glTF model folders (default: public/sim/scenes/house/props)")
-  ap.add_argument("--only", choices=["house", "park"], default=None)
+  ap.add_argument("--only", choices=["house", "park", *V2], default=None)
   args = ap.parse_args()
   if args.only in (None, "house"):
     build_house(args.kaykit, args.models)
   if args.only in (None, "park"):
     build_park()
+  for sid in V2:
+    if args.only in (None, sid):
+      try:
+        mod = importlib.import_module(sid)
+      except ModuleNotFoundError:
+        if args.only == sid:
+          raise
+        continue
+      getattr(mod, f"build_{sid}")()
