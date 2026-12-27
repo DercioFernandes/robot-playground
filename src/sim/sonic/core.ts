@@ -194,6 +194,11 @@ export class SonicTracker {
     return this.motion ? headingOf(quatAt(this.motion, lastFrame(this.motion, this.frame + ahead))) : 0;
   }
 
+  /** The robot's own heading in the planner frame (rad). */
+  robotHeading(quat: ArrayLike<number>): number {
+    return this.aligned ? wrap(headingOf(quat) - headingOf(this.align)) : this.refHeading();
+  }
+
   /** Install a plan whose frame 0 is frame `gen` of the current motion. */
   accept(next: Motion, gen: number): void {
     if (!this.motion) this.motion = next;
@@ -269,7 +274,27 @@ export interface PlanResult { qpos: Float32Array; frames: number }
 
 const STANDING_HEIGHT = 0.78874;
 
-/** Turns (vx, vy, yaw rate) into planner requests and decides when to replan. */
+/** Commands at or below these count as "stand still". */
+const STILL_V = 0.05;
+const STILL_W = 0.02;
+/** Slowest walk to ask for (m/s): below this the planner's gait turns into a shuffle. */
+const MIN_WALK = 0.25;
+/** Time constant (s) of the command filter. The planner needs intent, not 50 Hz corrections. */
+const SMOOTH = 0.3;
+/** Side-steps this small (m/s) while walking forward are path corrections: steer instead. */
+const SIDE_CORRECTION = 0.25;
+/** Control ticks between plans: after an abrupt change, after a gradual one, and at the latest. */
+const URGENT_TICKS = 5;
+const STEP_TICKS = 25;
+const REFRESH_TICKS = CONTROL_HZ;
+
+/**
+ * Turns (vx, vy, yaw rate) into planner requests and decides when to replan.
+ *
+ * The planner returns whole motions, so replanning on every small command change
+ * cuts steps short. Gradual changes wait for about one step; starts, stops and
+ * abrupt changes go out at once.
+ */
 export class SonicCommander {
   /** Style override for moving (e.g. 17 = happy); null picks a gait by speed. */
   style: number | null = null;
@@ -278,14 +303,18 @@ export class SonicCommander {
    * tools/sonic-eval.mjs: 0.8 tracks the rate and stops cleanly; longer overshoots.
    */
   leadTime = 0.8;
+  private cmd = [0, 0, 0];
   private turningCmd = false;
+  private goalSet = false;
   private heading = 0;
   private last = { mode: -1, vx: 0, vy: 0, heading: 0 };
   private since = 0;
 
   reset(): void {
+    this.cmd = [0, 0, 0];
     this.heading = 0;
     this.turningCmd = false;
+    this.goalSet = false;
     this.last = { mode: -1, vx: 0, vy: 0, heading: 0 };
     this.since = 0;
   }
@@ -296,30 +325,65 @@ export class SonicCommander {
     return { context, mode: MODE.idle, speed: -1, move: [0, 0, 0], face: [1, 0, 0] };
   }
 
-  /** Call every control tick; returns a request when a replan is due and none is in flight. */
-  tick(cmd: ArrayLike<number>, tracker: SonicTracker, busy: boolean, lead: number): { req: PlanRequest; gen: number } | null {
+  /** Filtered command: small side corrections become steering, slow walks get a floor, stops pass straight through. */
+  private shape(raw: ArrayLike<number>, steered: boolean): [number, number, number] {
+    let vx = raw[0], vy = raw[1], wz = raw[2];
+    if (steered) {
+      // The heading goal already points back at the path.
+      if (vx > STILL_V) vy = 0;
+      wz = 0;
+    } else if (vx > STILL_V && Math.abs(vy) < SIDE_CORRECTION && Math.abs(vy) < 1.5 * vx) {
+      wz += 1.5 * vy;
+      vy = 0;
+    }
+    const speed = Math.hypot(vx, vy);
+    if (speed <= STILL_V) vx = vy = 0;
+    else if (speed < MIN_WALK) {
+      vx *= MIN_WALK / speed;
+      vy *= MIN_WALK / speed;
+    }
+    if (Math.abs(wz) < STILL_W) wz = 0;
+    const k = 1 / (SMOOTH * CONTROL_HZ);
+    const target = [vx, vy, wz], c = this.cmd;
+    const start = Math.hypot(c[0], c[1]) === 0;
+    // walking stops and starts at once; so does releasing a turn
+    if ((vx === 0 && vy === 0) || start) [c[0], c[1]] = [vx, vy];
+    else for (const i of [0, 1]) c[i] += k * (target[i] - c[i]);
+    c[2] = wz === 0 ? 0 : c[2] + k * (wz - c[2]);
+    return [c[0], c[1], c[2]];
+  }
+
+  /**
+   * Call every control tick; returns a request when a replan is due and none is in flight.
+   * `goal` is an optional absolute heading (planner frame) that replaces the yaw rate.
+   */
+  tick(command: ArrayLike<number>, tracker: SonicTracker, busy: boolean, lead: number, goal: number | null = null): { req: PlanRequest; gen: number } | null {
     const m = tracker.motion;
     if (!m) return null;
+    const [vx, vy, wz] = this.shape(command, goal !== null);
     const ref = tracker.refHeading();
-    const wz = Math.abs(cmd[2]) > 0.02 ? cmd[2] : 0;
-    if (wz) this.heading = ref + wz * this.leadTime;
+    if (goal !== null) this.heading = this.goalSet ? this.heading + wrap(goal - this.heading) / (SMOOTH * CONTROL_HZ) : goal;
+    else if (wz) this.heading = ref + wz * this.leadTime;
     // On release, hold the heading reached by the time a new plan can take over.
-    else if (this.turningCmd) this.heading = tracker.refHeading(lead);
+    else if (this.turningCmd || this.goalSet) this.heading = tracker.refHeading(lead);
     this.turningCmd = wz !== 0;
+    this.goalSet = goal !== null;
     this.since++;
     if (busy) return null;
-    const speed = Math.hypot(cmd[0], cmd[1]);
-    const moving = speed > 0.05;
+    const speed = Math.hypot(vx, vy);
+    const moving = speed > STILL_V;
     const turning = Math.abs(wrap(this.heading - ref)) > 0.1;
     const mode = !moving && !turning ? MODE.idle : this.style !== null && moving ? this.style : speed > 0.8 ? MODE.walk : MODE.slowWalk;
     const L = this.last;
-    const changed =
-      mode !== L.mode || Math.hypot(cmd[0] - L.vx, cmd[1] - L.vy) > 0.05 || Math.abs(wrap(this.heading - L.heading)) > 0.05;
-    const every = mode === MODE.run ? 5 : CONTROL_HZ;
+    const wasMoving = Math.hypot(L.vx, L.vy) > 0;
+    const dv = Math.hypot(vx - L.vx, vy - L.vy), dh = Math.abs(wrap(this.heading - L.heading));
+    const urgent = mode !== L.mode || moving !== wasMoving || dv > 0.25 || dh > 0.5;
+    const gradual = dv > 0.05 || dh > 0.08;
+    const every = mode === MODE.run ? URGENT_TICKS : REFRESH_TICKS;
     // replan early if the plan is running out, whatever the mode
     const low = m.n - tracker.frame < lead + 25 && mode !== MODE.idle;
-    if (!((changed && this.since >= 5) || low || (mode !== MODE.idle && this.since >= every))) return null;
-    this.last = { mode, vx: cmd[0], vy: cmd[1], heading: this.heading };
+    if (!((urgent && this.since >= URGENT_TICKS) || (gradual && this.since >= STEP_TICKS) || low || (mode !== MODE.idle && this.since >= every))) return null;
+    this.last = { mode, vx: moving ? vx : 0, vy: moving ? vy : 0, heading: this.heading };
     this.since = 0;
     const c = Math.cos(this.heading), s = Math.sin(this.heading);
     const gen = tracker.frame + lead;
@@ -329,7 +393,7 @@ export class SonicCommander {
         context: contextFrom(m, gen),
         mode,
         speed: moving ? speed : -1,
-        move: moving ? [(c * cmd[0] - s * cmd[1]) / speed, (s * cmd[0] + c * cmd[1]) / speed, 0] : [0, 0, 0],
+        move: moving ? [(c * vx - s * vy) / speed, (s * vx + c * vy) / speed, 0] : [0, 0, 0],
         face: [c, s, 0],
       },
     };

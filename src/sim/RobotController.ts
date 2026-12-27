@@ -19,7 +19,12 @@ import type { BasePose, PolicyConfig, RobotId, RobotState, VelocityCommand } fro
 export interface RobotController {
   readonly robotId: RobotId;
   /** Set the base-frame velocity command; values are clamped to the policy's ranges. */
-  setVelocityCommand(vx: number, vy: number, yawRate: number): void;
+  /**
+   * `headingError` (rad, + = left) optionally says how far the robot still has to turn.
+   * Planned controllers (SONIC) steer by it, because a yaw-rate loop closed around their
+   * ~1 s reaction time weaves; velocity policies ignore it.
+   */
+  setVelocityCommand(vx: number, vy: number, yawRate: number, headingError?: number): void;
   getVelocityCommand(): VelocityCommand;
   /** Reset to the spawn pose (or a given pose) with joints at the policy default. */
   /** keepOdometry: the robot got back up by itself, so its odometry carries on (no operator pose). */
@@ -61,6 +66,7 @@ export class MujocoRobotController implements RobotController {
   private ctx: ObservationContext | null = null;
   private actIds: Int32Array = new Int32Array();
   private readonly command = new Float64Array(3);
+  private headingError: number | null = null;
   private spawn: { position: [number, number, number]; yaw: number };
   private readonly freeQposAdr: number;
   private readonly freeDofAdr: number;
@@ -253,7 +259,8 @@ export class MujocoRobotController implements RobotController {
     return this.policy?.cfg.command.ranges ?? DEFAULT_RANGES;
   }
 
-  setVelocityCommand(vx: number, vy: number, yawRate: number): void {
+  setVelocityCommand(vx: number, vy: number, yawRate: number, headingError?: number): void {
+    this.headingError = headingError ?? null;
     const r = this.getCommandRanges();
     this.command[0] = clamp(vx, r.vx[0], r.vx[1]);
     this.command[1] = clamp(vy, r.vy[0], r.vy[1]);
@@ -303,7 +310,7 @@ export class MujocoRobotController implements RobotController {
     if (!this.policy || !this.obs || !this.ctx) return;
     if (this.sonic) {
       const t = performance.now();
-      const targets = await this.sonic.step(this.sonicState(), this.command);
+      const targets = await this.sonic.step(this.sonicState(), this.command, this.headingError);
       this.lastInferenceMs = performance.now() - t;
       this.pending.push({ targets, due: this.actionDelaySteps });
       this.applyDueTargets();

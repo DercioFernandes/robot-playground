@@ -114,9 +114,9 @@ export class SonicPilot {
   }
 
   /** One 50 Hz control step: joint targets in MuJoCo joint order. */
-  async step(state: SonicState, command: ArrayLike<number>): Promise<Float64Array> {
+  async step(state: SonicState, command: ArrayLike<number>, headingError: number | null = null): Promise<Float64Array> {
     this.tick++;
-    const due = this.commander.tick(command, this.tracker, !!this.inFlight, this.lead);
+    const due = this.commander.tick(command, this.tracker, !!this.inFlight, this.lead, headingError === null ? null : this.tracker.robotHeading(state.quat) + headingError);
     if (due) {
       this.inFlight = { id: this.nextId++, gen: due.gen, tick: this.tick };
       this.send(this.inFlight.id, due.req);

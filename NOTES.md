@@ -342,6 +342,8 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 5. **GEAR-SONIC** (G1, opt-in): working on branch `sonic`, planner included. See ARCHITECTURE.md. Check with `node --experimental-strip-types tools/sonic-eval.mjs <models dir>`. Open:
    - Walks about 15% slower than commanded, and side-steps at under half the commanded speed at 0.3 m/s.
    - House rendering drops to about 30-55 fps while it runs. Threads for the planner need cross-origin isolation (service worker) on GitHub Pages.
+   - Agent mode still steers by yaw rate only (`AgentRobot.tick`), so it probably weaves with SONIC as classical navigation did; pass `err` as `headingError` there.
+   - Holding a turn key turns at about 80% of the commanded rate.
    - Not tested: agent mode, the real Hugging Face download in the page, browsers other than Chrome, phones (switch hidden on touch devices).
    - The saved house maps were built with the old policy.
 6. **Visual polish:** warmer indoor fill light, a real foliage texture, and meshopt-compressed robot visuals.

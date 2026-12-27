@@ -455,7 +455,7 @@ export class ClassicalNavigator implements NavigationService {
         // turn to the room's heading (give up on it after 8 s, e.g. wedged in a corner)
         if (Math.abs(e) > 0.12 && now - this.turnStart < 8) {
           if (this.status.state !== 'turning') this.set({ state: 'turning', remaining: 0, message: 'Turning to face the room' });
-          this.drive(0, clamp(1.5 * e, -prm.maxTurn, prm.maxTurn), dt, prm);
+          this.drive(0, clamp(1.5 * e, -prm.maxTurn, prm.maxTurn), dt, prm, 0, e);
           return;
         }
       }
@@ -492,7 +492,7 @@ export class ClassicalNavigator implements NavigationService {
 
     // turn in place when facing well away from the path
     if (Math.abs(alpha) > (tight ? 0.35 : 0.9)) {
-      this.drive(0, Math.sign(alpha) * Math.min(prm.maxTurn, 0.3 + Math.abs(alpha)), dt, prm);
+      this.drive(0, Math.sign(alpha) * Math.min(prm.maxTurn, 0.3 + Math.abs(alpha)), dt, prm, 0, alpha);
       this.blockedSince = -1;
       this.set({ state: 'following', remaining });
       return;
@@ -526,7 +526,7 @@ export class ClassicalNavigator implements NavigationService {
       this.blockedSince = -1;
       if (this.status.state !== 'following') this.set({ state: 'following', message: undefined });
     }
-    this.drive(vx, wz, dt, prm, vy);
+    this.drive(vx, wz, dt, prm, vy, alpha);
     if (Math.abs((this.status.remaining ?? 0) - remaining) > 0.05) this.set({ remaining });
   }
 
@@ -554,12 +554,12 @@ export class ClassicalNavigator implements NavigationService {
   }
 
   /** Acceleration-limited command. */
-  private drive(vx: number, wz: number, dt: number, prm: NavParams, vy = 0): void {
+  private drive(vx: number, wz: number, dt: number, prm: NavParams, vy = 0, headingError?: number): void {
     const dv = prm.accel * dt, dw = 3 * dt;
     this.cmd.vx += clamp(vx - this.cmd.vx, -dv, dv);
     this.cmd.vy += clamp(vy - this.cmd.vy, -dv, dv);
     this.cmd.wz += clamp(wz - this.cmd.wz, -dw, dw);
-    this.robot()?.setVelocityCommand(this.cmd.vx, this.cmd.vy, this.cmd.wz);
+    this.robot()?.setVelocityCommand(this.cmd.vx, this.cmd.vy, this.cmd.wz, headingError);
   }
 
   /**

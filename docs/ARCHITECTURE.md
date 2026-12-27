@@ -98,7 +98,7 @@ A watchdog in the UI lowers render quality twice (pixel ratio, shadows) if the r
 ```ts
 interface RobotController {
   readonly robotId: RobotId;
-  setVelocityCommand(vx: number, vy: number, yawRate: number): void; // base frame, m/s and rad/s
+  setVelocityCommand(vx: number, vy: number, yawRate: number, headingError?: number): void; // base frame, m/s and rad/s; rad still to turn
   getVelocityCommand(): VelocityCommand;
   reset(pose?: { position?: [number, number, number]; yaw?: number }): void;
   getBasePose(): BasePose;   // position, quaternion (w,x,y,z), yaw
@@ -240,7 +240,9 @@ sensors ----------> SonicTracker: encoder (50 MB) -> 64-value token -> decoder (
 - **`SonicPilot.ts`**: loads the models, runs encoder + decoder on the main thread at 50 Hz, and exchanges plans with the worker. The next plan starts as many ticks ahead of playback as recent plans took.
 - **`models.ts`**: downloads from Hugging Face (pinned commit) and stores in the Cache API. `VITE_SONIC_MODELS` overrides the base URL.
 - **`RobotController.setSonic`**: swaps in SONIC's motor gains, torque limits and armature, and restores the policy's own when switched off.
-- **Replanning**: on a command change (at most every 0.1 s) and once a second while moving.
+- **Replanning**: starts, stops and abrupt changes within 0.1 s; gradual changes every 0.5 s (about one step); otherwise once a second while moving.
+- **Steering**: the classical navigator also passes `headingError` to `setVelocityCommand`, and SONIC walks toward that fixed direction. Closing a yaw-rate loop around the planner's ~1 s reaction time made the robot weave by about 45 degrees. Velocity policies ignore the argument.
+- **Command shaping** (`SonicCommander.shape`): 0.3 s filter, 0.25 m/s minimum walk, small side corrections become steering. Stops bypass the filter.
 
 Measured on a Ryzen 5 7640HS, Chrome: encoder + decoder about 4 ms per step, planner about 0.2 s single-threaded (0.09 s with 4 threads, which needs cross-origin isolation), about 3 GB peak memory. WebGPU was slower for both.
 
