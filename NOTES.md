@@ -341,3 +341,11 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 4. **Drop in SuperMimic:** run `policy_config.py`, register any new observation terms, and add a `set_style` switch.
 5. **GEAR-SONIC style mode** (G1): encoder + decoder ONNX (about 90 MB, opt-in) driven by precomputed motion clips. See ARCHITECTURE.md.
 6. **Visual polish:** warmer indoor fill light, a real foliage texture, and meshopt-compressed robot visuals.
+
+## Planned: scene audio pass (approved by owner 2026-12-27, after scenes + Tokyo night pass)
+- One ambience loop per scene (mono Opus, 30-60 s, ~300-500 KB), lazy-loaded for the active scene only.
+- Positional sources via three.js PositionalAudio (fridge, TV, fountain, machines).
+- CC0 sources only (Freesound CC0, Pixabay). No copyrighted jingles (FamilyMart chime, station melodies): synthesize original chimes instead.
+- Optional low CC0 BGM per scene (Tokyo: lo-fi / city-pop style).
+- Robot footsteps per floor material + motor whine, synthesized with Web Audio (no assets).
+- Muted by default; speaker toggle + volume slider. Log every source + license in attribution.
