@@ -75,7 +75,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
       label: 'mjlab velocity (flat)',
     },
     maxSpeed: { vx: 1.0, vy: 0.5, wz: 1.0 },
-    scenes: ['house', 'flat'],
+    scenes: ['house', 'tokyo_apartment', 'hotel_room', 'conbini', 'factory', 'city_park', 'flat'],
     defaultScene: 'house',
     // Head RealSense D435: unitree_ros g1_29dof.urdf, d435_joint on torso_link,
     // xyz (0.0576235, 0.01753, 0.41987), rpy (0, 0.8307767, 0). RGB 69 x 42 deg, 16:9.
@@ -128,7 +128,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
       label: 'unitree_rl_mjlab velocity (flat)',
     },
     maxSpeed: { vx: 1.2, vy: 0.6, wz: 1.0 },
-    scenes: ['park', 'house', 'flat'],
+    scenes: ['house', 'tokyo_apartment', 'hotel_room', 'conbini', 'factory', 'city_park', 'park', 'flat'],
     defaultScene: 'park',
     // Front camera: unitree_ros go2_description.urdf, front_camera_joint on base,
     // xyz (0.32715, -0.00003, 0.04297), rpy 0. Lens FOV is not in the URDF: 90 deg

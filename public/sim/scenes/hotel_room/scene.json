@@ -25,6 +25,11 @@
   "distance": 4.2,
   "height": 4.4
  },
+ "cutaway": {
+  "prefix": "roof_",
+  "floor": "roof",
+  "showAboveZ": 50.0
+ },
  "props": [
   {
    "url": "props/ceramic_vase_01/ceramic_vase_01.gltf",

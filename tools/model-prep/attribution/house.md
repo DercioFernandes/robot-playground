@@ -55,19 +55,17 @@ Downloaded at 1k with `fetch_polyhaven.py`; textures were downscaled to 512 px J
 | Model | Author (Poly Haven) | URL | Used as |
 |---|---|---|---|
 | modern_arm_chair_01 | Vibrant Nordic | https://polyhaven.com/a/modern_arm_chair_01 | living / study / bedroom armchairs |
-| coffee_table_round_01 | Ulan Cabanilla | https://polyhaven.com/a/coffee_table_round_01 | living-room coffee table |
-| side_table_01 | James Ray Cock | https://polyhaven.com/a/side_table_01 | nightstands, side tables |
-| metal_stool_01 | Ulan Cabanilla | https://polyhaven.com/a/metal_stool_01 | island bar stools (x3, matching) |
-| dining_chair_02 | James Ray Cock | https://polyhaven.com/a/dining_chair_02 | dining chairs (x6, matching), desk chairs |
+| side_table_01 | James Ray Cock | https://polyhaven.com/a/side_table_01 | two side tables (living sofa end, family area) |
+| (none: primitives) | - | - | dining chairs (x6, matching) and desk chairs are built from primitives in house.py (`chair()`, oak frame + oatmeal upholstered seat and back); the earlier Poly Haven dining_chair_02 (tufted, traditional) was dropped. Counter stools (x3, `counter_stool()`) use the same language; the earlier Poly Haven metal_stool_01 (copper industrial) was dropped |
 | modern_wooden_cabinet | Patrik Pangerl | https://polyhaven.com/a/modern_wooden_cabinet | TV / media unit, dining sideboard |
 | steel_frame_shelves_03 | Ulan Cabanilla | https://polyhaven.com/a/steel_frame_shelves_03 | study, family-area and nook shelving |
-| drawer_cabinet | Ulan Cabanilla | https://polyhaven.com/a/drawer_cabinet | master dresser, bedroom storage |
+| drawer_cabinet | Ulan Cabanilla | https://polyhaven.com/a/drawer_cabinet | back-bedroom storage |
 | mid_century_lounge_chair | Kuutti Siitonen | https://polyhaven.com/a/mid_century_lounge_chair | family-area reading chair |
 | Ottoman_01 | Caspian Fortune | https://polyhaven.com/a/Ottoman_01 | bed-end bench, footstools |
 | modern_ceiling_lamp_01 | James Ray Cock | https://polyhaven.com/a/modern_ceiling_lamp_01 | pendants over the island and dining table |
 | potted_plant_02, potted_plant_04 | Rico Cilliers; James Ray Cock | https://polyhaven.com/a/potted_plant_02, https://polyhaven.com/a/potted_plant_04 | plants |
-| ceramic_vase_01, ceramic_vase_03 | James Ray Cock | https://polyhaven.com/a/ceramic_vase_01, https://polyhaven.com/a/ceramic_vase_03 | decor |
-| hanging_picture_frame_01, standing_picture_frame_01 | James Ray Cock | https://polyhaven.com/a/hanging_picture_frame_01, https://polyhaven.com/a/standing_picture_frame_01 | wall art, desk frames |
+| ceramic_vase_01 | James Ray Cock | https://polyhaven.com/a/ceramic_vase_01 | decor |
+| standing_picture_frame_01 | James Ray Cock | https://polyhaven.com/a/standing_picture_frame_01 | desk frames |
 
 Authors as listed by the Poly Haven API. All are CC0, so no attribution is
 required; they are listed here for provenance.
@@ -75,8 +73,12 @@ required; they are listed here for provenance.
 Built from primitives (textured with the project's CC0 texture sets, see `attribution/textures.md`):
 - kitchen: handleless white units, oak island, stone tops, induction hob, hood, fridge, oven tower;
 - laundry: washer and dryer;
-- beds, sofa, tables and desks, wardrobes, floor lamps, TV, books;
+- beds (upholstered channel headboards, layered pillows, throws), sofa (legs, cushions, accent cushions), coffee table, oak bedside units with table lamps, tables and desks, wardrobes, open walk-in-robe joinery with clothes, curtains, floor lamps, TV, books, fruit bowl;
+- wall art: abstract canvases in thin oak frames (sage / terracotta / ochre accent palette);
+- facade: timber-look cladding panel and steel porch canopy at the front door, dark plinth band;
 - bathroom fixtures: vanities, toilets, baths, showers with frosted screens, mirrors;
 - windows, glass balustrade, patio furniture, letterbox.
+
+Interior walls use a flat warm-white paint material (`paint_white`, plain, untextured) with sage and greige accent walls.
 
 Vegetation (grass, trees, hedges, bushes, flowers) is procedural (`src/render/decor.ts`). No brand names or logos.

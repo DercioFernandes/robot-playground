@@ -25,6 +25,7 @@ The hotel is fictional. There is no hotel or brand name, and no logos. Room-numb
 - The robots get a flat floor everywhere (no thresholds), doorways of 1.0 m (entry) and 0.95 m (bathroom), and at least 1.0 m between pieces of furniture.
 - The bathroom has a sliding door, parked open. The entry door stands open against the bathroom wall.
 - The view is visual only: the neighbouring rooms are dark-capped shells so the floor plate reads as a hotel floor cut open at one room; 22 towers at least 30 m from the facade, in front of and beside the window only, with floor-by-floor window ribbons, setback crowns and some lit rooms; and a far ring of haze-coloured blocks. The robots cannot leave through the glass: the window wall has a collider.
+- Ceilings: flat ceilings at 2.7 m (drop ceilings at 2.4-2.45 m over the entry and bathroom) with recessed downlights. They are `roof_*` geoms listed as the scene's cutaway, so the orbit, follow and map views look in from above while the robot's eye view sees a real ceiling.
 - Walls: fine linen wallcovering (shared `fabric` set) in the room, flat greige paint in the corridor; walnut skirting throughout.
 
 ## 3D models: Poly Haven (CC0 1.0)

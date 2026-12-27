@@ -29,7 +29,7 @@ PI = math.pi
 E, N, W_, S = 0.0, PI / 2, PI, -PI / 2
 
 SID = "hotel_room"
-H = 2.7  # wall height (ceiling line; no ceiling is drawn)
+H = 2.7  # wall height = ceiling line (ceilings are roof_* cutaway geoms)
 RX0, RX1, RY0, RY1 = 0.0, 4.2, 0.0, 9.0  # room interior
 CY0, CY1, CX0, CX1 = -2.25, -0.15, -2.4, 6.6  # corridor interior (9.0 m)
 TW = 0.15  # main wall thickness
@@ -791,6 +791,23 @@ def shells(b):
     vis(b, "hr_shell_wall", (x0, y0, -0.02), (x1, y1, H), cap, group=2)
 
 
+def ceilings(b):
+  """Real ceilings over the room and corridor, named roof_* and listed as the scene's cutaway: the
+  orbit, follow and map views look in from above, while the robot's eye view sees the ceiling.
+  Recessed downlight discs (light_*) sit just under the slab."""
+  c = "roof_ceiling"
+  z0, z1 = H, H + 0.04
+  vis(b, c, (RX0 - TW, RY0, z0), (RX1 + TW, RY1 + 0.2, z1), "finish_ceiling")  # room (bath, entry, bedroom)
+  vis(b, c, (BX, RY0 - 0.02, 2.4), (RX1, BYW, z0), "finish_ceiling")  # entry drop ceiling (services)
+  vis(b, c, (RX0, RY0, 2.45), (BX, BY, z0), "finish_ceiling")  # bathroom drop ceiling
+  vis(b, c, (CX0 - TW, CY0 - TW, z0), (CX1 + TW, RY0, z1), "finish_ceiling")  # corridor
+  dl = [(1.1, 1.5, 2.45), (3.0, 0.9, 2.4), (3.0, 2.1, 2.4), (2.9, 3.6, H), (2.9, 6.4, H), (1.4, 7.6, H - 0.0),
+        (2.8, 8.0, H)]
+  dl += [(x, (CY0 + CY1) / 2, H) for x in (-1.5, 0.0, 1.5, 3.1, 4.6, 6.0)]
+  for x, y, z in dl:
+    b.cyl("roof_downlight", (x, y, z - 0.004), 0.06, 0.004, "light_strip", collide=False)
+
+
 # =============================================================================================
 
 def build_hotel_room() -> None:
@@ -867,6 +884,7 @@ def build_hotel_room() -> None:
   # ---------------------------------------------------------------------------------------
   corridor(b, props, place)
   shells(b)
+  ceilings(b)
   n_towers = city(b)
 
   issues = lint_overlaps(props.footprints, WALLS)
@@ -945,6 +963,8 @@ def build_hotel_room() -> None:
     # in the corridor, facing along it toward our open door (the follow camera stays inside the corridor)
     "spawn": {"g1": {"pos": [*P(0.9, -1.2), 0], "yaw": round(E, 4)}, "go2": {"pos": [*P(0.9, -1.2), 0], "yaw": round(E, 4)}},
     "camera": {"distance": 4.2, "height": 4.4},
+    # ceilings are roof_*: hidden in the orbit/follow/map views, shown in the robot's eye view
+    "cutaway": {"prefix": "roof_", "floor": "roof", "showAboveZ": 50.0},
     "props": b.props,
     "decor": [],
     # golden hour: low warm sun, dimmer fill so the lamps and sconces read as light sources
