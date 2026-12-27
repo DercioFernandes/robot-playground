@@ -37,3 +37,4 @@ proxy/.wrangler/
 
 # fablize goal-tracking state
 .fablize/
+.orchestrator/

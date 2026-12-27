@@ -15,6 +15,9 @@
 //
 // Prints console errors / failed requests and exits 1 if there were any.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { constants as osConst, setPriority } from 'node:os';
+// Run (and launch the browser) at low CPU priority so the owner's apps stay responsive.
+try { setPriority(osConst.priority.PRIORITY_LOW); } catch {}
 import { dirname } from 'node:path';
 import { chromium } from '../../../tools/node_modules/playwright/index.mjs';
 
