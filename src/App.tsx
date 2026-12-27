@@ -9,7 +9,8 @@ import { ROBOTS, SCENES } from './config/catalog';
 import { InputManager } from './input/InputManager';
 import { EstimatedLocalization, GroundTruthLocalization, type LocalizationService } from './nav/LocalizationService';
 import { ClassicalNavigator, type NavStatus, type RegionOption } from './nav/NavigationService';
-import { floorAt, loadRegions, type RegionsDoc } from './nav/regions';
+import { floorAt, loadRegions, regionAt, type RegionsDoc } from './nav/regions';
+import { SoundEngine } from './audio/SoundEngine';
 import type { CameraMode, RenderQuality } from './render/SceneRenderer';
 import { SimRuntime } from './sim/SimRuntime';
 import { baseUrl } from './sim/mujoco';
@@ -73,6 +74,11 @@ export default function App() {
   const [paused, setPaused] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(() => !isSmall());
   const [lidarOn, setLidarOn] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [volume, setVolume] = useState(0.7);
+  const sound = useRef<SoundEngine | null>(null);
+  if (!sound.current) sound.current = new SoundEngine();
+  if (import.meta.env.DEV) (window as unknown as { __sound?: SoundEngine }).__sound = sound.current;
   const [controlsOpen, setControlsOpen] = useState(() => !isSmall());
   const [info, setInfo] = useState(false);
   const closeInfo = useCallback(() => setInfo(false), []);
@@ -156,6 +162,13 @@ export default function App() {
     rt.onFrame = (dt) => {
       const ctl = rt.controller;
       if (!ctl) return;
+      const snd = sound.current;
+      if (snd?.enabled) {
+        // presentation only (audio): the true pose picks the room for the shop door chime
+        const p = ctl.getBasePose().position;
+        const doc = regionsRef.current;
+        snd.tick(rt, dt, doc ? (regionAt(doc, p[0], p[1], p[2])?.id ?? null) : null);
+      }
       const a = input.sample(dt);
       if (nav.active) {
         // Driving by hand takes over from the navigator.
@@ -196,6 +209,7 @@ export default function App() {
     history.replaceState(null, '', url);
     regionsRef.current = null;
     setRegions(null);
+    sound.current?.setScene(sceneId);
     services.current?.navigation.reset();
     services.current?.agent.brain.cancel('Robot or scene changed.');
     rt.renderer.setRegions([], {});
@@ -421,6 +435,17 @@ export default function App() {
         onCamera={onCamera}
         onToggleTelemetry={toggleTelemetry}
         onInfo={() => setInfo(true)}
+        soundOn={soundOn}
+        volume={volume}
+        onToggleSound={() => {
+          const on = !soundOn;
+          setSoundOn(on);
+          void sound.current?.setEnabled(on);
+        }}
+        onVolume={(v) => {
+          setVolume(v);
+          sound.current?.setVolume(v);
+        }}
       />
 
       {/* sensor captions: which sensor is shown and how faithful it is.

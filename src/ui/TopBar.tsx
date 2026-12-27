@@ -1,4 +1,4 @@
-import { Activity, Crosshair, Eye, Info, Map as MapIcon, Orbit, Radar } from 'lucide-react';
+import { Activity, Crosshair, Eye, Info, Map as MapIcon, Orbit, Radar, Volume2, VolumeX } from 'lucide-react';
 import { ROBOTS, SCENES } from '../config/catalog';
 import type { CameraMode } from '../render/SceneRenderer';
 import { IconButton, Panel, cx } from './primitives';
@@ -16,6 +16,10 @@ interface Props {
   onCamera: (m: CameraMode) => void;
   onToggleTelemetry: () => void;
   onInfo: () => void;
+  soundOn: boolean;
+  volume: number;
+  onToggleSound: () => void;
+  onVolume: (v: number) => void;
 }
 
 const CAMERAS: { id: CameraMode; label: string; icon: typeof Orbit }[] = [
@@ -86,6 +90,23 @@ export function TopBar(p: Props) {
         <IconButton label="Telemetry" active={p.telemetryOpen} onClick={p.onToggleTelemetry}>
           <Activity size={18} />
         </IconButton>
+        <IconButton label={p.soundOn ? 'Sound on (mute)' : 'Sound off (unmute)'} active={p.soundOn} onClick={p.onToggleSound}>
+          {p.soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
+        </IconButton>
+        {p.soundOn && (
+          <label className="hidden items-center px-1 sm:flex">
+            <span className="sr-only">Volume</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={p.volume}
+              onChange={(e) => p.onVolume(Number(e.target.value))}
+              className="w-20 accent-teal-300"
+            />
+          </label>
+        )}
         <IconButton label="How it works" onClick={p.onInfo}>
           <Info size={18} />
         </IconButton>

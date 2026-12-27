@@ -329,6 +329,11 @@ export class SimRuntime {
   }
 
   /** One JPEG frame from the onboard camera (null when the robot has none). */
+  /** Read-only physics handles for presentation layers (audio). Null while loading. */
+  physics(): { mj: Mujoco; model: MjModel; data: MjData } | null {
+    return this.ready && this.mj && this.model && this.data ? { mj: this.mj, model: this.model, data: this.data } : null;
+  }
+
   captureEye(width = 512): Promise<Blob | null> {
     if (!this.eye) return Promise.resolve(null);
     return this.renderer.captureEye(width);
