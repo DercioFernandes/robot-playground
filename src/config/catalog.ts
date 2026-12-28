@@ -164,7 +164,7 @@ export const SCENES: Record<string, SceneEntry> = {
   park: { id: 'park', name: 'Terrain course', description: 'Hills, slopes, steps and rubble', background: 0x9fb8cf, mapExtent: 16, mapFollow: true, outdoor: true },
   // scenes-v2 (each builder owns its line: name/description/mapExtent/outdoor may be tuned)
   tokyo_apartment: { id: 'tokyo_apartment', name: 'Tokyo high-rise apartment', description: 'Genkan, LDK, washitsu, bedroom, balcony with a night view of Tokyo', background: 0x0b0e1c, mapExtent: 8 },
-  hotel_room: { id: 'hotel_room', name: 'City hotel room', description: 'Upscale king room on a high floor: entry, marble bathroom, bed, desk and lounge, plus the corridor', background: 0x0d1117, mapExtent: 6.0 },
+  hotel_room: { id: 'hotel_room', name: 'City hotel room', description: 'Upscale king room high above a Tokyo scramble crossing at dusk: entry, marble bathroom, bed, desk and lounge, plus the corridor', background: 0x141a33, mapExtent: 6.0 },
   factory: { id: 'factory', name: 'Factory floor', description: 'Assembly line, robot cells, racking, loading bay', background: 0x0d1117, mapExtent: 18, mapFollow: true },
   city_park: { id: 'city_park', name: 'City park', description: 'Walled corner park: fountain plaza, pond, cafe kiosk, playground, dog area, mound', background: 0x9fb8cf, mapExtent: 27, outdoor: true },
   conbini: { id: 'conbini', name: 'Japanese convenience store', description: 'Shelves, drink coolers, register, hot snacks, magazine rack', background: 0x0d1117, mapExtent: 7 },
