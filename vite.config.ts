@@ -38,7 +38,7 @@ function saveMapEndpoint(): Plugin {
         req.on('end', () => {
           try {
             const { scene, name, png, meta } = JSON.parse(body);
-            if (!/^[a-z0-9-]+$/.test(scene) || !/^[a-z0-9-]+$/.test(name)) throw new Error('bad name');
+            if (!/^[a-z0-9_-]+$/.test(scene) || !/^[a-z0-9-]+$/.test(name)) throw new Error('bad name');
             const dir = resolve(__dirname, 'public/sim/scenes', scene, 'maps');
             mkdirSync(dir, { recursive: true });
             writeFileSync(resolve(dir, `${name}.png`), Buffer.from(png, 'base64'));

@@ -126,17 +126,17 @@
    * Visit every region of `floor` (nearest first). The robot must already be on that
    * floor (use the floor teleport for the upper floor = carrying it upstairs).
    */
-  async function run({ floor = 'f1', speed = 0.5, timeScale = 3, radius, include, startMapping = true } = {}) {
+  async function run({ floor = 'f1', speed = 0.5, timeScale = 3, radius, include, startMapping = true, size = 52 } = {}) {
     const r = rt();
     const ctl = r.controller;
     const doc = await (await fetch(`/sim/scenes/${r.scene.id ?? new URLSearchParams(location.search).get('scene')}/regions.json`)).json();
     const fl = doc.floors.find((f) => f.id === floor);
     const robotId = new URLSearchParams(location.search).get('robot') ?? 'g1';
     radius ??= robotId === 'go2' ? 0.32 : 0.3;
-    const g = truthGrid(fl.z);
+    const g = truthGrid(fl.z, { size });
     const dist = clearance(g);
     let regions = doc.regions.filter((q) => q.floor === floor && (!include || include.includes(q.id)));
-    if (startMapping) r.perception.startMapping(52);
+    if (startMapping) r.perception.startMapping(size);
     Object.assign(status, { state: 'running', done: 0, total: regions.length, skipped: [], log: [] });
     r.timeScale = timeScale;
     const prev = r.onFrame;
@@ -157,12 +157,21 @@
     try {
       while (regions.length && status.state === 'running') {
         const [x, y] = pose();
-        regions.sort((a, b) => Math.hypot(a.waypoint.x - x, a.waypoint.y - y) - Math.hypot(b.waypoint.x - x, b.waypoint.y - y));
+        regions.sort((a, b) => (a._deferred ? 1 : 0) - (b._deferred ? 1 : 0) || Math.hypot(a.waypoint.x - x, a.waypoint.y - y) - Math.hypot(b.waypoint.x - x, b.waypoint.y - y));
         const reg = regions.shift();
         status.target = reg.id;
-        let path = astar(g, dist, radius, [x, y], [reg.waypoint.x, reg.waypoint.y]);
-        if (!path) path = astar(g, dist, radius - 0.08, [x, y], [reg.waypoint.x, reg.waypoint.y]);
-        if (!path) { status.skipped.push(reg.id + ' (no path)'); continue; }
+        // tighter margins only to get out of a narrow room (laundry, powder room) the walk squeezed into
+        let path = null;
+        for (const rr of [radius, radius - 0.06, radius - 0.12, radius - 0.17]) {
+          path = astar(g, dist, rr, [x, y], [reg.waypoint.x, reg.waypoint.y]);
+          if (path) break;
+        }
+        if (!path) {
+          // try again later from somewhere else (once)
+          if (!reg._deferred) { reg._deferred = true; regions.push(reg); continue; }
+          status.skipped.push(reg.id + ' (no path)');
+          continue;
+        }
         let ok = await follow(path, speed);
         for (let attempt = 0; !ok && attempt < 2; attempt++) {
           // recovery: back off, re-plan from where we are with a tighter margin
