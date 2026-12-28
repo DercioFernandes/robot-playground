@@ -75,7 +75,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
       label: 'mjlab velocity (flat)',
     },
     maxSpeed: { vx: 1.0, vy: 0.5, wz: 1.0 },
-    scenes: ['house', 'tokyo_apartment', 'hotel_room', 'conbini', 'factory', 'city_park', 'flat'],
+    scenes: ['house', 'tokyo_apartment', 'hotel_room', 'conbini', 'factory', 'city_park', 'beach_villa', 'flat'],
     defaultScene: 'house',
     // Head RealSense D435: unitree_ros g1_29dof.urdf, d435_joint on torso_link,
     // xyz (0.0576235, 0.01753, 0.41987), rpy (0, 0.8307767, 0). RGB 69 x 42 deg, 16:9.
@@ -128,7 +128,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
       label: 'unitree_rl_mjlab velocity (flat)',
     },
     maxSpeed: { vx: 1.2, vy: 0.6, wz: 1.0 },
-    scenes: ['house', 'tokyo_apartment', 'hotel_room', 'conbini', 'factory', 'city_park', 'park', 'flat'],
+    scenes: ['house', 'tokyo_apartment', 'hotel_room', 'conbini', 'factory', 'city_park', 'beach_villa', 'park', 'flat'],
     defaultScene: 'park',
     // Front camera: unitree_ros go2_description.urdf, front_camera_joint on base,
     // xyz (0.32715, -0.00003, 0.04297), rpy 0. Lens FOV is not in the URDF: 90 deg
@@ -168,4 +168,5 @@ export const SCENES: Record<string, SceneEntry> = {
   factory: { id: 'factory', name: 'Factory floor', description: 'Assembly line, robot cells, racking, loading bay', background: 0x0d1117, mapExtent: 18, mapFollow: true },
   city_park: { id: 'city_park', name: 'City park', description: 'Walled corner park: fountain plaza, pond, cafe kiosk, playground, dog area, mound', background: 0x9fb8cf, mapExtent: 27, outdoor: true },
   conbini: { id: 'conbini', name: 'Japanese convenience store', description: 'Shelves, drink coolers, register, hot snacks, magazine rack', background: 0x0d1117, mapExtent: 7 },
+  beach_villa: { id: 'beach_villa', name: 'Beach villa (fireworks night)', description: 'Two-storey Japanese seaside house on a sandy cove during a summer festival: tatami rooms, kitchen, ofuro bath, futon bedrooms, balcony, beach, yatai stalls and shrine, fireworks over the bay', background: 0x0a1330, mapExtent: 14, mapFollow: true },
 };

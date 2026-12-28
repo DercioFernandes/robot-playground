@@ -107,6 +107,7 @@ Coordinates are MuJoCo world (z up, metres). Implemented in `SceneRenderer.setLi
 - `sun`: `false` removes the directional sun and its shadow pass (use for windowless or night interiors, e.g. the conbini, factory hall, hotel at night). `{ "intensity": 1.5, "color": "#ffd8a8" }` overrides it (soft evening sun through the windows). Omit to keep the default sun.
 - `exposure`: tone-mapping exposure, default 0.95. Interiors lit only by lamps usually want 1.0 to 1.3.
 - `ambient`: multiplies the hemisphere fill and the environment-map light (default 1; 0.5 for a moodier room, 1.5 for a flat bright store).
+- `ambientColor`: optional `[sky, ground]` colours for the hemisphere fill (default warm `["#fff4e6", "#6b5a45"]`). Night scenes use a cool blue pair, e.g. `["#5873c4", "#161c36"]`.
 - `fog` (indoor scenes): `{"color": "#16142a", "near": 45, "far": 190}` overrides the default background-coloured 25-90 m fog; `false` turns it off.
 - `skyGradient` (indoor scenes): `[[elevationDeg, "#rrggbb"], ...]` draws a world-locked gradient sky instead of the flat background colour (e.g. the Tokyo night sky over the city glow).
 - `viewDistance`: camera far plane in metres for big city views (default 400; the Tokyo apartment uses 1500 so the real-scale city and tower draw).

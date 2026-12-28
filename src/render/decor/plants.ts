@@ -181,12 +181,14 @@ export function buildBushesAndHedges(bushes: DecorItem[], hedges: DecorItem[], c
     for (const item of bushes) {
       const rng = makeRng(typeof item.seed === 'number' ? item.seed : 9);
       const [s0, s1] = scaleRange(item, [0.5, 1.0]);
+      const itemTint = typeof item.tint === 'string' ? new THREE.Color(item.tint) : null; // optional colour cast
       for (const [x, y] of scatter(item, rng, 0.3, ctx.lowQuality, 0.6)) {
         const s = range(rng, s0, s1);
         const z = groundRing(ctx, x, y, Math.min(0.5, s * 0.5), 0.2);
         const v = Math.floor(rng() * VAR);
         const yaw = rng() * Math.PI * 2;
         const tint = tintFor(rng);
+        if (itemTint) tint.multiply(itemTint);
         if (z === null) continue;
         lists[v].push({ m: instanceMatrix(x, y, z - 0.05 * s, yaw, s, s * range(rng, 0.85, 1.15), s * range(rng, 0.75, 1.0)), tint });
       }

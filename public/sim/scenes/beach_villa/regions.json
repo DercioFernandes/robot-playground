@@ -1,0 +1,1444 @@
+{
+  "format": "robot-playground/regions@1",
+  "scene": "beach_villa",
+  "frame": "world",
+  "units": "meters",
+  "source": "Traditional two-storey Japanese seaside house on a sandy cove (original layout, see attribution/beach_villa.md)",
+  "floors": [
+    {
+      "id": "f1",
+      "label": "Ground floor",
+      "z": 0.0
+    },
+    {
+      "id": "f2",
+      "label": "Upper floor",
+      "z": 2.9
+    }
+  ],
+  "regions": [
+    {
+      "id": "genkan",
+      "label": "Genkan (entrance)",
+      "floor": "f1",
+      "polygon": [
+        [
+          -7.2,
+          0.0
+        ],
+        [
+          -4.5,
+          0.0
+        ],
+        [
+          -4.5,
+          1.35
+        ],
+        [
+          -7.2,
+          1.35
+        ]
+      ],
+      "waypoint": {
+        "x": -5.6,
+        "y": 0.75,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "entry"
+      ]
+    },
+    {
+      "id": "stairs_bottom",
+      "label": "Stairs (bottom)",
+      "floor": "f1",
+      "polygon": [
+        [
+          -7.2,
+          1.35
+        ],
+        [
+          -6.3,
+          1.35
+        ],
+        [
+          -6.3,
+          4.5
+        ],
+        [
+          -7.2,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": -6.75,
+        "y": 1.1,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "stairs"
+      ]
+    },
+    {
+      "id": "entry_hall",
+      "label": "Entry hall",
+      "floor": "f1",
+      "polygon": [
+        [
+          -6.3,
+          1.35
+        ],
+        [
+          -4.5,
+          1.35
+        ],
+        [
+          -4.5,
+          4.5
+        ],
+        [
+          -6.3,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": -5.4,
+        "y": 2.8,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "corridor",
+        "entry"
+      ]
+    },
+    {
+      "id": "zashiki",
+      "label": "Main tatami room (zashiki)",
+      "floor": "f1",
+      "polygon": [
+        [
+          -4.5,
+          0.0
+        ],
+        [
+          1.8,
+          0.0
+        ],
+        [
+          1.8,
+          4.5
+        ],
+        [
+          -4.5,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": -3.3,
+        "y": 0.6,
+        "yaw": 0.0
+      },
+      "tags": [
+        "room",
+        "living",
+        "tatami"
+      ]
+    },
+    {
+      "id": "tsuginoma",
+      "label": "Second tatami room",
+      "floor": "f1",
+      "polygon": [
+        [
+          1.8,
+          0.0
+        ],
+        [
+          7.2,
+          0.0
+        ],
+        [
+          7.2,
+          4.5
+        ],
+        [
+          1.8,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": 3.0,
+        "y": 1.0,
+        "yaw": 0.0
+      },
+      "tags": [
+        "room",
+        "living",
+        "tatami"
+      ]
+    },
+    {
+      "id": "engawa",
+      "label": "Veranda (engawa)",
+      "floor": "f1",
+      "polygon": [
+        [
+          -4.5,
+          -1.65
+        ],
+        [
+          7.2,
+          -1.65
+        ],
+        [
+          7.2,
+          0.0
+        ],
+        [
+          -4.5,
+          0.0
+        ]
+      ],
+      "waypoint": {
+        "x": 1.8,
+        "y": -0.85,
+        "yaw": 0.0
+      },
+      "tags": [
+        "outdoor",
+        "veranda"
+      ]
+    },
+    {
+      "id": "corridor",
+      "label": "Corridor",
+      "floor": "f1",
+      "polygon": [
+        [
+          -7.2,
+          4.5
+        ],
+        [
+          7.2,
+          4.5
+        ],
+        [
+          7.2,
+          5.85
+        ],
+        [
+          -7.2,
+          5.85
+        ]
+      ],
+      "waypoint": {
+        "x": 0.0,
+        "y": 5.17,
+        "yaw": 0.0
+      },
+      "tags": [
+        "corridor"
+      ]
+    },
+    {
+      "id": "bath",
+      "label": "Bath (ofuro)",
+      "floor": "f1",
+      "polygon": [
+        [
+          -7.2,
+          5.85
+        ],
+        [
+          -4.5,
+          5.85
+        ],
+        [
+          -4.5,
+          9.0
+        ],
+        [
+          -7.2,
+          9.0
+        ]
+      ],
+      "waypoint": {
+        "x": -5.4,
+        "y": 6.9,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "room",
+        "bathroom"
+      ]
+    },
+    {
+      "id": "changing_room",
+      "label": "Changing room",
+      "floor": "f1",
+      "polygon": [
+        [
+          -4.5,
+          5.85
+        ],
+        [
+          -2.7,
+          5.85
+        ],
+        [
+          -2.7,
+          9.0
+        ],
+        [
+          -4.5,
+          9.0
+        ]
+      ],
+      "waypoint": {
+        "x": -3.6,
+        "y": 6.8,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "bathroom"
+      ]
+    },
+    {
+      "id": "toilet",
+      "label": "Toilet",
+      "floor": "f1",
+      "polygon": [
+        [
+          -2.7,
+          5.85
+        ],
+        [
+          -1.5,
+          5.85
+        ],
+        [
+          -1.5,
+          9.0
+        ],
+        [
+          -2.7,
+          9.0
+        ]
+      ],
+      "waypoint": {
+        "x": -2.1,
+        "y": 6.6,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "bathroom"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "floor": "f1",
+      "polygon": [
+        [
+          -1.5,
+          5.85
+        ],
+        [
+          2.7,
+          5.85
+        ],
+        [
+          2.7,
+          9.0
+        ],
+        [
+          -1.5,
+          9.0
+        ]
+      ],
+      "waypoint": {
+        "x": 0.6,
+        "y": 7.0,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "kitchen"
+      ]
+    },
+    {
+      "id": "dining_room",
+      "label": "Dining room",
+      "floor": "f1",
+      "polygon": [
+        [
+          2.7,
+          5.85
+        ],
+        [
+          7.2,
+          5.85
+        ],
+        [
+          7.2,
+          9.0
+        ],
+        [
+          2.7,
+          9.0
+        ]
+      ],
+      "waypoint": {
+        "x": 3.2,
+        "y": 6.4,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "dining"
+      ]
+    },
+    {
+      "id": "beach",
+      "label": "Beach",
+      "floor": "f1",
+      "polygon": [
+        [
+          -27.0,
+          -9.27
+        ],
+        [
+          -27.0,
+          -3.0
+        ],
+        [
+          27.0,
+          -3.0
+        ],
+        [
+          27.0,
+          -9.27
+        ]
+      ],
+      "waypoint": {
+        "x": -1.5,
+        "y": -6.5,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "outdoor",
+        "beach"
+      ]
+    },
+    {
+      "id": "shoreline",
+      "label": "Water's edge",
+      "floor": "f1",
+      "polygon": [
+        [
+          -20.0,
+          -10.37
+        ],
+        [
+          -15.0,
+          -10.95
+        ],
+        [
+          -10.0,
+          -11.37
+        ],
+        [
+          -5.0,
+          -11.62
+        ],
+        [
+          0.0,
+          -11.7
+        ],
+        [
+          5.0,
+          -11.62
+        ],
+        [
+          10.0,
+          -11.37
+        ],
+        [
+          15.0,
+          -10.95
+        ],
+        [
+          20.0,
+          -10.37
+        ],
+        [
+          20.0,
+          -7.67
+        ],
+        [
+          15.0,
+          -8.25
+        ],
+        [
+          10.0,
+          -8.67
+        ],
+        [
+          5.0,
+          -8.92
+        ],
+        [
+          0.0,
+          -9.0
+        ],
+        [
+          -5.0,
+          -8.92
+        ],
+        [
+          -10.0,
+          -8.67
+        ],
+        [
+          -15.0,
+          -8.25
+        ],
+        [
+          -20.0,
+          -7.67
+        ]
+      ],
+      "waypoint": {
+        "x": 2.0,
+        "y": -10.486666666666666,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "outdoor",
+        "beach",
+        "water"
+      ]
+    },
+    {
+      "id": "food_stalls",
+      "label": "Food stalls (yatai)",
+      "floor": "f1",
+      "polygon": [
+        [
+          8.6,
+          -5.6
+        ],
+        [
+          17.0,
+          -5.6
+        ],
+        [
+          17.0,
+          -1.6
+        ],
+        [
+          8.6,
+          -1.6
+        ]
+      ],
+      "waypoint": {
+        "x": 12.5,
+        "y": -5.0,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "outdoor",
+        "festival",
+        "food"
+      ]
+    },
+    {
+      "id": "garden_path",
+      "label": "Garden path",
+      "floor": "f1",
+      "polygon": [
+        [
+          -7.6,
+          -3.0
+        ],
+        [
+          -4.6,
+          -3.0
+        ],
+        [
+          -4.6,
+          0.0
+        ],
+        [
+          -7.6,
+          0.0
+        ]
+      ],
+      "waypoint": {
+        "x": -6.0,
+        "y": -2.2,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "outdoor",
+        "path"
+      ]
+    },
+    {
+      "id": "east_garden",
+      "label": "East garden",
+      "floor": "f1",
+      "polygon": [
+        [
+          7.2,
+          -1.6
+        ],
+        [
+          18.0,
+          -1.6
+        ],
+        [
+          18.0,
+          11.0
+        ],
+        [
+          7.2,
+          11.0
+        ]
+      ],
+      "waypoint": {
+        "x": 9.0,
+        "y": 5.2,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "outdoor",
+        "garden"
+      ]
+    },
+    {
+      "id": "shrine",
+      "label": "Shrine (torii)",
+      "floor": "f1",
+      "polygon": [
+        [
+          13.0,
+          5.5
+        ],
+        [
+          18.5,
+          5.5
+        ],
+        [
+          18.5,
+          11.5
+        ],
+        [
+          13.0,
+          11.5
+        ]
+      ],
+      "waypoint": {
+        "x": 15.75,
+        "y": 5.800000000000001,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "outdoor",
+        "shrine"
+      ]
+    },
+    {
+      "id": "west_garden",
+      "label": "Pine grove",
+      "floor": "f1",
+      "polygon": [
+        [
+          -27.0,
+          -3.0
+        ],
+        [
+          -7.2,
+          -3.0
+        ],
+        [
+          -7.2,
+          12.0
+        ],
+        [
+          -27.0,
+          12.0
+        ]
+      ],
+      "waypoint": {
+        "x": -12.0,
+        "y": 2.0,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "outdoor",
+        "garden"
+      ]
+    },
+    {
+      "id": "back_yard",
+      "label": "Back yard",
+      "floor": "f1",
+      "polygon": [
+        [
+          -7.2,
+          9.0
+        ],
+        [
+          7.2,
+          9.0
+        ],
+        [
+          7.2,
+          12.5
+        ],
+        [
+          -7.2,
+          12.5
+        ]
+      ],
+      "waypoint": {
+        "x": 0.0,
+        "y": 10.6,
+        "yaw": 0.0
+      },
+      "tags": [
+        "outdoor"
+      ]
+    },
+    {
+      "id": "rocks_west",
+      "label": "West rocks",
+      "floor": "f1",
+      "polygon": [
+        [
+          -27.0,
+          -10.0
+        ],
+        [
+          -20.0,
+          -10.0
+        ],
+        [
+          -20.0,
+          -3.0
+        ],
+        [
+          -27.0,
+          -3.0
+        ]
+      ],
+      "waypoint": {
+        "x": -19.0,
+        "y": -6.5,
+        "yaw": 3.1416
+      },
+      "tags": [
+        "outdoor",
+        "rocks"
+      ]
+    },
+    {
+      "id": "rocks_east",
+      "label": "East rocks",
+      "floor": "f1",
+      "polygon": [
+        [
+          20.0,
+          -10.0
+        ],
+        [
+          27.0,
+          -10.0
+        ],
+        [
+          27.0,
+          -3.0
+        ],
+        [
+          20.0,
+          -3.0
+        ]
+      ],
+      "waypoint": {
+        "x": 19.0,
+        "y": -6.5,
+        "yaw": 0.0
+      },
+      "tags": [
+        "outdoor",
+        "rocks"
+      ]
+    },
+    {
+      "id": "stairs_top",
+      "label": "Stairs (top)",
+      "floor": "f2",
+      "polygon": [
+        [
+          -7.2,
+          4.5
+        ],
+        [
+          -6.3,
+          4.5
+        ],
+        [
+          -6.3,
+          5.85
+        ],
+        [
+          -7.2,
+          5.85
+        ]
+      ],
+      "waypoint": {
+        "x": -6.75,
+        "y": 5.17,
+        "yaw": 0.0
+      },
+      "tags": [
+        "stairs"
+      ]
+    },
+    {
+      "id": "corridor_2",
+      "label": "Upstairs corridor",
+      "floor": "f2",
+      "polygon": [
+        [
+          -6.3,
+          4.5
+        ],
+        [
+          5.4,
+          4.5
+        ],
+        [
+          5.4,
+          5.85
+        ],
+        [
+          -6.3,
+          5.85
+        ]
+      ],
+      "waypoint": {
+        "x": -1.5,
+        "y": 5.17,
+        "yaw": 0.0
+      },
+      "tags": [
+        "corridor"
+      ]
+    },
+    {
+      "id": "bedroom_1",
+      "label": "West bedroom",
+      "floor": "f2",
+      "polygon": [
+        [
+          -6.3,
+          1.8
+        ],
+        [
+          -0.9,
+          1.8
+        ],
+        [
+          -0.9,
+          4.5
+        ],
+        [
+          -6.3,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": -1.85,
+        "y": 3.3,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "room",
+        "bedroom",
+        "tatami"
+      ]
+    },
+    {
+      "id": "bedroom_2",
+      "label": "Sea-view bedroom",
+      "floor": "f2",
+      "polygon": [
+        [
+          -0.9,
+          1.8
+        ],
+        [
+          5.4,
+          1.8
+        ],
+        [
+          5.4,
+          4.5
+        ],
+        [
+          -0.9,
+          4.5
+        ]
+      ],
+      "waypoint": {
+        "x": 2.25,
+        "y": 3.3,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "room",
+        "bedroom",
+        "tatami"
+      ]
+    },
+    {
+      "id": "balcony",
+      "label": "Balcony",
+      "floor": "f2",
+      "polygon": [
+        [
+          -7.2,
+          0.0
+        ],
+        [
+          5.4,
+          0.0
+        ],
+        [
+          5.4,
+          1.8
+        ],
+        [
+          -7.2,
+          1.8
+        ]
+      ],
+      "waypoint": {
+        "x": 1.0,
+        "y": 0.9,
+        "yaw": -1.5708
+      },
+      "tags": [
+        "outdoor",
+        "balcony",
+        "view"
+      ]
+    },
+    {
+      "id": "bedroom_3",
+      "label": "Back bedroom",
+      "floor": "f2",
+      "polygon": [
+        [
+          -7.2,
+          5.85
+        ],
+        [
+          -1.8,
+          5.85
+        ],
+        [
+          -1.8,
+          9.0
+        ],
+        [
+          -7.2,
+          9.0
+        ]
+      ],
+      "waypoint": {
+        "x": -4.6,
+        "y": 7.6,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "bedroom",
+        "tatami"
+      ]
+    },
+    {
+      "id": "washroom_2",
+      "label": "Upstairs washroom",
+      "floor": "f2",
+      "polygon": [
+        [
+          -1.8,
+          5.85
+        ],
+        [
+          0.0,
+          5.85
+        ],
+        [
+          0.0,
+          9.0
+        ],
+        [
+          -1.8,
+          9.0
+        ]
+      ],
+      "waypoint": {
+        "x": -0.9,
+        "y": 6.8,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "bathroom"
+      ]
+    },
+    {
+      "id": "study",
+      "label": "Study",
+      "floor": "f2",
+      "polygon": [
+        [
+          0.0,
+          5.85
+        ],
+        [
+          5.4,
+          5.85
+        ],
+        [
+          5.4,
+          9.0
+        ],
+        [
+          0.0,
+          9.0
+        ]
+      ],
+      "waypoint": {
+        "x": 2.0,
+        "y": 7.2,
+        "yaw": 1.5708
+      },
+      "tags": [
+        "room",
+        "office",
+        "tatami"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "garden_path",
+      "to": "genkan",
+      "type": "door",
+      "point": [
+        -6.0,
+        0.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "genkan",
+      "to": "entry_hall",
+      "type": "open",
+      "point": [
+        -5.4,
+        1.35
+      ],
+      "traversable": true
+    },
+    {
+      "from": "genkan",
+      "to": "stairs_bottom",
+      "type": "open",
+      "point": [
+        -6.75,
+        1.35
+      ],
+      "traversable": true
+    },
+    {
+      "from": "entry_hall",
+      "to": "zashiki",
+      "type": "sliding_door",
+      "point": [
+        -4.5,
+        2.85
+      ],
+      "traversable": true
+    },
+    {
+      "from": "entry_hall",
+      "to": "corridor",
+      "type": "open",
+      "point": [
+        -5.4,
+        4.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "zashiki",
+      "to": "tsuginoma",
+      "type": "sliding_door",
+      "point": [
+        1.8,
+        1.8
+      ],
+      "traversable": true
+    },
+    {
+      "from": "zashiki",
+      "to": "corridor",
+      "type": "sliding_door",
+      "point": [
+        0.15,
+        4.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "tsuginoma",
+      "to": "corridor",
+      "type": "sliding_door",
+      "point": [
+        4.35,
+        4.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "zashiki",
+      "to": "engawa",
+      "type": "open",
+      "point": [
+        -1.35,
+        0.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "tsuginoma",
+      "to": "engawa",
+      "type": "open",
+      "point": [
+        2.7,
+        0.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "engawa",
+      "to": "beach",
+      "type": "open",
+      "point": [
+        1.8,
+        -1.65
+      ],
+      "traversable": true
+    },
+    {
+      "from": "engawa",
+      "to": "garden_path",
+      "type": "open",
+      "point": [
+        -4.5,
+        -0.8
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor",
+      "to": "changing_room",
+      "type": "sliding_door",
+      "point": [
+        -3.6,
+        5.85
+      ],
+      "traversable": true
+    },
+    {
+      "from": "changing_room",
+      "to": "bath",
+      "type": "sliding_door",
+      "point": [
+        -4.5,
+        7.2
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor",
+      "to": "toilet",
+      "type": "door",
+      "point": [
+        -2.1,
+        5.85
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor",
+      "to": "kitchen",
+      "type": "open",
+      "point": [
+        -0.3,
+        5.85
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor",
+      "to": "dining_room",
+      "type": "open",
+      "point": [
+        4.2,
+        5.85
+      ],
+      "traversable": true
+    },
+    {
+      "from": "kitchen",
+      "to": "dining_room",
+      "type": "open",
+      "point": [
+        2.7,
+        7.4
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor",
+      "to": "east_garden",
+      "type": "door",
+      "point": [
+        7.2,
+        5.17
+      ],
+      "traversable": true
+    },
+    {
+      "from": "garden_path",
+      "to": "beach",
+      "type": "open",
+      "point": [
+        -6.0,
+        -3.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "beach",
+      "to": "shoreline",
+      "type": "open",
+      "point": [
+        0.0,
+        -11.7
+      ],
+      "traversable": true
+    },
+    {
+      "from": "beach",
+      "to": "food_stalls",
+      "type": "open",
+      "point": [
+        12.5,
+        -5.6
+      ],
+      "traversable": true
+    },
+    {
+      "from": "east_garden",
+      "to": "food_stalls",
+      "type": "open",
+      "point": [
+        12.5,
+        -1.6
+      ],
+      "traversable": true
+    },
+    {
+      "from": "east_garden",
+      "to": "shrine",
+      "type": "open",
+      "point": [
+        15.0,
+        5.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "east_garden",
+      "to": "back_yard",
+      "type": "open",
+      "point": [
+        7.2,
+        11.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "west_garden",
+      "to": "back_yard",
+      "type": "open",
+      "point": [
+        -7.2,
+        11.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "west_garden",
+      "to": "garden_path",
+      "type": "open",
+      "point": [
+        -7.6,
+        -1.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "beach",
+      "to": "west_garden",
+      "type": "open",
+      "point": [
+        -12.0,
+        -3.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "beach",
+      "to": "east_garden",
+      "type": "open",
+      "point": [
+        9.0,
+        -3.0
+      ],
+      "traversable": true
+    },
+    {
+      "from": "beach",
+      "to": "rocks_west",
+      "type": "open",
+      "point": [
+        -20.0,
+        -6.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "beach",
+      "to": "rocks_east",
+      "type": "open",
+      "point": [
+        20.0,
+        -6.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "stairs_bottom",
+      "to": "stairs_top",
+      "type": "stairs",
+      "point": [
+        -6.75,
+        3.0
+      ],
+      "traversable": false,
+      "note": "Straight flight, 14 risers of 0.207 m. Locomotion policies cannot climb stairs; use the teleport action."
+    },
+    {
+      "from": "stairs_top",
+      "to": "corridor_2",
+      "type": "open",
+      "point": [
+        -6.3,
+        5.17
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor_2",
+      "to": "bedroom_1",
+      "type": "sliding_door",
+      "point": [
+        -1.85,
+        4.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor_2",
+      "to": "bedroom_2",
+      "type": "sliding_door",
+      "point": [
+        2.25,
+        4.5
+      ],
+      "traversable": true
+    },
+    {
+      "from": "bedroom_1",
+      "to": "balcony",
+      "type": "open",
+      "point": [
+        -1.8,
+        1.8
+      ],
+      "traversable": true
+    },
+    {
+      "from": "bedroom_2",
+      "to": "balcony",
+      "type": "open",
+      "point": [
+        2.25,
+        1.8
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor_2",
+      "to": "bedroom_3",
+      "type": "sliding_door",
+      "point": [
+        -4.65,
+        5.85
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor_2",
+      "to": "washroom_2",
+      "type": "sliding_door",
+      "point": [
+        -0.9,
+        5.85
+      ],
+      "traversable": true
+    },
+    {
+      "from": "corridor_2",
+      "to": "study",
+      "type": "sliding_door",
+      "point": [
+        1.95,
+        5.85
+      ],
+      "traversable": true
+    }
+  ]
+}

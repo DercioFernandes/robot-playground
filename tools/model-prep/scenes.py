@@ -29,7 +29,7 @@ from house import build_house
 from park import build_park
 
 # scenes-v2: one module per scene, tools/model-prep/<id>.py exposing build_<id>().
-V2 = ["tokyo_apartment", "hotel_room", "factory", "city_park", "conbini"]
+V2 = ["tokyo_apartment", "hotel_room", "factory", "city_park", "conbini", "beach_villa"]
 
 if __name__ == "__main__":
   ap = argparse.ArgumentParser()

@@ -238,6 +238,8 @@ export function buildTrees(items: DecorItem[], ctx: DecorContext): DecorPart | n
     const rng = makeRng(typeof item.seed === 'number' ? item.seed : 5);
     const [s0, s1] = scaleRange(item, [0.8, 1.3]);
     const pts = (Array.isArray(item.points) ? item.points : []) as [number, number][];
+    // optional per-item `tint` (CSS colour) multiplied into every tree, e.g. a cool blue cast for night scenes
+    const itemTint = typeof item.tint === 'string' ? new THREE.Color(item.tint) : null;
     for (const [x, y] of pts) {
       const z = groundRing(ctx, x, y, 0.45, 0.4);
       const variant = Math.floor(rng() * VARIANTS);
@@ -245,6 +247,7 @@ export function buildTrees(items: DecorItem[], ctx: DecorContext): DecorPart | n
       const yaw = rng() * Math.PI * 2;
       // per-tree foliage variation: hue/brightness jitter around white (multiplies the texture)
       const tint = new THREE.Color(range(rng, 0.88, 1.06), range(rng, 0.92, 1.05), range(rng, 0.82, 1.0));
+      if (itemTint) tint.multiply(itemTint);
       if (z === null) continue;
       // far-away treelines can opt out of shadow casting (`"shadows": false`) to save GPU time
       const key = `${species}:${variant}:${item.shadows === false ? 0 : 1}`;

@@ -1,0 +1,379 @@
+{
+ "format": "robot-playground/labels@1",
+ "scene": "beach_villa",
+ "source": "Operator name pins: one point (roughly the middle of the room) and a name per room, placed on the robot's map. Room extents and doorways are worked out from the SLAM map at run time (src/agent/roomMap.ts).",
+ "floor_labels": {
+  "f1": "Ground floor",
+  "f2": "Upper floor"
+ },
+ "floors": {
+  "f1": [
+   {
+    "id": "genkan",
+    "label": "Genkan (entrance)",
+    "point": [
+     -5.6,
+     0.75
+    ],
+    "tags": [
+     "room",
+     "entry"
+    ]
+   },
+   {
+    "id": "stairs_bottom",
+    "label": "Stairs (bottom)",
+    "point": [
+     -6.75,
+     1.1
+    ],
+    "tags": [
+     "stairs"
+    ]
+   },
+   {
+    "id": "entry_hall",
+    "label": "Entry hall",
+    "point": [
+     -5.4,
+     2.8
+    ],
+    "tags": [
+     "corridor",
+     "entry"
+    ]
+   },
+   {
+    "id": "zashiki",
+    "label": "Main tatami room (zashiki)",
+    "point": [
+     -1.35,
+     2.0
+    ],
+    "tags": [
+     "room",
+     "living",
+     "tatami"
+    ]
+   },
+   {
+    "id": "tsuginoma",
+    "label": "Second tatami room",
+    "point": [
+     4.5,
+     2.0
+    ],
+    "tags": [
+     "room",
+     "living",
+     "tatami"
+    ]
+   },
+   {
+    "id": "engawa",
+    "label": "Veranda (engawa)",
+    "point": [
+     1.8,
+     -0.85
+    ],
+    "tags": [
+     "outdoor",
+     "veranda"
+    ]
+   },
+   {
+    "id": "corridor",
+    "label": "Corridor",
+    "point": [
+     0.0,
+     5.17
+    ],
+    "tags": [
+     "corridor"
+    ]
+   },
+   {
+    "id": "bath",
+    "label": "Bath (ofuro)",
+    "point": [
+     -5.8,
+     7.6
+    ],
+    "tags": [
+     "room",
+     "bathroom"
+    ]
+   },
+   {
+    "id": "changing_room",
+    "label": "Changing room",
+    "point": [
+     -3.6,
+     6.8
+    ],
+    "tags": [
+     "room",
+     "bathroom"
+    ]
+   },
+   {
+    "id": "toilet",
+    "label": "Toilet",
+    "point": [
+     -2.1,
+     6.6
+    ],
+    "tags": [
+     "room",
+     "bathroom"
+    ]
+   },
+   {
+    "id": "kitchen",
+    "label": "Kitchen",
+    "point": [
+     0.6,
+     7.0
+    ],
+    "tags": [
+     "room",
+     "kitchen"
+    ]
+   },
+   {
+    "id": "dining_room",
+    "label": "Dining room",
+    "point": [
+     4.6,
+     7.45
+    ],
+    "tags": [
+     "room",
+     "dining"
+    ]
+   },
+   {
+    "id": "beach",
+    "label": "Beach",
+    "point": [
+     -4.0,
+     -7.0
+    ],
+    "tags": [
+     "outdoor",
+     "beach"
+    ]
+   },
+   {
+    "id": "shoreline",
+    "label": "Water's edge",
+    "point": [
+     2.0,
+     -10.49
+    ],
+    "tags": [
+     "outdoor",
+     "beach",
+     "water"
+    ]
+   },
+   {
+    "id": "food_stalls",
+    "label": "Food stalls (yatai)",
+    "point": [
+     12.5,
+     -5.0
+    ],
+    "tags": [
+     "outdoor",
+     "festival",
+     "food"
+    ]
+   },
+   {
+    "id": "garden_path",
+    "label": "Garden path",
+    "point": [
+     -6.0,
+     -2.2
+    ],
+    "tags": [
+     "outdoor",
+     "path"
+    ]
+   },
+   {
+    "id": "east_garden",
+    "label": "East garden",
+    "point": [
+     9.0,
+     5.2
+    ],
+    "tags": [
+     "outdoor",
+     "garden"
+    ]
+   },
+   {
+    "id": "shrine",
+    "label": "Shrine (torii)",
+    "point": [
+     15.75,
+     8.4
+    ],
+    "tags": [
+     "outdoor",
+     "shrine"
+    ]
+   },
+   {
+    "id": "west_garden",
+    "label": "Pine grove",
+    "point": [
+     -12.0,
+     2.0
+    ],
+    "tags": [
+     "outdoor",
+     "garden"
+    ]
+   },
+   {
+    "id": "back_yard",
+    "label": "Back yard",
+    "point": [
+     0.0,
+     10.6
+    ],
+    "tags": [
+     "outdoor"
+    ]
+   },
+   {
+    "id": "rocks_west",
+    "label": "West rocks",
+    "point": [
+     -19.0,
+     -6.5
+    ],
+    "tags": [
+     "outdoor",
+     "rocks"
+    ]
+   },
+   {
+    "id": "rocks_east",
+    "label": "East rocks",
+    "point": [
+     19.0,
+     -6.5
+    ],
+    "tags": [
+     "outdoor",
+     "rocks"
+    ]
+   }
+  ],
+  "f2": [
+   {
+    "id": "stairs_top",
+    "label": "Stairs (top)",
+    "point": [
+     -6.75,
+     5.17
+    ],
+    "tags": [
+     "stairs"
+    ]
+   },
+   {
+    "id": "corridor_2",
+    "label": "Upstairs corridor",
+    "point": [
+     -1.5,
+     5.17
+    ],
+    "tags": [
+     "corridor"
+    ]
+   },
+   {
+    "id": "bedroom_1",
+    "label": "West bedroom",
+    "point": [
+     -4.0,
+     3.2
+    ],
+    "tags": [
+     "room",
+     "bedroom",
+     "tatami"
+    ]
+   },
+   {
+    "id": "bedroom_2",
+    "label": "Sea-view bedroom",
+    "point": [
+     2.25,
+     3.0
+    ],
+    "tags": [
+     "room",
+     "bedroom",
+     "tatami"
+    ]
+   },
+   {
+    "id": "balcony",
+    "label": "Balcony",
+    "point": [
+     1.0,
+     0.9
+    ],
+    "tags": [
+     "outdoor",
+     "balcony",
+     "view"
+    ]
+   },
+   {
+    "id": "bedroom_3",
+    "label": "Back bedroom",
+    "point": [
+     -4.6,
+     7.6
+    ],
+    "tags": [
+     "room",
+     "bedroom",
+     "tatami"
+    ]
+   },
+   {
+    "id": "washroom_2",
+    "label": "Upstairs washroom",
+    "point": [
+     -0.9,
+     6.8
+    ],
+    "tags": [
+     "room",
+     "bathroom"
+    ]
+   },
+   {
+    "id": "study",
+    "label": "Study",
+    "point": [
+     2.85,
+     7.5
+    ],
+    "tags": [
+     "room",
+     "office",
+     "tatami"
+    ]
+   }
+  ]
+ }
+}

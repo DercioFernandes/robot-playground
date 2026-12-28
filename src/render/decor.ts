@@ -3,7 +3,9 @@
  * docs/SCENE_CONTRACT.md) and built here. Nothing in this module is simulated: anything the robot
  * should collide with belongs in the MJCF.
  *
- * Kinds: grass, flowers, bushes, rocks, trees, hedge. Implementations live in ./decor/*.
+ * Kinds: grass, flowers, bushes, rocks, trees, hedge, plus the night-scene kinds fireworks, sea,
+ * nightsky and shell (a roof / facade glTF that hides while the camera looks inside). Implementations
+ * live in ./decor/*.
  * Everything is instanced and generated procedurally (canvas textures, seeded RNG), so the same
  * scene.json always produces the same garden.
  *
@@ -16,10 +18,14 @@ import { buildGrass, GRASS_TRI_BUDGET } from './decor/grass';
 import { buildTrees } from './decor/trees';
 import { buildBushesAndHedges, buildFlowers } from './decor/plants';
 import { buildRocks } from './decor/rocks';
+import { buildFireworks } from './decor/fireworks';
+import { buildSea } from './decor/sea';
+import { buildNightSky } from './decor/nightsky';
+import { buildShells } from './decor/shell';
 
 export type { DecorContext, DecorHandle, DecorItem } from './decor/types';
 
-const KINDS = new Set(['grass', 'flowers', 'bushes', 'rocks', 'trees', 'hedge']);
+const KINDS = new Set(['grass', 'flowers', 'bushes', 'rocks', 'trees', 'hedge', 'fireworks', 'sea', 'nightsky', 'shell']);
 
 /** Build all decor items for a scene. Unknown kinds are skipped with a warning. */
 export async function buildDecor(items: DecorItem[], ctx: DecorContext): Promise<DecorHandle> {
@@ -52,6 +58,10 @@ export async function buildDecor(items: DecorItem[], ctx: DecorContext): Promise
     ['bushes', () => buildBushesAndHedges(byKind('bushes'), byKind('hedge'), ctx)],
     ['flowers', () => (byKind('flowers').length ? buildFlowers(byKind('flowers'), ctx) : null)],
     ['rocks', () => (byKind('rocks').length ? buildRocks(byKind('rocks'), ctx) : null)],
+    ['nightsky', () => buildNightSky(byKind('nightsky'), ctx)],
+    ['sea', () => buildSea(byKind('sea'), ctx)],
+    ['fireworks', () => buildFireworks(byKind('fireworks'), ctx)],
+    ['shell', () => buildShells(byKind('shell'), ctx)],
   ];
   for (const [name, build] of builders) {
     try {

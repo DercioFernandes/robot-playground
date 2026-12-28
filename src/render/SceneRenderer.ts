@@ -50,6 +50,8 @@ export interface SceneLighting {
   sky?: boolean;
   /** Multiplies the hemisphere fill and environment-map lighting (default 1). */
   ambient?: number;
+  /** Hemisphere fill colours [sky, ground] (default warm ["#fff4e6", "#6b5a45"]); e.g. cool blue for night scenes. */
+  ambientColor?: [string, string];
   /** Indoor scenes: fog override (default: background colour, 25-90 m), or false for none. */
   fog?: false | { color?: string; near?: number; far?: number };
   /**
@@ -493,6 +495,8 @@ export class SceneRenderer {
     const ambient = L.ambient ?? 1;
     this.scene.environmentIntensity = (outdoor ? 0.6 : 0.5) * ambient;
     this.hemi.intensity = (outdoor ? 0.45 : 0.6) * ambient;
+    this.hemi.color.set(L.ambientColor?.[0] ?? 0xfff4e6);
+    this.hemi.groundColor.set(L.ambientColor?.[1] ?? 0x6b5a45);
     // sun: false removes the directional light (and its shadow pass) entirely
     const sunOn = L.sun !== false;
     this.sun.visible = sunOn;

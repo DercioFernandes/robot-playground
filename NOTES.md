@@ -396,3 +396,18 @@ Owner picked a merge of two mockups: captions over the scene while you watch, a 
 - **Theme:** warm neutrals (the `slate` scale is remapped in `src/index.css`) and one coral accent. In Telemetry, "true" is now blue so it can't be confused with the accent.
 - This replaces the teal glass look described under "Goal" above.
 - **To do:** `public/og.png` still shows the old interface.
+
+## Beach villa scene (`beach_villa`, 2026-12-28)
+- Anime summer beach trip, fireworks night. Two-storey Japanese wooden house (green kawara irimoya roof) on a sandy cove under a forested hill. Festival: lantern strings, 3 yatai stalls, torii and hokora shrine, beach umbrella, boat, sandcastle. Builders: `tools/model-prep/beach_villa.py` + `beach_villa_assets.py` + `beach_villa_gltf.py`, run with `uv run python scenes.py --only beach_villa`. Assets 4.8 MB.
+- New decor kinds: `nightsky` (sky gradient, moon, stars), `sea` (animated water shader), `fireworks` (GPU points pool, see `src/render/decor/fireworks.ts` header), `shell` (hides the roof glTF when the camera looks into the house or in the map view).
+- glTF writer: indexed meshes with smooth normals and int8 quantized normals (KHR_mesh_quantization), which cut the assets from 8.7 to 4.8 MB.
+- Verified in the real-GPU browser: G1 and Go2 walk 2.2-3.9 m in 4 s on the beach, floor 1 and floor 2 (corridor, balcony), with no falls and no console errors. Map view: ~457 draw calls, ~944k triangles.
+- Art pass after Fable review (2026-12-28):
+  - The sea had never rendered: its triangle winding faced down, so it was back-face culled. Fixed in `sea.ts`.
+  - The sea now has a sky-gradient reflection (`skyHorizon`), a sparkling moon glitter path, a bolder foam swash and an opaque far field. The seabed goes down to -40 m with an underwater colour ramp.
+  - Fireworks: a mirrored Points draw reflects the bursts in the sea (+1 draw call). The flash light is now 1.6x stronger. A new `indoor` footprint dims the unshadowed flash to 0.2 while the camera is over the house; before this, green bursts tinted the floor-2 walls.
+  - Night grade: new scene.json key `ambientColor` sets the hemisphere sky and ground colours. Exposure 1.0, ambient 0.18, moon 0.55 #7fa0f0, cool tint on the trees. Warm lights are stronger and there are 2 new lantern-string lights.
+  - Other changes: darker and finer hill canopy, green kawara roof retuned, two dim shoji bays, a window_lit gradient, tōrō-nagashi lanterns, fan-out lantern strings, squid boats with hulls (+1 draw call), the islet sunk with pines, new ikebana, futon folds, a darker sink, and a sharp ゆ noren.
+  - Assets 5.81 MB. ~140 fps on the RTX 4050. ~310 draw calls in follow view, ~458 in map view.
+- SLAM maps: G1 and Go2 for both floors (all 30 regions reached; mean error 0.08 m on f1, 0.03 m on f2), built with `node tools/map-runner.mjs <base> beach_villa <robot> 60`.
+- Open: The hill canopy still reads as large blobs from up close. Eave upturn and tapered onigawara were not done. A few coplanar internal faces are reported by zfight.py; they are not visible.
