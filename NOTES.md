@@ -372,3 +372,9 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 
 ## Known issue: Vite dev server memory leak (2026-12-27)
 The long-running `vite` dev server on 5180 grew to 37 GB private memory over a ~7 h session with many scene rebuilds (multi-MB public/ assets rewritten repeatedly) and hundreds of Playwright page loads. It drove Windows' pagefile to 44 GB and starved other processes. Cause not isolated (suspects: watcher/HMR churn on large public/ rewrites; module cache across reloads). Workaround: restart the dev server after big regeneration runs; don't leave it up for hours.
+
+## SLAM maps (rebuilt 2026-12-28)
+Built with `tools/map-all.js` (drives `tools/map-drive.js` on every floor; the robot's own LiDAR SLAM makes the map, the walk route is planned on the scene geometry like an operator would).
+- G1: all six scenes (house f1 + f2). Factory robot cells are fenced and skipped; the Tokyo bathroom door is too tight to enter but the room is scanned from the doorway.
+- Go2: house (f1 + f2), hotel_room, conbini, tokyo_apartment.
+- **Open issue:** Go2 SLAM diverges in the factory (twice, ~4 m mean error after the north aisles) and in city_park (20 m). Its LiDAR sits low and sees few features in long open spaces. Those two maps were not shipped, so Go2 has to build its map live there. Next step: tune the scan matcher (search window / odometry prior) for Go2, or add loop closure, then re-run `__mapAll.run({ size: 64 })` / `({ size: 80 })`.

@@ -1,0 +1,16 @@
+{
+  "format": "robot-playground/map@1",
+  "resolution": 0.05,
+  "origin": [
+    -7.310575720018573,
+    -14.049500119905098
+  ],
+  "width": 398,
+  "height": 466,
+  "scene": "conbini",
+  "robot": "go2",
+  "floor": "f1",
+  "z": 0,
+  "image": "go2-f1.png",
+  "source": "Built by the go2's LiDAR SLAM (scan matching, no ground truth) during an operator-driven mapping walk. 3524 sweeps, 3501 matched."
+}
