@@ -27,7 +27,6 @@ export const SONIC_MOVES: readonly Move[] = [
   { id: 'kick', label: 'Kick', about: 'one quick kick with the right leg', seconds: 3.3, space: 0.9, clip: 'neutral_kick_R_001__A543' },
   { id: 'squat', label: 'Squat', about: 'a deep squat and back up', seconds: 8.5, space: 0.6, clip: 'squat_001__A359' },
   { id: 'lunge', label: 'Lunge', about: 'a forward lunge, like warming up', seconds: 8, space: 0.9, clip: 'forward_lunge_R_001__A359_M' },
-  { id: 'hop', label: 'One-leg hops', about: 'tired hopping on one leg', seconds: 10, space: 0.9, clip: 'tired_one_leg_jumping_R_001__A359' },
 ];
 
 const loaded = new Map<string, Promise<Motion>>();
@@ -36,7 +35,9 @@ async function text(url: string): Promise<string> {
   const cache = await globalThis.caches?.open(CACHE).catch(() => undefined);
   const hit = await cache?.match(url);
   if (hit) return hit.text();
-  const res = await fetch(url);
+  const res = await fetch(url).catch(() => {
+    throw new Error('Could not download the move. Check your connection and try again.');
+  });
   if (!res.ok) throw new Error(`Could not download the move (HTTP ${res.status})`);
   await cache?.put(url, res.clone()).catch(() => undefined); // no storage: download again next visit
   return res.text();

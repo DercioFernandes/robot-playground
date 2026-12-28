@@ -52,6 +52,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 const deg = (rad: number) => Math.round((rad * 180) / Math.PI);
 
 export const MAX_WALK_TO_M = 8;
+const MIN_SPEED = 0.25;
 
 export class AgentRobot {
   private active: Active | null = null;
@@ -476,7 +477,8 @@ export class AgentRobot {
       if (!facing) {
         wz = clamp(1.6 * err, -0.8, 0.8);
       } else {
-        const v = Math.min(this.maxSpeed(), 0.9 * dist + 0.08, Math.max(0.1, (free - stopAt) * 0.9));
+        // the walking policy stands still below about 0.2 m/s, so never creep slower than MIN_SPEED
+        const v = Math.max(MIN_SPEED, Math.min(this.maxSpeed(), 0.9 * dist + 0.08, (free - stopAt) * 0.9));
         vx = (reverse ? -1 : 1) * v * (1 - Math.abs(err) / 0.9);
         if (reverse) vx = Math.max(vx, -0.25);
         wz = clamp(1.8 * err, -0.8, 0.8);

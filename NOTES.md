@@ -347,7 +347,7 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
    - Holding a turn key turns at about 80% of the commanded rate.
    - Not tested: the real Hugging Face download in the page, browsers other than Chrome, phones (switch hidden on touch devices).
    - The saved house maps were built with the old policy.
-   - Moves (2026-12-28): six NVIDIA clips play in the page without falls (Macarena, party dance, kick, squat, lunge, hops); driving, reset and switching SONIC off end them. Claude, asked to dance in the living room, walked there, backed away from the furniture and danced ($0.009). SONIC follows pose, not position, so the party dance drifts 0.5-2.2 m and can touch furniture. `walking_quip_360` is left out: it travels 5 m. Check clips with `tools/sonic-eval.mjs <models dir> --clips <dir>`.
+   - Moves (2026-12-28): five NVIDIA clips play in the page without falls (Macarena, party dance, kick, squat, lunge); driving, reset and switching SONIC off end them. Claude, asked to dance in the living room, walked there, backed away from the furniture and danced ($0.009). SONIC follows pose, not position, so the party dance drifts 0.5-2.2 m and can touch furniture. Left out: `walking_quip_360` (travels 5 m) and `tired_one_leg_jumping` (drifted up to 4 m and fell in 1 of 7 page runs). Check clips with `tools/sonic-eval.mjs <models dir> --clips <dir>`.
 6. **Visual polish:** warmer indoor fill light, a real foliage texture, and meshopt-compressed robot visuals.
 
 ## Scenes v2 (branch scenes-v2, 2026-12-27)

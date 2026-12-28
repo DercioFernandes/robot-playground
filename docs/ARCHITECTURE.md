@@ -239,7 +239,7 @@ sensors ----------> SonicTracker: encoder (50 MB) -> 64-value token -> decoder (
 
 - **`core.ts`**: the maths, ported from NVIDIA's C++ deployment. No browser imports, so `tools/sonic-eval.mjs` runs the same code headless.
 - **`SonicPilot.ts`**: loads the models, runs encoder + decoder on the main thread at 50 Hz, and exchanges plans with the worker. The next plan starts as many ticks ahead of playback as recent plans took.
-- **`moves.ts` + `MovePlayer.ts`**: recorded moves (Macarena, party dance, kick, squat, lunge, hops). A clip replaces the planner's motion as the tracker's reference: `enterClip` turns it to the robot's heading and eases in over 0.8 s, and the planner takes over again just before it ends. Clips are NVIDIA's example references, fetched from its GitHub repository on first play. Driving, walking, reset or switching SONIC off ends a move.
+- **`moves.ts` + `MovePlayer.ts`**: recorded moves (Macarena, party dance, kick, squat, lunge). A clip replaces the planner's motion as the tracker's reference: `enterClip` turns it to the robot's heading and eases in over 0.8 s, and the planner takes over again just before it ends. Clips are NVIDIA's example references, fetched from its GitHub repository on first play. Driving, walking, reset or switching SONIC off ends a move.
 - **`models.ts`**: downloads from Hugging Face (pinned commit) and stores in the Cache API. `VITE_SONIC_MODELS` overrides the base URL.
 - **`RobotController.setSonic`**: swaps in SONIC's motor gains, torque limits and armature, and restores the policy's own when switched off.
 - **Replanning**: starts, stops and abrupt changes within 0.1 s; gradual changes every 0.5 s (about one step); otherwise once a second while moving.

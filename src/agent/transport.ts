@@ -47,6 +47,24 @@ export class AgentTransportError extends Error {
 /** Proxy base URL from the build env, e.g. https://robot-playground-agent-proxy.<you>.workers.dev */
 export const AGENT_PROXY_URL: string = (import.meta.env.VITE_AGENT_PROXY_URL ?? '').replace(/\/+$/, '');
 
+const RATE_LIMIT_WAIT_MS = 15_000;
+const RATE_LIMIT_RETRIES = 5;
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(t);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    const t = setTimeout(() => {
+      signal?.removeEventListener('abort', stop);
+      resolve();
+    }, ms);
+    if (signal?.aborted) stop();
+    else signal?.addEventListener('abort', stop, { once: true });
+  });
+}
+
 export class ProxyTransport implements AgentTransport {
   private readonly baseUrl: string;
   constructor(baseUrl: string = AGENT_PROXY_URL) {
@@ -58,6 +76,19 @@ export class ProxyTransport implements AgentTransport {
   }
 
   async send(req: AgentRequest, signal?: AbortSignal): Promise<AgentResponse> {
+    // The proxy allows a few requests a minute per visitor; a long task can hit that. Wait it out.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.request(req, signal);
+      } catch (e) {
+        const busy = e instanceof AgentTransportError && e.status === 429 && /too many requests/i.test(e.message);
+        if (!busy || attempt >= RATE_LIMIT_RETRIES) throw e;
+        await pause(RATE_LIMIT_WAIT_MS, signal);
+      }
+    }
+  }
+
+  private async request(req: AgentRequest, signal?: AbortSignal): Promise<AgentResponse> {
     if (!this.available) throw new AgentTransportError(0, 'Agent proxy URL is not configured.');
     const res = await fetch(`${this.baseUrl}/v1/agent/messages`, {
       method: 'POST',
