@@ -312,12 +312,12 @@
   {
    "url": "props/modern_wooden_cabinet/modern_wooden_cabinet.gltf",
    "pos": [
-    0.0,
-    0.4882,
+    0.55,
+    0.4674,
     -0.0
    ],
    "yaw": -3.1416,
-   "scale": 0.8197,
+   "scale": 0.7377,
    "floor": "f1"
   },
   {

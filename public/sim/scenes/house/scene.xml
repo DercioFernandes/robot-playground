@@ -648,11 +648,11 @@
     <geom name="f1_furn_543" type="box" pos="1.595 3.000 0.492" size="0.205 0.200 0.006" euler="0 0 3.1416" material="fabric_seat" group="0" contype="0" conaffinity="0"/>
     <geom name="f1_furn_544" type="box" pos="1.820 3.000 0.700" size="0.025 0.220 0.130" quat="0.0000 0.0650 -0.0000 0.9979" material="fabric_seat" group="0" contype="0" conaffinity="0"/>
     <geom name="f1_prop_545" type="box" pos="1.600 3.000 0.430" size="0.240 0.230 0.430" euler="0 0 3.1416" material="collider" group="1"/>
-    <geom name="f1_prop_546" type="box" pos="0.000 0.480 0.279" size="0.960 0.205 0.279" euler="0 0 -3.1416" material="collider" group="1"/>
-    <geom name="f1_art_547" type="box" pos="0.000 0.275 1.650" size="0.750 0.015 0.375" material="oak_frame" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_art_548" type="box" pos="0.000 0.292 1.650" size="0.720 0.002 0.345" material="art_cream" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_art_549" type="box" pos="-0.240 0.294 1.538" size="0.420 0.001 0.172" material="art_sage" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_art_550" type="box" pos="0.287 0.294 1.797" size="0.363 0.001 0.012" material="art_terra" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_546" type="box" pos="0.550 0.460 0.251" size="0.864 0.184 0.251" euler="0 0 -3.1416" material="collider" group="1"/>
+    <geom name="f1_art_547" type="box" pos="0.550 0.275 1.650" size="0.700 0.015 0.350" material="oak_frame" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_art_548" type="box" pos="0.550 0.292 1.650" size="0.670 0.002 0.320" material="art_cream" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_art_549" type="box" pos="0.329 0.294 1.548" size="0.389 0.001 0.158" material="art_sage" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_art_550" type="box" pos="0.815 0.294 1.788" size="0.335 0.001 0.012" material="art_terra" group="0" contype="0" conaffinity="0"/>
     <geom name="f1_rug_551" type="box" pos="4.300 3.600 0.011" size="1.300 1.300 0.005" material="fabric_rug_terra" group="0" contype="0" conaffinity="0"/>
     <geom name="f1_prop_552" type="box" pos="5.610 1.400 0.885" size="0.864 0.265 0.885" euler="0 0 -1.5708" material="collider" group="1"/>
     <geom name="f1_books_553" type="box" pos="5.650 0.770 0.879" size="0.090 0.020 0.109" material="book_a" group="0" contype="0" conaffinity="0"/>

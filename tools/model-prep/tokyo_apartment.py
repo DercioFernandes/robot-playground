@@ -110,7 +110,7 @@ def wall(b, axis, c, a0, a1, ops=(), mats=("paint_cloth", "paint_cloth"), t=TI, 
       seg(b, "f1_trim", axis, s0, s1, lo_t - 0.008, hi_t + 0.008, head - 0.03, head, trim, collide=False)
     if kind == "window":
       seg(b, "f1_win", axis, s0, s1, (lo_t + hi_t) / 2 - 0.006, (lo_t + hi_t) / 2 + 0.006, 0.9, 2.1, "glass_frosted_corridor", collide=False)
-      seg(b, "f1_win", axis, s0 - 0.03, s1 + 0.03, lo_t - 0.03, hi_t + 0.01, 0.87, 0.9, "alu", collide=False)
+      seg(b, "f1_win", axis, s0 - 0.03, s1 + 0.03, lo_t - 0.03, hi_t + 0.01, 0.87, 0.904, "alu", collide=False)  # sill, 4 mm above the wall
       for a in (s0, s1 - 0.035, (s0 + s1) / 2 - 0.0175):
         seg(b, "f1_win", axis, a, a + 0.035, (lo_t + hi_t) / 2 - 0.025, (lo_t + hi_t) / 2 + 0.025, 0.9, 2.1, "alu", collide=False)
 
@@ -418,17 +418,22 @@ def build_tokyo_apartment() -> None:
   wall(b, "y", X0, Y0 - TE, Y1, ext=-1)
   wall(b, "y", X1, Y0 - TE, Y1, ext=1)
   wall(b, "x", Y0, X0, X1, ext=-1, ops=[(-3.4, -1.9, "window"), (1.4, 2.6, "window")])
-  # front door (closed): leaf on the inside face of the south wall
-  v((-0.5, Y0 + 0.0, 0.0), (0.42, Y0 + 0.03, 2.1), "wood_dark_door")  # walnut-veneer steel door
-  v((-0.58, Y0, 0.0), (-0.5, Y0 + 0.05, 2.18), "metal_alu_dark")  # frame
-  v((0.42, Y0, 0.0), (0.5, Y0 + 0.05, 2.18), "metal_alu_dark")
-  v((-0.58, Y0, 2.1), (0.5, Y0 + 0.05, 2.18), "metal_alu_dark")
-  v((0.3, Y0 + 0.07, 0.7), (0.325, Y0 + 0.095, 1.5), "metal_steel")  # long pull handle
-  v((0.3, Y0 + 0.03, 0.72), (0.325, Y0 + 0.07, 0.75), "metal_steel")
-  v((0.3, Y0 + 0.03, 1.45), (0.325, Y0 + 0.07, 1.48), "metal_steel")
-  v((0.255, Y0 + 0.03, 1.0), (0.285, Y0 + 0.05, 1.14), "metal_dark")  # lock
-  v((-0.04, Y0 + 0.03, 1.48), (0.0, Y0 + 0.04, 1.52), "metal_steel")  # door viewer
-  v((-0.22, Y0 + 0.03, 0.84), (0.14, Y0 + 0.045, 0.9), "metal_steel")  # letter slot flap
+  # front door (closed): leaf on the inside face of the south wall. It sits east of the shoe
+  # cabinet (which runs along the west wall of the genkan, front face at x -0.22), hinged on the
+  # east jamb with the pull handle on the free (west) edge.
+  DL, DR = -0.12, 0.74  # leaf edges (0.86 m steel door), 80 mm frame each side
+  v((DL, Y0 + 0.0, 0.0), (DR, Y0 + 0.03, 2.1), "wood_dark_door")  # walnut-veneer steel door
+  v((DL - 0.08, Y0, 0.0), (DL, Y0 + 0.05, 2.18), "metal_alu_dark")  # frame
+  v((DR, Y0, 0.0), (DR + 0.08, Y0 + 0.05, 2.18), "metal_alu_dark")
+  v((DL - 0.08, Y0, 2.1), (DR + 0.08, Y0 + 0.05, 2.18), "metal_alu_dark")
+  hx_ = DL + 0.095  # long pull handle near the free edge
+  v((hx_, Y0 + 0.07, 0.7), (hx_ + 0.025, Y0 + 0.095, 1.5), "metal_steel")
+  v((hx_, Y0 + 0.03, 0.72), (hx_ + 0.025, Y0 + 0.07, 0.75), "metal_steel")
+  v((hx_, Y0 + 0.03, 1.45), (hx_ + 0.025, Y0 + 0.07, 1.48), "metal_steel")
+  v((hx_ + 0.045, Y0 + 0.03, 1.0), (hx_ + 0.075, Y0 + 0.05, 1.14), "metal_dark")  # lock
+  dc_ = (DL + DR) / 2
+  v((dc_ - 0.02, Y0 + 0.03, 1.48), (dc_ + 0.02, Y0 + 0.04, 1.52), "metal_steel")  # door viewer
+  v((dc_ - 0.18, Y0 + 0.03, 0.84), (dc_ + 0.18, Y0 + 0.045, 0.9), "metal_steel")  # letter slot flap
 
   # corridor walls
   wall(b, "y", XCW, Y0, YLD, ops=[(-2.95, -2.0, "door"), (-1.72, -0.77, "door"), (-0.22, 0.73, "door")],
@@ -473,7 +478,7 @@ def build_tokyo_apartment() -> None:
     for k in range(2):
       a0 = YLD + TI + 0.02 + k * 0.52
       v((min(xf, xf + side * 0.018), a0, 0.0), (max(xf, xf + side * 0.018), a0 + 0.5, 1.9), "fabric_fusuma")
-      v((min(xf, xf + side * 0.022), a0, 0.0), (max(xf, xf + side * 0.022), a0 + 0.02, 1.9), "wood_dark")
+      v((min(xf, xf + side * 0.022) - 0.002, a0 - 0.002, 0.0), (max(xf, xf + side * 0.022) + 0.002, a0 + 0.02, 1.902), "wood_dark")
       v((min(xf, xf + side * 0.022), a0 + 0.38, 0.85), (max(xf, xf + side * 0.024), a0 + 0.43, 0.93), "metal_dark")
   # the LD / corridor entrance: glazed sliding door, slid open into a pocket (frame only)
   for a in (-0.6, 0.57):
@@ -512,7 +517,7 @@ def build_tokyo_apartment() -> None:
   # Genkan + corridor
   # ---------------------------------------------------------------------------------------
   # shoe cabinet (getabako), floating 0.25 m with an indirect light, mirror above
-  sx0, sx1, sy0, sy1 = XCW + TI, XCW + TI + 0.38, Y0 + 0.02, -4.2
+  sx0, sx1, sy0, sy1 = XCW + TI, XCW + TI + 0.36, Y0 + 0.02, -4.2  # clear of the door frame (x -0.2)
   v((sx0, sy0, 0.25), (sx1, sy1, 1.05), "cabinet_greige")
   f.panel_fronts("y", sx1, sy0, sy1, 0.25, 1.05, 2, "veneer_oak_pale", 1)
   v((sx0, sy0, 1.05), (sx1 + 0.005, sy1, 1.08), "marble_top")
@@ -527,11 +532,13 @@ def build_tokyo_apartment() -> None:
       v((sx0 + 0.06, yy + dy_, 0.006), (sx0 + 0.33, yy + dy_ + 0.09, 0.075 if k != 1 else 0.06), mat)
   for dx_ in (-0.12, 0.02):
     v((dx_, YKAMA + 0.1, 0.004), (dx_ + 0.1, YKAMA + 0.36, 0.03), "fabric_indigo")  # slippers (house side)
-  b.cyl("f1_furn", (0.62, Y0 + 0.2, 0.25), 0.11, 0.25, "ceramic_white", collide=False)  # umbrella stand
-  f.collider(0.51, Y0 + 0.09, 0.73, Y0 + 0.31, 0.5)
-  f.fp("umbrella stand", 0.51, Y0 + 0.09, 0.73, Y0 + 0.31, 0.5)
+  # umbrella stand against the east wall of the genkan, beside (not in front of) the door
+  ux_, uy_ = XGE - TI - 0.12, -4.5
+  b.cyl("f1_furn", (ux_, uy_, 0.25), 0.11, 0.25, "ceramic_white", collide=False)
+  f.collider(ux_ - 0.11, uy_ - 0.11, ux_ + 0.11, uy_ + 0.11, 0.5)
+  f.fp("umbrella stand", ux_ - 0.11, uy_ - 0.11, ux_ + 0.11, uy_ + 0.11, 0.5)
   for ang_, c_ in ((0.1, "fabric_indigo"), (-0.12, "metal_dark")):
-    b.box("f1_furn", (0.62 + 0.03 * math.sin(ang_ * 10), Y0 + 0.2, 0.62), (0.012, 0.012, 0.36), c_, collide=False,
+    b.box("f1_furn", (ux_ + 0.03 * math.sin(ang_ * 10), uy_, 0.62), (0.012, 0.012, 0.36), c_, collide=False,
           euler=(ang_, 0.0, 0.0))
   place(b, "potted_plant_04", sx0 + 0.19, sy1 - 0.2, 1.08, E, "f1", collide=False, label="genkan succulent")
   # corridor: runner of downlights is the scene light; small art at the corridor end
@@ -647,7 +654,7 @@ def build_tokyo_apartment() -> None:
   # back counter: base, worktop, hob, uppers, hood, backsplash
   bx0, bx1, bd = kx0 + 0.7, kx1, 0.65
   f.solid("back counter", bx0, ky0, bx1, ky0 + bd, 0.85, "cabinet_greige")
-  v((bx0 + 0.03, ky0 + bd - 0.03, 0.0), (bx1, ky0 + bd, 0.1), "wood_dark_leg")
+  v((bx0 + 0.03, ky0 + bd - 0.03, 0.0), (bx1, ky0 + bd + 0.003, 0.1), "wood_dark_leg")  # plinth, 3 mm proud (no coplanar face)
   f.panel_fronts("x", ky0 + bd, bx0, bx1, 0.1, 0.85, 4, "cabinet_greige", 1, depth=0.012, gap=0.003)
   v((bx0, ky0, 0.85), (bx1, ky0 + bd + 0.01, 0.88), "marble_top")
   v((2.55, ky0 + 0.1, 0.88), (3.2, ky0 + 0.58, 0.885), "metal_dark")  # IH hob
@@ -735,7 +742,8 @@ def build_tokyo_apartment() -> None:
   tk0, tk1, tky0, tky1 = X0 + 0.012, X0 + 1.2, YLD + TI, YLD + TI + 0.6
   v((tk0, tky0, 0.0), (tk1, tky1, 0.1), "wood_dark")  # toko-ita
   v((tk1 - 0.06, tky0, 0.0), (tk1, tky1 + 0.0, 1.95), "wood_dark")  # toko-bashira
-  v((tk0, tky0, 1.85), (tk1, tky1, 1.95), "paint_juraku")  # otoshi-gake
+  # otoshi-gake: stops at the post (overlapping the post's top shared its top/front faces: z-fighting)
+  v((tk0, tky0, 1.85), (tk1 - 0.06, tky1, 1.95), "paint_juraku")
   v((tk0 + 0.3, tky0 + 0.004, 0.65), (tk0 + 0.82, tky0 + 0.012, 1.75), "shoji_scroll")  # kakejiku
   b.mat("shoji_scroll", "0.95 0.92 0.84 1")
   v((tk0 + 0.27, tky0 + 0.004, 0.62), (tk0 + 0.85, tky0 + 0.02, 0.65), "wood_dark")
@@ -789,7 +797,7 @@ def build_tokyo_apartment() -> None:
   v((X0, SY - 0.07, 1.98), (XWA, SY + 0.05, 2.04), "wood_dark")  # kamoi over the shoji
   for p0, p1, track in panels:
     yy0 = SY - track * 0.04
-    v((p0, yy0 - 0.006, 0.02), (p1, yy0 + 0.006, 1.98), "shoji_paper")
+    v((p0 + 0.002, yy0 - 0.006, 0.02), (p1 - 0.002, yy0 + 0.006, 1.98), "shoji_paper")  # inset: no face shared with the stiles
     for a in (p0, p1 - 0.03):
       v((a, yy0 - 0.018, 0.0), (a + 0.03, yy0 + 0.018, 1.98), "veneer_oak")
     for z in (0.0, 0.3, 1.95):
@@ -846,8 +854,13 @@ def build_tokyo_apartment() -> None:
     b.box_minmax("ext_tower", (TX0, RY - 0.01, z + 0.12), (TX1, RY + 0.01, z + 1.05), "glass_rail", **g)
     b.box_minmax("ext_tower", (TX0, RY - 0.02, z + 1.05), (TX1, RY + 0.02, z + 1.09), "metal_steel", **g)
     ux = rng.uniform(TX0 + 0.5, TX1 - 4.5)  # a lit unit per floor
-    b.box_minmax("ext_tower", (ux, YBAL0 - 0.02, z), (ux + rng.uniform(2.5, 4.0), YBAL0, z + 2.4),
+    uw = rng.uniform(2.5, 4.0)
+    # the lit glass sits 4 mm proud of the tower face (a coplanar face z-fought into hatched stripes)
+    b.box_minmax("ext_tower", (ux, YBAL0 - 0.02, z), (ux + uw, YBAL0 + 0.004, z + 2.4),
                  rng.choice(["light_win_warm", "light_win_dim"]), **g)
+    for k2 in range(int(uw / 0.9) + 2):  # slim dark mullions in front of the glass
+      mx = min(ux + k2 * uw / max(1, int(uw / 0.9) + 1), ux + uw - 0.045)
+      b.box_minmax("ext_tower", (mx, YBAL0 + 0.004, z), (mx + 0.045, YBAL0 + 0.03, z + 2.4), "metal_alu_dark", **g)
 
   # night skyline: one generated glTF prop (window-grid emissive texture, far silhouette band,
   # Tokyo-Tower-style landmark, beacons, horizon glow); see tokyo_assets.build_skyline

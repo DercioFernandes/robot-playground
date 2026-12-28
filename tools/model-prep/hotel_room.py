@@ -23,6 +23,7 @@ import json
 import math
 import random
 
+import hotel_city
 from scene_lib import OUT, PropLibrary, SceneBuilder, lint_overlaps, write_atomic
 
 PI = math.pi
@@ -167,15 +168,6 @@ MATERIALS = {
   "art_ochre": "0.85 0.66 0.36 1",
   "art_ink": "0.18 0.2 0.24 1",
   "art_sage": "0.55 0.62 0.52 1",
-  # city outside (visual only)
-  "facade_tower": "0.68 0.67 0.65 1",
-  "facade_tower_warm": "0.78 0.7 0.6 1",
-  "facade_tower_cool": "0.55 0.58 0.62 1",
-  "facade_tower_sand": "0.84 0.8 0.72 1",
-  "metal_tower_glass": "0.18 0.24 0.3 1",
-  "metal_tower_band": "0.12 0.15 0.19 1",
-  "haze_far": "0.6 0.62 0.68 1",
-  "light_window_city": "1 0.78 0.48 1",
   # alpha must be > 0: MuJoCo ray casts skip alpha-0 geoms; the renderer skips this material by name
   "collider": "0 0 0 0.002",
 }
@@ -708,72 +700,11 @@ def lounge(b, props, place):
 
 
 def city(b):
-  """Visual-only skyline in front of and beside the window wall. The room is on a high floor."""
-  rnd = random.Random(11)
-  pre = "city"
+  """Our floor plate's slab edge. The city itself (streets, the scramble crossing, buildings, our own
+  tower's facade below and around this floor, parks, signs, traffic, people) is ONE generated glTF
+  prop: hotel_city.build_district -> props/city/district.gltf."""
   (px0, py0), (px1, py1) = PLATE
-  # our own tower: slab edge and a banded curtain-wall facade dropping away below the floor plate
-  vis(b, pre, (px0, py0, -0.35), (px1, py1, -0.02), "concrete_slab", group=2)
-  vis(b, pre, (px0 + 0.1, py0 + 0.1, -60.0), (px1 - 0.1, py1 - 0.1, -0.35), "facade_tower", group=2)
-  for k in range(12):
-    zt = -1.2 - k * 3.6
-    vis(b, pre, (px0, py0, zt - 1.9), (px1, py1, zt), "metal_tower_glass", group=2)
-  # towers: >= 30 m from the facade, only in front (+y) and to the sides, never behind the corridor
-  ref = (2.1, RY1 + 0.2)
-  placed = []
-  tints = ["facade_tower", "facade_tower_warm", "facade_tower_cool", "facade_tower_sand"]
-  for _ in range(600):
-    if len(placed) >= 22:
-      break
-    ang = rnd.uniform(math.radians(8), math.radians(172))
-    r = rnd.uniform(38, 210)
-    cx, cy = ref[0] + r * math.cos(ang), ref[1] + r * math.sin(ang)
-    w, d = rnd.uniform(14, 30), rnd.uniform(14, 30)
-    gx = max(px0 - (cx + w / 2), (cx - w / 2) - px1, 0.0)
-    gy = max(py0 - (cy + d / 2), (cy - d / 2) - py1, 0.0)
-    if math.hypot(gx, gy) < 30 or cy - d / 2 < RY1 - 4:  # >= 30 m from the facade, nothing beside the corridor
-      continue
-    if any(abs(cx - p[0]) < (w + p[2]) / 2 + 8 and abs(cy - p[1]) < (d + p[3]) / 2 + 8 for p in placed):
-      continue
-    top = rnd.uniform(-32, -8) if r < 80 else (rnd.uniform(-14, 18) if r < 140 else rnd.uniform(0, 42))
-    placed.append((cx, cy, w, d, top))
-  n_geoms = 0
-  for cx, cy, w, d, top in placed:
-    glassy = rnd.random() < 0.35
-    body = "metal_tower_glass" if glassy else rnd.choice(tints)
-    z0 = -80.0
-    vis(b, pre, (cx - w / 2, cy - d / 2, z0), (cx + w / 2, cy + d / 2, top), body, group=2)
-    # setback crown + rooftop plant box
-    if rnd.random() < 0.6:
-      sw, sd, sh = w * rnd.uniform(0.55, 0.8), d * rnd.uniform(0.55, 0.8), rnd.uniform(3.5, 8)
-      vis(b, pre, (cx - sw / 2, cy - sd / 2, top), (cx + sw / 2, cy + sd / 2, top + sh), body, group=2)
-      vis(b, pre, (cx - sw / 5, cy - sd / 5, top + sh), (cx + sw / 5, cy + sd / 5, top + sh + 2.2), "facade_tower", group=2)
-    else:
-      vis(b, pre, (cx - w / 4, cy - d / 4, top), (cx + w / 4, cy + d / 4, top + 2.4), "facade_tower", group=2)
-    # floor-by-floor window ribbons wrapping the tower (dark glass on masonry, dark spandrels on glass)
-    band = "metal_tower_band" if glassy else "metal_tower_glass"
-    zz = top - 1.0
-    k = 0
-    face_y = cy - d / 2  # the face looking at our room
-    while zz > -40 and k < 9:
-      h = 0.5 if glassy else 1.7
-      vis(b, pre, (cx - w / 2 - 0.1, cy - d / 2 - 0.1, zz - h), (cx + w / 2 + 0.1, cy + d / 2 + 0.1, zz), band, group=2)
-      # a few lit rooms on the face toward us
-      for _ in range(rnd.choice((0, 1, 1, 2))):
-        lw = rnd.uniform(1.6, 4.5)
-        lx = rnd.uniform(cx - w / 2 + 1, cx + w / 2 - 1 - lw)
-        lz0 = zz - (1.55 if not glassy else 2.6)
-        vis(b, pre, (lx, face_y - 0.16, lz0), (lx + lw, face_y - 0.12, lz0 + 1.3), "light_window_city", group=2)
-      zz -= 3.6
-      k += 1
-  # far haze ring all round: low blocks that fade into the sky
-  for i in range(26):
-    ang = 2 * PI * i / 26 + rnd.uniform(-0.08, 0.08)
-    r = rnd.uniform(290, 340)
-    cx, cy = ref[0] + r * math.cos(ang), ref[1] + r * math.sin(ang)
-    w = rnd.uniform(30, 60)
-    vis(b, pre, (cx - w / 2, cy - w / 2, -80.0), (cx + w / 2, cy + w / 2, rnd.uniform(-25, 10)), "haze_far", group=2)
-  return len(placed)
+  vis(b, "city", (px0, py0, -0.35), (px1, py1, -0.02), "concrete_slab", group=2)
 
 
 def shells(b):
@@ -885,7 +816,10 @@ def build_hotel_room() -> None:
   corridor(b, props, place)
   shells(b)
   ceilings(b)
-  n_towers = city(b)
+  city(b)
+  # the district around the hotel (Shibuya-style scramble at blue hour): one generated glTF prop
+  city_info = hotel_city.build_district(props_dir / "city")
+  b.props.append({"url": "props/city/district.gltf", "pos": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.0, "floor": "city"})
 
   issues = lint_overlaps(props.footprints, WALLS)
   for msg in issues:
@@ -967,11 +901,17 @@ def build_hotel_room() -> None:
     "cutaway": {"prefix": "roof_", "floor": "roof", "showAboveZ": 50.0},
     "props": b.props,
     "decor": [],
-    # golden hour: low warm sun, dimmer fill so the lamps and sconces read as light sources
-    "sky": True,
-    "sun": {"intensity": 1.5, "color": "#ffbe82"},
-    "exposure": 0.98,
-    "ambient": 0.62,
+    # blue hour over the district: the sun has just set (no sun, no shadow pass for the big city),
+    # a deep-blue sky over a warm horizon glow, haze that swallows the far blocks, the room lit by
+    # its own lamps. The city reaches ~720 m (far blocks), so the far plane is pushed out.
+    "sky": False,
+    "sun": False,
+    "skyGradient": [[90, "#0a1330"], [45, "#142352"], [22, "#26387a"], [10, "#4a4c8c"], [4, "#8a6890"], [1, "#c98a7e"],
+                    [0, "#d99a82"], [-2, "#6a5672"], [-90, "#141220"]],
+    "fog": {"color": "#4c4a72", "near": 160, "far": 950},
+    "viewDistance": 1500,
+    "exposure": 1.05,
+    "ambient": 0.75,
     "lights": [
       {"type": "point", "pos": [2.1, 4.9, 2.5], "color": "#ffe9d0", "intensity": 5, "distance": 5.5},
       {"type": "point", "pos": [2.4, 7.9, 2.4], "color": "#ffe9d0", "intensity": 3.5, "distance": 4},
@@ -989,7 +929,8 @@ def build_hotel_room() -> None:
   size = sum(p.stat().st_size for p in (OUT / SID).rglob("*") if p.is_file())
   ncol = sum(1 for g in b.geoms if 'contype="0"' not in g)
   print(f"{SID}: {len(b.geoms)} geoms ({ncol} colliding), {len(b.props)} props ({len(props.used_models)} models), "
-        f"{n_towers} towers, {size / 1e6:.1f} MB, {len(regions)} regions, {len(issues)} lint issues")
+        f"{size / 1e6:.1f} MB, {len(regions)} regions, {len(issues)} lint issues")
+  print("  district", city_info)
 
 
 if __name__ == "__main__":
