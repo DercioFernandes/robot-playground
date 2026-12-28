@@ -98,7 +98,7 @@ A watchdog in the UI lowers render quality twice (pixel ratio, shadows) if the r
 ```ts
 interface RobotController {
   readonly robotId: RobotId;
-  setVelocityCommand(vx: number, vy: number, yawRate: number): void; // base frame, m/s and rad/s
+  setVelocityCommand(vx: number, vy: number, yawRate: number, headingError?: number): void; // base frame, m/s and rad/s; rad still to turn
   getVelocityCommand(): VelocityCommand;
   reset(pose?: { position?: [number, number, number]; yaw?: number }): void;
   getBasePose(): BasePose;   // position, quaternion (w,x,y,z), yaw
@@ -165,7 +165,7 @@ AgentPanel (chat) -> AgentBrain (tool-use loop) -> ProxyTransport -> proxy/ Work
 
 The agent is a separate way of navigating. It never calls the classical planner and never reads simulator truth.
 
-- **`AgentRobot`** reads only the robot's belief: `perception.pose()` on its saved map, `lastScan` / `lastDepthScan`, `upright()`, plus the labelled floor plan from `regions.json`. Its motion primitives run at the policy rate through `SimRuntime.autopilot`, alongside the classical navigator (only one is active at a time). `walk_to` turns toward the point and walks to it, stopping if an obstacle stays within reach for 1.5 s (3rd-closest return in a corridor 0.8×radius wide) or after 6 s with no progress.
+- **`AgentRobot`** reads only the robot's belief: `perception.pose()` on its saved map, `lastScan` / `lastDepthScan`, `upright()`, plus the labelled floor plan from `regions.json`. Its motion primitives run at the policy rate through `SimRuntime.autopilot`, alongside the classical navigator (only one is active at a time). `walk_to` turns toward the point and walks to it, stopping if an obstacle stays within reach for 1.5 s (3rd-closest return in a corridor 0.8×radius wide; not checked while turning in place) or after 6 s with no progress. Motions pass `headingError`, so SONIC steers by heading here too, and they stop early by `controller.stoppingDistance`. A completed, blocked or stuck motion reports its pose only once the robot stands still.
 - **`AgentBrain`** runs a manual tool-use loop (up to 24 steps per message). It sends assistant content back unchanged, trims history at user-turn boundaries to stay under the proxy limits (40 messages, 64 KB), and shortens older tool results inside one long task. Stop, manual driving, reset, teleport and mode changes cancel it. A cancelled tool call still gets a `tool_result`.
 - The proxy decides the model (`claude-haiku-5-5`) and `max_tokens`. The browser only knows the Worker URL (`VITE_AGENT_PROXY_URL`).
 
@@ -225,21 +225,26 @@ mjswan (v0.14) is a good fit for showing a fixed set of policies, but its public
 
 The official `@mujoco/mujoco` bindings expose the full `mjModel`/`mjData`, and the mjlab observation pipeline takes about 150 lines to reproduce (`observations.ts`). `tools/model-prep/verify_policy.py` checks it against the same pipeline in Python.
 
-## GEAR-SONIC in the browser (assessment, not implemented)
+## GEAR-SONIC mode (`src/sim/sonic/`, G1 only, opt-in)
 
-| Part | Size | Browser? |
-|---|---|---|
-| Encoder | ~50 MB ONNX | Feasible. Estimated 2–8 ms per step in WASM SIMD (not benchmarked). WebGPU would help. |
-| Decoder (policy) | ~41 MB ONNX | Feasible, same estimate |
-| Kinematic planner | ~774 MB, ~4000 nodes | Not practical: download size, and memory beyond a mobile tab |
+SONIC tracks a reference motion instead of a velocity. A planner turns the velocity command into that motion, so keyboard, navigation and agent still only call `setVelocityCommand`.
 
-SONIC needs a stream of reference motion: target poses from a planner, mocap or teleop.
+```
+velocity command -> SonicCommander -> planner.worker (774 MB ONNX, 30 Hz qpos plan)
+                                          | resample to 50 Hz, cross-fade over 8 frames
+                                          v
+sensors ----------> SonicTracker: encoder (50 MB) -> 64-value token -> decoder (41 MB) -> joint targets
+```
 
-The path that works in a browser is to precompute motion clips offline and ship them as small binary files. The encoder and decoder would then run in the browser as a `set_style` mode (G1 only), while velocity walking stays on the mjlab policy. That needs:
-- a SONIC-specific observation term (`registerObservationTerm`);
-- the SONIC joint order and gains in the policy JSON.
+- **`core.ts`**: the maths, ported from NVIDIA's C++ deployment. No browser imports, so `tools/sonic-eval.mjs` runs the same code headless.
+- **`SonicPilot.ts`**: loads the models, runs encoder + decoder on the main thread at 50 Hz, and exchanges plans with the worker. The next plan starts as many ticks ahead of playback as recent plans took.
+- **`models.ts`**: downloads from Hugging Face (pinned commit) and stores in the Cache API. `VITE_SONIC_MODELS` overrides the base URL.
+- **`RobotController.setSonic`**: swaps in SONIC's motor gains, torque limits and armature, and restores the policy's own when switched off.
+- **Replanning**: starts, stops and abrupt changes within 0.1 s; gradual changes every 0.5 s (about one step); otherwise once a second while moving.
+- **Steering**: the classical navigator also passes `headingError` to `setVelocityCommand`, and SONIC walks toward that fixed direction. Closing a yaw-rate loop around the planner's ~1 s reaction time made the robot weave by about 45 degrees. Velocity policies ignore the argument.
+- **Command shaping** (`SonicCommander.shape`): 0.3 s filter, 0.25 m/s minimum walk, small side corrections become steering. Stops bypass the filter.
 
-The ~90 MB download should be opt-in. The checkpoints use the NVIDIA Open Model License, which must be carried into ATTRIBUTION.md.
+Measured on a Ryzen 5 7640HS, Chrome: encoder + decoder about 4 ms per step, planner about 0.2 s single-threaded (0.09 s with 4 threads, which needs cross-origin isolation), about 3 GB peak memory. WebGPU was slower for both.
 
 ## Gaussian splats (options, not implemented)
 

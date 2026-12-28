@@ -14,6 +14,7 @@ import { SoundEngine } from './audio/SoundEngine';
 import type { CameraMode, RenderQuality } from './render/SceneRenderer';
 import { SimRuntime } from './sim/SimRuntime';
 import { baseUrl } from './sim/mujoco';
+import type { SonicPilot } from './sim/sonic/SonicPilot';
 import type { RobotState, SimTelemetry } from './sim/types';
 import { AgentPanel } from './ui/AgentPanel';
 import { Controls } from './ui/Controls';
@@ -21,6 +22,7 @@ import { InfoDrawer } from './ui/InfoDrawer';
 import { Minimap } from './ui/Minimap';
 import { NavControls, type NavMode } from './ui/NavControls';
 import { Joystick } from './ui/Joystick';
+import { SonicControls, type SonicStatus } from './ui/SonicControls';
 import { Telemetry } from './ui/Telemetry';
 import { TopBar } from './ui/TopBar';
 import { Panel } from './ui/primitives';
@@ -103,6 +105,9 @@ export default function App() {
   const [navStatus, setNavStatus] = useState<NavStatus>({ state: 'idle', goal: null, path: [], route: [] });
   const [navOptions, setNavOptions] = useState<RegionOption[]>([]);
   const [navUnavailable, setNavUnavailable] = useState<string | null>(null);
+
+  const sonicRef = useRef<SonicPilot | null>(null);
+  const [sonic, setSonic] = useState<SonicStatus>({ state: 'off' });
 
   speedRef.current = speed;
 
@@ -307,6 +312,33 @@ export default function App() {
     return () => clearInterval(id);
   }, [navMode, regions]);
 
+  // SONIC is opt-in: its code and models load only when switched on, then stay loaded.
+  const enableSonic = useCallback(async () => {
+    try {
+      if (!sonicRef.current) {
+        setSonic({ state: 'loading', message: 'Preparing' });
+        const { SonicPilot } = await import('./sim/sonic/SonicPilot');
+        sonicRef.current = await SonicPilot.load((message) => setSonic({ state: 'loading', message }));
+        sonicRef.current.onError = (message) => {
+          rtRef.current?.setSonic(null);
+          setSonic({ state: 'error', message });
+        };
+      }
+      rtRef.current?.setSonic(sonicRef.current);
+      setSonic({ state: 'on' });
+    } catch (e) {
+      console.error('SONIC', e);
+      setSonic({ state: 'error', message: (e as Error).message });
+    }
+  }, []);
+  const disableSonic = useCallback(() => {
+    rtRef.current?.setSonic(null);
+    setSonic({ state: 'off' });
+  }, []);
+  const onSonicStyle = useCallback((mode: number | null) => {
+    if (sonicRef.current) sonicRef.current.style = mode;
+  }, []);
+
   const setNavMode = useCallback((m: NavMode) => {
     setNavModeState(m);
     if (m !== 'classical') services.current?.navigation.cancel(m === 'agent' ? 'Switched to the agent.' : 'Switched to manual driving.');
@@ -473,7 +505,7 @@ export default function App() {
       {/* right column: telemetry */}
       {telemetryOpen && (
         <div className="pointer-events-none absolute right-3 top-[12.25rem] z-20 max-h-[calc(100dvh-25rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:right-4 sm:top-[6.25rem] sm:max-h-[calc(100dvh-7.5rem)]">
-          <Telemetry state={state} telemetry={telemetry} policyLabel={robot.policy.label} regionLabel={region?.label ?? null} compact={small} paused={paused} />
+          <Telemetry state={state} telemetry={telemetry} policyLabel={robotId === 'g1' && sonic.state === 'on' ? 'GEAR-SONIC' : robot.policy.label} regionLabel={region?.label ?? null} compact={small} paused={paused} />
         </div>
       )}
 
@@ -514,6 +546,7 @@ export default function App() {
                 onGo={onNavGo}
                 onCancel={onNavCancel}
               />
+              {robotId === 'g1' && !touch && <SonicControls status={sonic} onEnable={enableSonic} onDisable={disableSonic} onStyle={onSonicStyle} />}
             </Controls>
             </div>
             <button

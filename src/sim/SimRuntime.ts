@@ -14,6 +14,7 @@ import { RobotPerception } from '../nav/perception';
 import { INDOOR_BAND, OUTDOOR_BAND } from '../nav/scan2d';
 import { getMujoco, loadSceneModel, type MjData, type MjModel, type Mujoco, type SceneManifest } from './mujoco';
 import { MujocoRobotController } from './RobotController';
+import type { SonicPilot } from './sonic/SonicPilot';
 import type { RobotId, SimTelemetry } from './types';
 
 export interface LoadOptions {
@@ -132,6 +133,7 @@ export class SimRuntime {
       ctl.dispose();
       return;
     }
+    if (this.sonic && opts.robotId === 'g1') ctl.setSonic(this.sonic);
     this.controller = ctl;
     this.lidar = opts.lidar ? new Lidar(mj, this.model, this.data, opts.lidar) : null;
     if (this.lidar && ctl.sensors && opts.lidar) {
@@ -174,6 +176,13 @@ export class SimRuntime {
     this.ready = true;
     this.start();
     this.emit();
+  }
+
+  /** GEAR-SONIC pilot in use (G1 only); survives scene changes. */
+  private sonic: SonicPilot | null = null;
+  setSonic(pilot: SonicPilot | null): void {
+    this.sonic = pilot;
+    if (this.controller?.robotId === 'g1') this.controller.setSonic(pilot);
   }
 
   focusPoint(): THREE.Vector3 {

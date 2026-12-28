@@ -339,7 +339,14 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 2. **Stair-capable locomotion:** add a `height_scan` observation term using `mj_ray` on a grid, and train or borrow a rough-terrain G1/Go2 policy. Then set the stair connections to traversable.
 3. **AgentBridge:** an LLM tool-use loop over `AGENT_TOOLS` and a chat panel, calling Claude through `src/agent/transport.ts` → `proxy/` (the key stays in the Worker; $10/month workspace cap). Setup in `docs/AGENT_PROXY.md`.
 4. **Drop in SuperMimic:** run `policy_config.py`, register any new observation terms, and add a `set_style` switch.
-5. **GEAR-SONIC style mode** (G1): encoder + decoder ONNX (about 90 MB, opt-in) driven by precomputed motion clips. See ARCHITECTURE.md.
+5. **GEAR-SONIC** (G1, opt-in): working on branch `sonic`, planner included. See ARCHITECTURE.md. Check with `node --experimental-strip-types tools/sonic-eval.mjs <models dir>`. Open:
+   - Walks about 15% slower than commanded, and side-steps at under half the commanded speed at 0.3 m/s.
+   - House rendering drops to about 30-55 fps while it runs. Threads for the planner need cross-origin isolation (service worker) on GitHub Pages.
+   - Agent mode with SONIC (2026-12-27), house, 8 scripted moves through a doorway and back: with yaw-rate steering it wove (3 reversals) and all 4 `walk_to` legs ended blocked; now 5 runs, 40/40 moves completed, no falls, at rest within 0.3 m of the target. Claude-driven "Go to the kitchen": arrived in 60 s, no falls, $0.004. Camera search (`approach`) with SONIC is not tested.
+   - With the old policy the agent sometimes stalls on small turns and short back-ups (`stuck` 0.11 m from the target). It did so before these changes too.
+   - Holding a turn key turns at about 80% of the commanded rate.
+   - Not tested: the real Hugging Face download in the page, browsers other than Chrome, phones (switch hidden on touch devices).
+   - The saved house maps were built with the old policy.
 6. **Visual polish:** warmer indoor fill light, a real foliage texture, and meshopt-compressed robot visuals.
 
 ## Scenes v2 (branch scenes-v2, 2026-12-27)

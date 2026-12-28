@@ -61,5 +61,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), saveMapEndpoint()],
   // Both packages locate their .wasm via import.meta.url; pre-bundling would break that.
   optimizeDeps: { exclude: ['@mujoco/mujoco', 'onnxruntime-web'] },
+  worker: { format: 'es' },
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
 });

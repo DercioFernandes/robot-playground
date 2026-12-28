@@ -12,13 +12,22 @@ import type { MjData, MjModel, Mujoco } from './mujoco';
 import { OnnxPolicy } from './policy';
 import type { EstimatorConfig } from './estimation';
 import { SensorSuite, type SensorMode } from './sensors';
+import { ARMATURE, DAMPING, EFFORT, STIFFNESS, type SonicState } from './sonic/core';
+import type { SonicPilot } from './sonic/SonicPilot';
 import type { BasePose, PolicyConfig, RobotId, RobotState, VelocityCommand } from './types';
 
 export interface RobotController {
   readonly robotId: RobotId;
   /** Set the base-frame velocity command; values are clamped to the policy's ranges. */
-  setVelocityCommand(vx: number, vy: number, yawRate: number): void;
+  /**
+   * `headingError` (rad, + = left) optionally says how far the robot still has to turn.
+   * Planned controllers (SONIC) steer by it, because a yaw-rate loop closed around their
+   * ~1 s reaction time weaves; velocity policies ignore it.
+   */
+  setVelocityCommand(vx: number, vy: number, yawRate: number, headingError?: number): void;
   getVelocityCommand(): VelocityCommand;
+  /** How far the robot typically keeps going after a stop command (m). */
+  readonly stoppingDistance: number;
   /** Reset to the spawn pose (or a given pose) with joints at the policy default. */
   /** keepOdometry: the robot got back up by itself, so its odometry carries on (no operator pose). */
   reset(pose?: { position?: [number, number, number]; yaw?: number; keepOdometry?: boolean }): void;
@@ -45,12 +54,21 @@ export function yawFromQuat(q: ArrayLike<number>): number {
   return Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
 }
 
+/** Per-joint motor model, in policy (= MuJoCo) joint order. */
+interface MotorParams {
+  stiffness: number[];
+  damping: number[];
+  effort: number[];
+  armature: number[];
+}
+
 export class MujocoRobotController implements RobotController {
   private policy: OnnxPolicy | null = null;
   private obs: ObservationBuilder | null = null;
   private ctx: ObservationContext | null = null;
   private actIds: Int32Array = new Int32Array();
   private readonly command = new Float64Array(3);
+  private headingError: number | null = null;
   private spawn: { position: [number, number, number]; yaw: number };
   private readonly freeQposAdr: number;
   private readonly freeDofAdr: number;
@@ -59,6 +77,9 @@ export class MujocoRobotController implements RobotController {
   private readonly homeKey: number;
   private fallen = false;
   lastInferenceMs = 0;
+  /** When set, GEAR-SONIC drives the joints instead of the loaded policy. */
+  private sonic: SonicPilot | null = null;
+  private policyMotors: MotorParams | null = null;
   /** The robot's sensors: everything the policy observes comes from here. */
   sensors: SensorSuite | null = null;
   /**
@@ -172,6 +193,66 @@ export class MujocoRobotController implements RobotController {
     this.reset();
   }
 
+  /** Switch between GEAR-SONIC and the loaded policy, with the motor model each was trained on. */
+  setSonic(pilot: SonicPilot | null): void {
+    if (!this.ctx) throw new Error('Load a policy first');
+    if (pilot) {
+      this.policyMotors ??= this.readMotors();
+      this.writeMotors({ stiffness: STIFFNESS, damping: DAMPING, effort: EFFORT, armature: ARMATURE });
+      pilot.reset();
+    } else if (this.policyMotors) {
+      this.writeMotors(this.policyMotors);
+      this.ctx.lastAction.fill(0);
+      this.obs?.reset();
+    }
+    this.sonic = pilot;
+  }
+
+  private readMotors(): MotorParams {
+    const { model } = this;
+    const bias = model.actuator_biasprm as Float64Array, force = model.actuator_forcerange as Float64Array;
+    const arm = model.dof_armature as Float64Array;
+    const NB = bias.length / model.nu;
+    const ids = Array.from(this.actIds);
+    return {
+      stiffness: ids.map((a) => -bias[a * NB + 1]),
+      damping: ids.map((a) => -bias[a * NB + 2]),
+      effort: ids.map((a) => force[a * 2 + 1]),
+      armature: Array.from(this.ctx!.dofAdr, (d) => arm[d]),
+    };
+  }
+
+  private writeMotors(m: MotorParams): void {
+    const { model } = this;
+    const gain = model.actuator_gainprm as Float64Array, bias = model.actuator_biasprm as Float64Array;
+    const force = model.actuator_forcerange as Float64Array, arm = model.dof_armature as Float64Array;
+    const NG = gain.length / model.nu, NB = bias.length / model.nu;
+    this.actIds.forEach((a, i) => {
+      gain[a * NG] = m.stiffness[i];
+      bias[a * NB + 1] = -m.stiffness[i];
+      bias[a * NB + 2] = -m.damping[i];
+      force[a * 2] = -m.effort[i];
+      force[a * 2 + 1] = m.effort[i];
+      arm[this.ctx!.dofAdr[i]] = m.armature[i];
+    });
+  }
+
+  private sonicState(): SonicState {
+    const { qposAdr, dofAdr } = this.ctx!;
+    const s = this.sensors;
+    const real = s?.mode === 'real';
+    const q = real ? s.encQ : (this.data.qpos as Float64Array);
+    const v = real ? s.encV : (this.data.qvel as Float64Array);
+    const quat = real ? s.attitude : Array.from((this.data.qpos as Float64Array).subarray(this.freeQposAdr + 3, this.freeQposAdr + 7));
+    return {
+      quat,
+      gravity: real ? s.gravity : rotateInverse(quat, [0, 0, -1]),
+      gyro: real ? s.gyro : Array.from((this.data.qvel as Float64Array).subarray(this.freeDofAdr + 3, this.freeDofAdr + 6)),
+      q: Array.from(qposAdr, (a) => q[a]),
+      dq: Array.from(dofAdr, (a) => v[a]),
+    };
+  }
+
   getPolicyConfig(): PolicyConfig | null {
     return this.policy?.cfg ?? null;
   }
@@ -180,11 +261,17 @@ export class MujocoRobotController implements RobotController {
     return this.policy?.cfg.command.ranges ?? DEFAULT_RANGES;
   }
 
-  setVelocityCommand(vx: number, vy: number, yawRate: number): void {
+  setVelocityCommand(vx: number, vy: number, yawRate: number, headingError?: number): void {
+    this.headingError = headingError ?? null;
     const r = this.getCommandRanges();
     this.command[0] = clamp(vx, r.vx[0], r.vx[1]);
     this.command[1] = clamp(vy, r.vy[0], r.vy[1]);
     this.command[2] = clamp(yawRate, r.wz[0], r.wz[1]);
+  }
+
+  get stoppingDistance(): number {
+    // SONIC finishes its step before standing: 0.1-0.25 m in the house.
+    return this.sonic ? 0.15 : 0;
   }
 
   getVelocityCommand(): VelocityCommand {
@@ -219,6 +306,7 @@ export class MujocoRobotController implements RobotController {
     (data.xfrc_applied as Float64Array).fill(0);
     this.pending = [];
     this.obs?.reset();
+    this.sonic?.reset();
     this.fallen = false;
     mj.mj_forward(model, data);
     this.sensors?.reset(odom);
@@ -227,6 +315,15 @@ export class MujocoRobotController implements RobotController {
   /** Called by the runtime once per control period (before the physics substeps). */
   async controlStep(): Promise<void> {
     if (!this.policy || !this.obs || !this.ctx) return;
+    if (this.sonic) {
+      const t = performance.now();
+      const targets = await this.sonic.step(this.sonicState(), this.command, this.headingError);
+      this.lastInferenceMs = performance.now() - t;
+      this.pending.push({ targets, due: this.actionDelaySteps });
+      this.applyDueTargets();
+      this.updateFallen();
+      return;
+    }
     const obs = this.obs.build(this.ctx);
     const t0 = performance.now();
     const action = await this.policy.run(obs);

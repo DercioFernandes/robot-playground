@@ -41,6 +41,8 @@ interface Active {
   bestAt: number;
   /** Sim time the path ahead became blocked, or -1. */
   blockedSince: number;
+  /** Set once the motion has ended: its result waits here until the robot stands still. */
+  ending: { result: MotionResult; since: number; pose: Pose2D; at: number } | null;
   resolve: (r: MotionResult) => void;
 }
 
@@ -329,7 +331,7 @@ export class AgentRobot {
   private begin(motion: Motion, timeout: number, p: Pose2D): Promise<MotionResult> {
     this.stop('cancelled', 'Replaced by a new command.');
     return new Promise((resolve) => {
-      this.active = { motion, start: this.now, timeout, startPose: p, best: Infinity, bestAt: this.now, blockedSince: -1, resolve };
+      this.active = { motion, start: this.now, timeout, startPose: p, best: Infinity, bestAt: this.now, blockedSince: -1, ending: null, resolve };
       this.emit();
     });
   }
@@ -337,6 +339,12 @@ export class AgentRobot {
   private halt(): void {
     this.cmd = { vx: 0, vy: 0, wz: 0 };
     this.robot()?.setVelocityCommand(0, 0, 0);
+  }
+
+  /** Stop, then report once the robot is still, so the reported pose is where it really rests. */
+  private settle(result: MotionResult, a: Active, pose: Pose2D): void {
+    this.halt();
+    a.ending = { result, since: this.now, pose, at: this.now };
   }
 
   private finish(r: MotionResult, a: Active): void {
@@ -366,65 +374,89 @@ export class AgentRobot {
       this.halt();
       return this.finish({ ok: false, outcome: 'fallen', detail: 'The robot fell over.' }, a);
     }
+    if (a.ending) {
+      const e = a.ending;
+      if (now - e.at >= 0.4) {
+        const still = Math.hypot(p.x - e.pose.x, p.y - e.pose.y) < 0.03 && Math.abs(wrap(p.theta - e.pose.theta)) < 0.05;
+        if (still || now - e.since > 2) {
+          if (e.result.outcome === 'stopped_in_front') {
+            const d = this.freeAhead(this.points(), false, this.radius() * 0.8);
+            e.result.detail = Number.isFinite(d) ? `Standing ${d.toFixed(2)} m from the obstacle ahead.` : 'Stopped for an obstacle that is no longer straight ahead.';
+          }
+          return this.finish(e.result, a);
+        }
+        e.pose = p;
+        e.at = now;
+      }
+      return;
+    }
     if (now - a.start > a.timeout) {
       this.halt();
       return this.finish({ ok: false, outcome: 'timeout', detail: 'Took too long.' }, a);
     }
     const m = a.motion;
     const radius = this.radius();
+    const coast = this.robot()?.stoppingDistance ?? 0;
     let vx = 0, vy = 0, wz = 0;
+    /** Angle still to turn: planned controllers (SONIC) steer by it, velocity policies by wz. */
+    let headingError: number;
 
     if (m.kind === 'turn') {
       const err = wrap(m.theta - p.theta);
-      if (Math.abs(err) < 0.06) {
-        this.halt();
-        return this.finish({ ok: true, outcome: 'turned' }, a);
+      headingError = err;
+      if (Math.abs(err) < a.best - 0.02) {
+        a.best = Math.abs(err);
+        a.bestAt = now;
+      }
+      // Good enough, or as close as this controller gets (it can come to rest a few degrees off).
+      if (Math.abs(err) < 0.06 || (Math.abs(err) < 0.17 && now - a.bestAt > 1)) {
+        return this.settle({ ok: true, outcome: 'turned' }, a, p);
       }
       wz = clamp(1.6 * err, -0.8, 0.8);
       if (Math.abs(wz) < 0.25) wz = Math.sign(err) * 0.25;
     } else {
       const dx = m.x - p.x, dy = m.y - p.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < m.tol) {
-        this.halt();
+      // stop early by the coasting distance, but never skip most of a short move
+      const planned = Math.hypot(m.x - a.startPose.x, m.y - a.startPose.y);
+      if (dist < Math.max(m.tol, Math.min(coast, planned / 2))) {
         if (m.kind === 'goto' && m.approach) {
           const ahead = this.freeAhead(this.points(), false, radius * 0.8);
-          return this.finish({ ok: true, outcome: 'walked_full_distance', detail: `Nothing reached yet: the nearest thing straight ahead is ${Number.isFinite(ahead) ? `${ahead.toFixed(2)} m` : 'out of range'} away. Look again before saying you are there.` }, a);
+          return this.settle({ ok: true, outcome: 'walked_full_distance', detail: `Nothing reached yet: the nearest thing straight ahead is ${Number.isFinite(ahead) ? `${ahead.toFixed(2)} m` : 'out of range'} away. Look again before saying you are there.` }, a, p);
         }
-        return this.finish({ ok: true, outcome: 'arrived' }, a);
+        return this.settle({ ok: true, outcome: 'arrived' }, a, p);
       }
       // stall watchdog: must get 0.15 m closer every 6 s
       if (dist < a.best - 0.15) {
         a.best = dist;
         a.bestAt = now;
       } else if (now - a.bestAt > 6) {
-        this.halt();
-        return this.finish({ ok: false, outcome: 'stuck', detail: `No progress for 6 s, ${dist.toFixed(2)} m from the target.` }, a);
+        return this.settle({ ok: false, outcome: 'stuck', detail: `No progress for 6 s, ${dist.toFixed(2)} m from the target.` }, a, p);
       }
       const reverse = m.kind === 'walk' && m.reverse;
       const want = Math.atan2(dy, dx) + (reverse ? Math.PI : 0);
       const err = wrap(want - p.theta);
+      headingError = err;
       const pts = this.points();
       const free = this.freeAhead(pts, reverse, radius * 0.8);
-      const stopAt = radius + 0.12;
-      if (free < stopAt && dist > free - 0.05) {
+      const stopAt = radius + 0.12 + coast;
+      const facing = Math.abs(err) <= 0.6; // otherwise it turns in place first, which needs no room ahead
+      if (facing && free < stopAt && dist > free - 0.05) {
         // stand still; report only if it stays blocked (passing returns, body pitch on start-up)
         if (a.blockedSince < 0) a.blockedSince = now;
         a.bestAt = now; // waiting isn't stalling
         if (m.kind === 'goto' && m.approach && now - a.blockedSince > 0.5) {
-          this.halt();
-          return this.finish({ ok: true, outcome: 'stopped_in_front', detail: `Stopped ${free.toFixed(2)} m from the obstacle ahead.` }, a);
+          return this.settle({ ok: true, outcome: 'stopped_in_front', detail: '' }, a, p);
         }
         if (now - a.blockedSince > 1.5) {
-          this.halt();
-          return this.finish({ ok: false, outcome: 'blocked', detail: `Obstacle ${free.toFixed(2)} m ${reverse ? 'behind' : 'ahead'}, ${dist.toFixed(2)} m short of the target.` }, a);
+          return this.settle({ ok: false, outcome: 'blocked', detail: `Obstacle ${free.toFixed(2)} m ${reverse ? 'behind' : 'ahead'}, ${dist.toFixed(2)} m short of the target.` }, a, p);
         }
         this.cmd = { vx: 0, vy: 0, wz: 0 };
         this.robot()?.setVelocityCommand(0, 0, 0);
         return;
       }
       a.blockedSince = -1;
-      if (Math.abs(err) > 0.6) {
+      if (!facing) {
         wz = clamp(1.6 * err, -0.8, 0.8);
       } else {
         const v = Math.min(this.maxSpeed(), 0.9 * dist + 0.08, Math.max(0.1, (free - stopAt) * 0.9));
@@ -443,6 +475,6 @@ export class AgentRobot {
     this.cmd.vx += clamp(vx - this.cmd.vx, -k, k);
     this.cmd.vy += clamp(vy - this.cmd.vy, -k, k);
     this.cmd.wz += clamp(wz - this.cmd.wz, -2 * k, 2 * k);
-    this.robot()?.setVelocityCommand(this.cmd.vx, this.cmd.vy, this.cmd.wz);
+    this.robot()?.setVelocityCommand(this.cmd.vx, this.cmd.vy, this.cmd.wz, headingError);
   }
 }
