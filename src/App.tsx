@@ -166,6 +166,7 @@ export default function App() {
         });
       }
     };
+    let tookOver = false;
     rt.onFrame = (dt) => {
       const ctl = rt.controller;
       if (!ctl) return;
@@ -185,8 +186,13 @@ export default function App() {
       if (agent.body.busy || agent.brain.running) {
         if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) {
           if (agent.body.busy) return;
-        } else agent.brain.cancel('Cancelled: you took manual control.');
-      } else if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) >= 0.15) setHiddenBefore(agent.brain.log.length); // driving clears the last answer off the scene
+        } else {
+          tookOver = true;
+          agent.brain.cancel('Cancelled: you took manual control.');
+        }
+      } else if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) tookOver = false;
+      // Driving clears the last answer off the scene, but the press that ended a run leaves its notice up.
+      else if (!tookOver) setHiddenBefore(agent.brain.log.length);
       const r = ROBOTS[ctl.robotId].maxSpeed;
       const s = speedRef.current;
       ctl.setVelocityCommand(a.forward * r.vx * s, a.left * r.vy * s, a.turn * r.wz * Math.max(s, 0.5));
@@ -347,9 +353,17 @@ export default function App() {
     if (m !== 'classical') services.current?.navigation.cancel(m === 'agent' ? 'Switched to the agent.' : 'Switched to manual driving.');
     if (m !== 'agent') services.current?.agent.brain.cancel('Switched away from the agent.');
   }, []);
-  const onNavGo = useCallback((id: string) => services.current?.navigation.goToRegion(id), []);
+  /** Navigation status takes over the caption from an older answer. */
+  const clearCaption = () => setHiddenBefore(services.current?.agent.brain.log.length ?? 0);
+  const onNavGo = useCallback((id: string) => {
+    clearCaption();
+    services.current?.navigation.goToRegion(id);
+  }, []);
   const onNavCancel = useCallback(() => services.current?.navigation.cancel('Stopped.'), []);
-  const onMapGoal = useCallback((x: number, y: number) => services.current?.navigation.goToPoint(x, y), []);
+  const onMapGoal = useCallback((x: number, y: number) => {
+    clearCaption();
+    services.current?.navigation.goToPoint(x, y);
+  }, []);
 
   // Phones: the camera feed is a short 16:9 band, so don't let a panel cover it.
   useEffect(() => {
@@ -391,8 +405,12 @@ export default function App() {
   // re-evaluated on every render (the UI ticks at 10 Hz), so resizing moves things
   const dock = innerWidth >= 1024 ? LOG_WIDTH : 0;
   const inset = logOpen ? dock : 0;
-  const roomy = innerWidth - inset >= 940;
+  const free = innerWidth - inset;
+  // all panels together need width, or on short windows more width: they then share the row with the caption
+  const roomy = (free >= 940 && innerHeight >= 900) || (free >= 1180 && innerHeight >= 760);
   const shown = roomy ? panels : panels.slice(-1);
+  // a phone held sideways: panels sit beside the caption, never over it
+  const short = innerHeight <= 500;
   const onOcclude = useCallback((top: number | null) => rtRef.current?.renderer.setBottomOcclusion(top), []);
   useEffect(() => rtRef.current?.renderer.setRightInset(inset), [inset]);
   const onPanel = (id: PanelId) => setPanels((open) => (shown.includes(id) ? open.filter((x) => x !== id) : [...open.filter((x) => x !== id), id]));
@@ -436,7 +454,11 @@ export default function App() {
             small={small}
             disabled={!!loading || !!error}
             hiddenBefore={hiddenBefore}
-            leftInset={roomy && shown.includes('drive') ? 320 : 0}
+            leftInset={(free >= 900 || (short && !small)) && shown.includes('drive') ? 320 : 0}
+            rightInset={(free < 900 && (!short || small)) || innerHeight >= 900 ? 0 : shown.includes('telemetry') ? 320 : shown.includes('map') && !roomy ? 256 : 0}
+            short={short}
+            paused={paused}
+            onReset={() => setHiddenBefore(0)}
             nav={navMode === 'classical' && navStatus.state !== 'idle' ? { text: navSummary(navStatus), active: NAV_ACTIVE.has(navStatus.state), onStop: onNavCancel } : null}
             hint={
               touch
@@ -503,7 +525,7 @@ export default function App() {
 
         {/* panels: Drive on the left, Map and Telemetry on the right, all under the header and above the input bar */}
         {shown.includes('drive') && (
-          <div className="pointer-events-auto absolute left-3 top-16 z-10 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl [scrollbar-color:#4a4037_transparent] [scrollbar-width:thin] sm:left-4 sm:top-20 sm:max-h-[calc(100dvh-12rem)]">
+          <div className="pointer-events-auto absolute left-3 top-16 z-10 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl [scrollbar-color:#4a4037_transparent] [scrollbar-width:thin] sm:left-4 sm:top-20 sm:max-h-[calc(100dvh-12rem)] [@media(max-height:500px)]:top-16! [@media(max-height:500px)]:max-h-[calc(100dvh-4.5rem)]!">
             <Controls
               freeCam={camera === 'free'}
               speed={speed}
@@ -539,12 +561,12 @@ export default function App() {
             </Controls>
           </div>
         )}
-        <div className="absolute right-3 top-16 z-10 flex items-start gap-3 sm:right-4 sm:top-20">
+        <div className="absolute right-3 top-16 z-10 flex items-start gap-3 sm:right-4 sm:top-20 [@media(max-height:500px)]:top-16!">
           {shown.includes('map') && !loading && (
             <Minimap runtime={rtRef.current} regions={regions} open onOpen={onMapOpen} small={small} wide={roomy} nav={services.current?.navigation ?? null} navMode={navMode} navStatus={navStatus} onGoal={onMapGoal} onCancelNav={onNavCancel} />
           )}
           {shown.includes('telemetry') && (
-            <div className="pointer-events-auto max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl [scrollbar-color:#4a4037_transparent] [scrollbar-width:thin] sm:max-h-[calc(100dvh-12rem)]">
+            <div className="pointer-events-auto max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl [scrollbar-color:#4a4037_transparent] [scrollbar-width:thin] sm:max-h-[calc(100dvh-12rem)] [@media(max-height:500px)]:max-h-[calc(100dvh-4.5rem)]!">
               <Telemetry state={state} telemetry={telemetry} policyLabel={robotId === 'g1' && sonic.state === 'on' ? 'GEAR-SONIC' : robot.policy.label} regionLabel={region?.label ?? null} compact={small} paused={paused} />
             </div>
           )}
@@ -583,7 +605,12 @@ export default function App() {
               <>
                 <p className="text-sm font-semibold text-rose-200">Couldn't start the simulation</p>
                 <p className="mt-2 break-words font-mono text-xs text-slate-300">{error}</p>
-                <p className="mt-3 text-xs text-slate-300">It needs WebAssembly and WebGL 2. Try a recent Chrome, Edge, Firefox or Safari.</p>
+                <p className="mt-3 text-sm text-slate-300">
+                  {/fetch|network|load failed/i.test(error) ? 'Part of the simulation did not download. Check your connection, then reload.' : 'It needs WebAssembly and WebGL 2. Try a recent Chrome, Edge, Firefox or Safari.'}
+                </p>
+                <button type="button" onClick={() => location.reload()} className="mt-4 min-h-11 rounded-full bg-accent-400 px-5 text-[15px] font-medium text-slate-950 hover:bg-accent-300">
+                  Reload
+                </button>
               </>
             ) : (
               <>

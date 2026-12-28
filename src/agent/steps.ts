@@ -26,26 +26,26 @@ export function turnsOf(log: readonly ChatEntry[]): Turn[] {
 export const toolsOf = (t: Turn | undefined): ToolEntry[] => (t?.entries.filter((e) => e.kind === 'tool') as ToolEntry[] | undefined) ?? [];
 
 /** What the call is called while it runs, and once it is over. */
-function phrases({ name, input }: ToolCall): [doing: string, done: string] {
+function phrases({ name, input }: ToolCall): [doing: string, done: string, act: string] {
   switch (name) {
     case 'observe':
-      return ['Checking its position', 'Checked its position'];
+      return ['Checking its position', 'Checked its position', 'check its position'];
     case 'list_rooms':
-      return ['Reading its map', 'Read its map'];
+      return ['Reading its map', 'Read its map', 'read its map'];
     case 'look':
-      return ['Looking', 'Looked'];
+      return ['Looking', 'Looked', 'look'];
     case 'walk_to':
-      return ['Walking', 'Walked'];
+      return ['Walking', 'Walked', 'walk'];
     case 'approach':
-      return ['Walking closer', 'Walked closer'];
+      return ['Walking closer', 'Walked closer', 'walk closer'];
     case 'walk':
-      return Number(input.distance_m) < 0 ? ['Backing up', 'Backed up'] : ['Walking forward', 'Walked forward'];
+      return Number(input.distance_m) < 0 ? ['Backing up', 'Backed up', 'back up'] : ['Walking forward', 'Walked forward', 'walk forward'];
     case 'turn':
-      return Number(input.degrees) < 0 ? ['Turning right', 'Turned right'] : ['Turning left', 'Turned left'];
+      return Number(input.degrees) < 0 ? ['Turning right', 'Turned right', 'turn right'] : ['Turning left', 'Turned left', 'turn left'];
     case 'stop':
-      return ['Stopping', 'Stood still'];
+      return ['Stopping', 'Stood still', 'stop'];
     default:
-      return [name, name];
+      return [name, name, name];
   }
 }
 
@@ -59,6 +59,9 @@ const OUTCOMES: Record<string, string> = {
   too_far: 'too far',
 };
 
+/** Outcomes where the robot never started, so "Walked" would be untrue. */
+const REFUSED = new Set(['not_localized', 'too_far']);
+
 export interface StepView {
   title: string;
   /** Short measurement or outcome, e.g. "1.28 m" or "blocked". */
@@ -66,11 +69,11 @@ export interface StepView {
 }
 
 export function viewStep(e: ToolEntry): StepView {
-  const [doing, done] = phrases(e.call);
+  const [doing, done, act] = phrases(e.call);
   if (e.status === 'running') return { title: doing, result: 'now' };
   const c = (e.content ?? {}) as Record<string, unknown>;
   const outcome = typeof c.outcome === 'string' ? c.outcome : '';
-  if (e.status === 'failed') return { title: done, result: OUTCOMES[outcome] ?? 'failed' };
+  if (e.status === 'failed') return { title: !outcome || REFUSED.has(outcome) ? `Couldn't ${act}` : done, result: OUTCOMES[outcome] ?? 'failed' };
   if (e.call.name === 'observe') {
     const room = (c.room as { label?: string } | null | undefined)?.label;
     const u = c.position_uncertainty_m;

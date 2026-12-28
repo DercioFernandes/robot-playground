@@ -67,12 +67,12 @@ function Menu({ label, button, align, className, children }: { label: string; bu
     };
   }, [open]);
   return (
-    <div ref={root} className={cx('pointer-events-auto relative', className)}>
+    <div ref={root} className={cx('pointer-events-auto relative', align === 'right' && 'max-sm:static', className)}>
       <button ref={btn} type="button" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((o) => !o)} className={cx(barBtn, 'max-w-full px-3 text-white hover:bg-white/15', open && 'bg-white/15')}>
         {button}
       </button>
       {open && (
-        <div className={cx('absolute top-12 max-h-[calc(100dvh-5rem)] w-[min(21rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl bg-slate-950 p-2 shadow-[0_12px_32px_rgba(10,7,4,0.5)] [scrollbar-width:thin]', align === 'left' ? 'left-0' : 'right-0')}>
+        <div className={cx('absolute top-12 max-h-[calc(100dvh-5rem)] w-[min(21rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl bg-slate-950 p-2 shadow-[0_12px_32px_rgba(10,7,4,0.5)] [scrollbar-width:thin]', align === 'left' ? 'left-0' : 'right-0 max-sm:right-3 max-sm:top-14')}>
           {children(() => {
             setOpen(false);
             btn.current?.focus();
@@ -94,7 +94,7 @@ export function TopBar(p: Props) {
   );
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-20">
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-[#100d09]/80 to-transparent" />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-[#100d09]/90 via-[#100d09]/50 to-transparent" />
       <h1 className="sr-only">Physical AI Playground</h1>
       <div className="relative flex items-center justify-between gap-1 p-2 sm:p-4">
         <Menu

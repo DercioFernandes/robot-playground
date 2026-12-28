@@ -1,5 +1,5 @@
 import { ArrowUp, ChevronDown, ListTree, RotateCcw, Square, X } from 'lucide-react';
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { AgentBrain } from '../agent/AgentBrain';
 import type { AgentRobot } from '../agent/AgentRobot';
 import { captionOf, toolsOf, turnsOf, viewStep, type ToolEntry, type Turn } from '../agent/steps';
@@ -22,9 +22,15 @@ interface Props {
   small: boolean;
   /** Width taken by a panel on the left that reaches down beside the caption. */
   leftInset: number;
+  rightInset: number;
+  /** Very little height (a phone held sideways): the caption stays small and the joystick sits beside it. */
+  short: boolean;
   disabled: boolean;
+  paused: boolean;
   /** Requests before this log index are no longer shown over the scene (still in the log). */
   hiddenBefore: number;
+  /** The conversation was cleared, so log indexes start over. */
+  onReset: () => void;
   /** Classical navigation status, shown when the agent has nothing to say. */
   nav: { text: string; active: boolean; onStop: () => void } | null;
   /** One line shown over the scene when nothing is going on. */
@@ -46,6 +52,7 @@ export function AgentConsole(p: Props) {
   const [picked, setPicked] = useState<ToolEntry | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const logBtn = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const wasOpen = useRef(false);
 
   useEffect(() => {
@@ -58,7 +65,7 @@ export function AgentConsole(p: Props) {
   }, [brain, body]);
 
   useEffect(() => {
-    if (wasOpen.current && !logOpen) logBtn.current?.focus();
+    if (wasOpen.current && !logOpen) (logBtn.current ?? formRef.current)?.focus();
     wasOpen.current = logOpen;
   }, [logOpen]);
 
@@ -81,11 +88,12 @@ export function AgentConsole(p: Props) {
   const turn = latest && (brain.running || latest.id >= p.hiddenBefore) ? latest : undefined;
 
   const send = (t: string) => {
-    if (!t.trim() || brain.running || p.disabled) return;
+    if (!t.trim() || brain.running || p.disabled || p.paused) return;
     if (!p.active) p.onActivate();
     setDraft('');
     setPicked(null);
     void brain.send(t);
+    formRef.current?.focus(); // out of the text field, so the driving keys work again
   };
   const openLog = (step: ToolEntry | null) => {
     setPicked(step);
@@ -94,11 +102,13 @@ export function AgentConsole(p: Props) {
 
   const composer = (inLog: boolean) => (
     <Composer
+      formRef={formRef}
       brain={brain}
       draft={draft}
       onDraft={setDraft}
       onSend={send}
-      disabled={p.disabled}
+      disabled={p.disabled || p.paused}
+      paused={p.paused}
       className={inLog ? 'bg-slate-800' : 'bg-slate-900/95'}
       extra={
         !inLog &&
@@ -119,6 +129,11 @@ export function AgentConsole(p: Props) {
         picked={picked}
         onPick={setPicked}
         onClose={() => onLog(false)}
+        onReset={() => {
+          brain.reset();
+          p.onReset();
+          onLog(false);
+        }}
         docked={p.dock > 0}
       >
         {composer(true)}
@@ -132,22 +147,22 @@ export function AgentConsole(p: Props) {
     <>
       <div
         aria-hidden="true"
-        className={cx('pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-[#100d09]/95 to-transparent', quiet ? 'h-56 via-[#100d09]/55' : 'h-[27rem] via-[#100d09]/80')}
+        className={cx('pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-[#100d09]/95 to-transparent', p.short ? 'h-52 via-[#100d09]/80' : quiet ? 'h-56 via-[#100d09]/55' : 'h-[27rem] via-[#100d09]/80')}
       />
-      <div style={{ left: p.leftInset }} className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
-        {!brain.running && p.joystick && <div className="mb-3 self-start">{p.joystick}</div>}
+      <div style={{ left: p.leftInset, right: p.rightInset }} className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
+        {!brain.running && p.joystick && <div className={p.short ? 'absolute bottom-24 left-4' : 'mb-3 self-start'}>{p.joystick}</div>}
         <div ref={stageRef} className="flex w-full max-w-[56rem] flex-col items-stretch gap-3 sm:gap-4">
-          {turn && <p className="line-clamp-2 text-center text-[15px] text-slate-200 sm:text-[17px]">You: {turn.question}</p>}
+          {turn && !p.short && <p className="line-clamp-2 text-center text-[15px] text-slate-200 sm:text-[17px]">You: {turn.question}</p>}
           <p
             aria-live="polite"
             className={cx(
               'line-clamp-5 text-balance text-center font-medium text-white empty:hidden',
-              caption.length > 220 ? 'text-base leading-snug sm:text-xl' : caption.length > 110 ? 'text-lg leading-snug sm:text-[1.6rem]' : 'text-[1.35rem] leading-tight sm:text-[2.1rem]',
+              p.short ? cx('text-lg leading-snug', !brain.running && !!p.joystick && 'pl-40') : caption.length > 220 ? 'text-base leading-snug sm:text-xl' : caption.length > 110 ? 'text-lg leading-snug sm:text-[1.6rem]' : 'text-[1.35rem] leading-tight sm:text-[2.1rem]',
             )}
           >
             {caption}
           </p>
-          {steps.length > 0 && (
+          {steps.length > 0 && !p.short && (
             <ol aria-label="Steps so far" className="flex justify-center gap-1.5">
               {steps.map((s, k) => {
                 const now = k === steps.length - 1;
@@ -198,11 +213,13 @@ export function AgentConsole(p: Props) {
   );
 }
 
-function Composer(p: { brain: AgentBrain; draft: string; onDraft: (t: string) => void; onSend: (t: string) => void; disabled: boolean; className: string; extra: ReactNode }) {
+function Composer(p: { formRef: RefObject<HTMLFormElement | null>; brain: AgentBrain; draft: string; onDraft: (t: string) => void; onSend: (t: string) => void; disabled: boolean; paused: boolean; className: string; extra: ReactNode }) {
   const { brain } = p;
   return (
     <form
-      className={cx('flex h-[3.75rem] items-center gap-1 rounded-full pl-5 pr-2 focus-within:ring-2 focus-within:ring-accent-400', p.className)}
+      ref={p.formRef}
+      tabIndex={-1}
+      className={cx('flex h-[3.75rem] items-center gap-1 rounded-full pl-5 pr-2 outline-none! has-[input:focus]:ring-2 has-[input:focus]:ring-accent-400', p.className)}
       onSubmit={(e) => {
         e.preventDefault();
         p.onSend(p.draft);
@@ -218,12 +235,15 @@ function Composer(p: { brain: AgentBrain; draft: string; onDraft: (t: string) =>
         autoComplete="off"
         onChange={(e) => p.onDraft(e.target.value)}
         disabled={!brain.available}
-        placeholder={!brain.available ? 'The agent is not set up in this build' : brain.running ? 'Working on it' : brain.log.length ? 'What next?' : 'Tell the robot what to do'}
+        placeholder={!brain.available ? 'The agent is not set up in this build' : p.paused ? 'Paused. Resume to continue' : brain.running ? 'Working on it' : brain.log.length ? 'What next?' : 'Tell the robot what to do'}
         className="h-11 min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-slate-200 disabled:cursor-not-allowed sm:text-[17px]"
       />
       {p.extra}
       {brain.running ? (
-        <button type="button" onClick={() => brain.cancel('Stopped.')} aria-label="Stop the robot" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-slate-950 hover:bg-slate-200">
+        <button type="button" onClick={() => {
+            brain.cancel('Stopped.');
+            p.formRef.current?.focus();
+          }} aria-label="Stop the robot" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-slate-950 hover:bg-slate-200">
           <Square size={14} fill="currentColor" />
         </button>
       ) : (
@@ -240,7 +260,7 @@ function Composer(p: { brain: AgentBrain; draft: string; onDraft: (t: string) =>
   );
 }
 
-function MissionLog(p: { turns: Turn[]; brain: AgentBrain; picked: ToolEntry | null; onPick: (e: ToolEntry | null) => void; onClose: () => void; docked: boolean; children: ReactNode }) {
+function MissionLog(p: { turns: Turn[]; brain: AgentBrain; picked: ToolEntry | null; onPick: (e: ToolEntry | null) => void; onClose: () => void; onReset: () => void; docked: boolean; children: ReactNode }) {
   const { turns, brain, onClose } = p;
   const closeRef = useRef<HTMLButtonElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -249,20 +269,34 @@ function MissionLog(p: { turns: Turn[]; brain: AgentBrain; picked: ToolEntry | n
   const [unfolded, setUnfolded] = useState<Set<number>>(() => new Set());
   const last = turns[turns.length - 1];
 
+  // Once, on opening: the parent re-renders at 10 Hz, so nothing here may depend on its callbacks.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[aria-modal="true"]') && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[aria-modal="true"]') && close.current();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
-  const size = brain.log.length;
-  const tail = brain.log[size - 1];
-  const tailState = tail?.kind === 'tool' ? tail.status : '';
+  // Follow the content's height, not the entry count: camera frames get their size after they load.
+  const content = useRef<HTMLDivElement>(null);
+  const lastTop = useRef(0);
+  /** There is something below that the reader has not been taken to. */
+  const [behind, setBehind] = useState(false);
   useEffect(() => {
     const el = scroller.current;
-    if (el && follow.current) el.scrollTop = el.scrollHeight;
-  }, [size, tailState]);
+    if (!el || !content.current) return;
+    const ro = new ResizeObserver(() => {
+      if (follow.current) el.scrollTop = el.scrollHeight;
+      else setBehind(el.scrollHeight - el.scrollTop - el.clientHeight >= 40);
+    });
+    ro.observe(content.current);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     if (p.picked) scroller.current?.querySelector('[data-picked]')?.scrollIntoView({ block: 'nearest' });
   }, [p.picked]);
@@ -276,7 +310,7 @@ function MissionLog(p: { turns: Turn[]; brain: AgentBrain; picked: ToolEntry | n
         <h2 className="text-base font-medium text-slate-300">Mission log</h2>
         <div className="flex">
           {turns.length > 0 && !brain.running && (
-            <button type="button" aria-label="New conversation" title="New conversation" onClick={() => { brain.reset(); onClose(); }} className="grid h-11 w-11 place-items-center rounded-full text-slate-200 hover:bg-white/10 hover:text-white">
+            <button type="button" aria-label="New conversation" title="New conversation" onClick={p.onReset} className="grid h-11 w-11 place-items-center rounded-full text-slate-200 hover:bg-white/10 hover:text-white">
               <RotateCcw size={18} />
             </button>
           )}
@@ -289,10 +323,15 @@ function MissionLog(p: { turns: Turn[]; brain: AgentBrain; picked: ToolEntry | n
         ref={scroller}
         onScroll={(e) => {
           const el = e.currentTarget;
-          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+          // only the reader scrolling up lets go; content growing below does not
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) follow.current = true;
+          else if (el.scrollTop < lastTop.current) follow.current = false;
+          lastTop.current = el.scrollTop;
+          setBehind(!follow.current);
         }}
-        className="min-h-0 flex-1 space-y-7 overflow-y-auto px-7 pb-4 [scrollbar-color:#4a4037_transparent] [scrollbar-width:thin]"
+        className="min-h-0 flex-1 overflow-y-auto px-7 pb-4 [scrollbar-color:#4a4037_transparent] [scrollbar-width:thin]"
       >
+        <div ref={content} className="space-y-7">
         {turns.map((t) => (
           <TurnLog
             key={t.id}
@@ -312,8 +351,21 @@ function MissionLog(p: { turns: Turn[]; brain: AgentBrain; picked: ToolEntry | n
             onPick={p.onPick}
           />
         ))}
+        </div>
       </div>
-      <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
+      <div className="relative px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
+        {behind && (
+          <button
+            type="button"
+            onClick={() => {
+              follow.current = true;
+              scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+            }}
+            className="absolute -top-11 left-1/2 flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full bg-slate-800 px-4 text-sm font-medium text-white shadow-lg hover:bg-slate-700"
+          >
+            <ChevronDown size={16} aria-hidden="true" /> Latest
+          </button>
+        )}
         {p.children}
         {brain.costUsd > 0 && <p className="mt-2 pr-2 text-right text-xs text-slate-400">About ${brain.costUsd.toFixed(4)} this session</p>}
       </div>

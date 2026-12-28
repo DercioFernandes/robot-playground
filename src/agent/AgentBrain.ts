@@ -174,6 +174,7 @@ export class AgentBrain {
           });
         }
         this.messages.push({ role: 'user', content: results });
+        if (step === MAX_STEPS - 1 && !signal.aborted) this.push({ kind: 'note', text: `Stopped after ${MAX_STEPS} steps without finishing. Ask again to continue.` });
       }
     } catch (e) {
       if (signal.aborted) {

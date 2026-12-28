@@ -1,10 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** On-screen joystick: up/down = forward/back, left/right = turn. Calls onChange with values in [-1, 1]. */
 export function Joystick({ onChange }: { onChange: (forward: number, turn: number) => void }) {
   const base = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0, active: false });
   const R = 52;
+  // Removed while held (a run starts, the log opens): let go, or the robot keeps walking.
+  const release = useRef(onChange);
+  useEffect(() => {
+    release.current = onChange;
+  });
+  useEffect(() => () => release.current(0, 0), []);
 
   const update = (clientX: number, clientY: number) => {
     const rect = base.current!.getBoundingClientRect();
