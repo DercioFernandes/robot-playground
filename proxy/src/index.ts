@@ -11,12 +11,13 @@
  *      workspace whose monthly spend limit is $10. Anthropic refuses requests
  *      past it, whatever happens here.
  *   2. Soft guards (this file): origin allowlist, per-IP rate limit, model
- *      allowlist, max_tokens cap, body-size cap, and an optional daily budget
- *      counter in KV.
+ *      allowlist, max_tokens cap, body-size cap, a daily budget per visitor
+ *      (VisitorSpend), and an optional site-wide daily budget counter in KV.
  *
  * The client can only send `messages`, `system` and `tools`. Model, max_tokens
  * and every other request field are decided here.
  */
+import { DurableObject } from 'cloudflare:workers';
 import Anthropic from '@anthropic-ai/sdk';
 
 export interface Env {
@@ -30,6 +31,9 @@ export interface Env {
   MAX_TOKENS: string;
   /** Soft daily budget in USD, enforced only when the BUDGET KV binding exists. */
   DAILY_BUDGET_USD: string;
+  /** Daily budget per visitor (IP address) in USD. */
+  VISITOR_DAILY_USD: string;
+  VISITOR_SPEND: DurableObjectNamespace<VisitorSpend>;
   /** Per-IP limiter (Workers Rate Limiting binding). */
   RATE_LIMITER?: RateLimit;
   /** Optional KV namespace for the daily spend counter. */
@@ -70,6 +74,37 @@ function json(body: unknown, status: number, origin?: string): Response {
     status,
     headers: { 'Content-Type': 'application/json', ...(origin ? corsHeaders(origin) : {}) },
   });
+}
+
+/** What one visitor has spent today. One object per visitor and day; it deletes itself after two days. */
+export class VisitorSpend extends DurableObject<Env> {
+  async spent(): Promise<number> {
+    return (await this.ctx.storage.get<number>('usd')) ?? 0;
+  }
+  async add(usd: number): Promise<void> {
+    await this.ctx.storage.put('usd', (await this.spent()) + usd);
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 48 * 3600 * 1000);
+  }
+  override async alarm(): Promise<void> {
+    await this.ctx.storage.deleteAll();
+  }
+}
+
+/** An IPv6 visitor usually owns a whole /64, so count by that; IPv4 as is. */
+function visitorAddress(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.toLowerCase().split('::');
+  const a = head ? head.split(':') : [], b = tail ? tail.split(':') : [];
+  const full = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return full.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
+}
+
+/** This visitor's counter for today (UTC). Keyed by a hash, so no IP address is stored. */
+async function visitorSpend(env: Env, ip: string): Promise<DurableObjectStub<VisitorSpend>> {
+  const day = new Date().toISOString().slice(0, 10);
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${day}|${visitorAddress(ip)}`));
+  const name = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+  return env.VISITOR_SPEND.get(env.VISITOR_SPEND.idFromName(name));
 }
 
 function todayKey(): string {
@@ -171,10 +206,21 @@ export default {
     const price = MODEL_PRICES[env.MODEL];
     if (!price) return json({ error: 'Proxy model is not on the allowlist.' }, 500, origin);
 
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
     if (env.RATE_LIMITER) {
-      const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
       const { success } = await env.RATE_LIMITER.limit({ key: `ip:${ip}` });
       if (!success) return json({ error: 'Too many requests. Wait a minute and try again.' }, 429, origin);
+    }
+
+    const visitor = await visitorSpend(env, ip);
+    const visitorBudget = Number(env.VISITOR_DAILY_USD) || 1;
+    try {
+      if ((await visitor.spent()) >= visitorBudget)
+        return json({ error: "You have used today's agent budget. It resets at midnight UTC." }, 429, origin);
+    } catch {
+      // Without the counter there is no cap, so refuse.
+      console.error('visitor budget unavailable');
+      return json({ error: 'The agent is unavailable right now. Try again later.' }, 503, origin);
     }
 
     const budget = Number(env.DAILY_BUDGET_USD);
@@ -215,7 +261,7 @@ export default {
         ...(env.MODEL === 'claude-haiku-5-5' ? {} : { fallbacks: 'default' as const }),
       });
       const usd = costUsd(env.MODEL, msg.usage);
-      await addSpend(env, usd);
+      await Promise.all([visitor.add(usd), addSpend(env, usd)]);
       return json(
         { id: msg.id, model: msg.model, stop_reason: msg.stop_reason, content: msg.content, usage: msg.usage, cost_usd: usd },
         200,

@@ -18,6 +18,7 @@ browser (ProxyTransport) -> POST /v1/agent/messages -> Worker (guards + secret k
 | Body validation | Only `messages`, `system` and custom `tools`; no server tools; size caps | Hard (server-side) |
 | Origin allowlist | Only your Pages origin can call it from a browser | Soft (scripts can fake Origin) |
 | Per-IP rate limit (10/min) | Slows down abuse | Soft |
+| Daily budget per visitor ($1.00, `VISITOR_DAILY_USD`) | One visitor (IP address; /64 for IPv6) can't spend more per day. Resets at midnight UTC. Stored under a hash, not the address | Firm; calls already running can go slightly over |
 | Daily budget in KV (optional, $0.50/day) | Spreads the $10 over the month | Soft (KV is eventually consistent) |
 
 The Max plan's $100/month API credit is shared by the whole linked Console

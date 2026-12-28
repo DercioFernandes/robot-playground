@@ -15,9 +15,15 @@
     // Owner choice: Haiku 5.5 (cheapest; ~20k agent turns per $10).
     "MODEL": "claude-haiku-5-5",
     "MAX_TOKENS": "1024",
-    // Soft daily cap, only enforced if the BUDGET KV binding below is enabled.
+    // Daily cap per visitor (IP address).
+    "VISITOR_DAILY_USD": "1.00",
+    // Soft daily cap for the whole site, only enforced if the BUDGET KV binding below is enabled.
     "DAILY_BUDGET_USD": "0.50"
   },
+
+  // Counts what each visitor spends per day (src/index.ts, VisitorSpend).
+  "durable_objects": { "bindings": [{ "name": "VISITOR_SPEND", "class_name": "VisitorSpend" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VisitorSpend"] }],
 
   // Per-IP limit: 10 requests per 60 s per Cloudflare location.
   "ratelimits": [
