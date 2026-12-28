@@ -35,6 +35,9 @@ export class SonicPilot {
   /** Slowest recent plan, in control ticks: how far ahead of playback the next plan must start. */
   private lead = 15;
 
+  /** Set while a recorded clip plays instead of the planner. */
+  private clip: { done: (finished: boolean) => void } | null = null;
+
   private constructor() {}
 
   static async load(onProgress: (message: string) => void): Promise<SonicPilot> {
@@ -106,7 +109,35 @@ export class SonicPilot {
     this.commander.style = s;
   }
 
+  /** Play a recorded clip once, then stand. Resolves true at its end, false if it was cut short. */
+  play(clip: Motion): Promise<boolean> {
+    this.stopClip();
+    this.inFlight = null; // a plan still on its way belongs to the old motion
+    this.tracker.play(clip);
+    return new Promise((done) => (this.clip = { done }));
+  }
+
+  /** Hand control back to the planner, now or at the end of the clip. */
+  private endClip(finished: boolean): void {
+    const c = this.clip;
+    if (!c) return;
+    this.clip = null;
+    this.commander.resume(this.tracker, this.lead);
+    c.done(finished);
+  }
+  stopClip(): void {
+    this.endClip(false);
+  }
+
+  /** How far through the clip (0-1), or null when none plays. */
+  get clipProgress(): number | null {
+    const m = this.clip && this.tracker.motion;
+    return m ? this.tracker.frame / (m.n - 1) : null;
+  }
+
   reset(): void {
+    this.clip?.done(false);
+    this.clip = null;
     this.inFlight = null;
     this.tracker.reset();
     this.commander.reset();
@@ -116,6 +147,12 @@ export class SonicPilot {
   /** One 50 Hz control step: joint targets in MuJoCo joint order. */
   async step(state: SonicState, command: ArrayLike<number>, headingError: number | null = null): Promise<Float64Array> {
     this.tick++;
+    if (this.clip) {
+      const m = this.tracker.motion;
+      // Leave room for the standing plan to arrive before the clip runs out.
+      if (m && m.n - this.tracker.frame > this.lead + 5) return this.tracker.step(state);
+      this.endClip(true);
+    }
     const due = this.commander.tick(command, this.tracker, !!this.inFlight, this.lead, headingError === null ? null : this.tracker.robotHeading(state.quat) + headingError);
     if (due) {
       this.inFlight = { id: this.nextId++, gen: due.gen, tick: this.tick };

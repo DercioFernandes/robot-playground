@@ -347,6 +347,7 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
    - Holding a turn key turns at about 80% of the commanded rate.
    - Not tested: the real Hugging Face download in the page, browsers other than Chrome, phones (switch hidden on touch devices).
    - The saved house maps were built with the old policy.
+   - Moves (2026-12-28): six NVIDIA clips play in the page without falls (Macarena, party dance, kick, squat, lunge, hops); driving, reset and switching SONIC off end them. Claude, asked to dance in the living room, walked there, backed away from the furniture and danced ($0.009). SONIC follows pose, not position, so the party dance drifts 0.5-2.2 m and can touch furniture. `walking_quip_360` is left out: it travels 5 m. Check clips with `tools/sonic-eval.mjs <models dir> --clips <dir>`.
 6. **Visual polish:** warmer indoor fill light, a real foliage texture, and meshopt-compressed robot visuals.
 
 ## Scenes v2 (branch scenes-v2, 2026-12-27)
@@ -388,7 +389,10 @@ Owner picked a merge of two mockups: captions over the scene while you watch, a 
 - **`src/agent/steps.ts`** turns the flat agent log into turns and plain-language steps. Most replies from Claude have no text, so the caption falls back to the current action ("Turning left"). Future steps are never shown, because the agent decides them as it goes.
 - `ChatEntry` tool entries are pushed when a call starts and filled in when it ends; stopping leaves a note in the log.
 - The last answer leaves the scene when you drive by hand or change robot or scene. It stays in the log.
-- **Panels** (Map, Drive, Telemetry) are closed by default and open from the header. When the free width is under 940 px only the newest is shown.
+- **Panels** (Map, Drive, Telemetry) are closed by default and open from the header. They show together only with room to spare (940 px free width at 900 px height, or 1180 px at 760 px); otherwise only the newest is shown.
+- **Phone held sideways** (height up to 500 px): no question line or ticker, the joystick sits beside a small caption, and panels sit beside the input bar.
+- **Focus:** sending or stopping moves focus from the text field to the form, so driving keys work again. `App` re-renders at 10 Hz, so effects must not depend on inline callbacks (one did, and stole focus while typing).
+- **Moves** (`SonicControls.tsx`): one button per entry in `SONIC_MOVES`, locked until SONIC is on, hidden on touch. A button does not check for free space; the agent's `perform` tool does. Starting a move cancels navigation and the agent.
 - **Theme:** warm neutrals (the `slate` scale is remapped in `src/index.css`) and one coral accent. In Telemetry, "true" is now blue so it can't be confused with the accent.
 - This replaces the teal glass look described under "Goal" above.
 - **To do:** `public/og.png` still shows the old interface.

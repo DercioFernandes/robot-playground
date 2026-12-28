@@ -35,6 +35,8 @@ interface Props {
   nav: { text: string; active: boolean; onStop: () => void } | null;
   /** One line shown over the scene when nothing is going on. */
   hint: string;
+  /** Recorded moves can be played (G1 with SONIC on). */
+  canDance: boolean;
   /** Sits above the caption on touch screens. */
   joystick: ReactNode;
   /** Top edge of the stage, so the 3D view can keep the robot above it. */
@@ -192,7 +194,7 @@ export function AgentConsole(p: Props) {
               <p className="text-center text-sm text-slate-200">{p.hint}</p>
               {brain.available && !p.small && (
                 <div className="flex gap-1.5">
-                  {EXAMPLES.map((e) => (
+                  {(p.canDance ? ['Do the Macarena', ...EXAMPLES.slice(1)] : EXAMPLES).map((e) => (
                     <button key={e} type="button" disabled={p.disabled} onClick={() => send(e)} className="pointer-events-auto min-h-9 rounded-full bg-slate-900/90 px-3.5 text-sm text-white hover:bg-slate-800">
                       {e}
                     </button>

@@ -4,6 +4,8 @@
  * noise); planner results are delivered `--latency` control ticks late.
  *
  *   node --experimental-strip-types tools/sonic-eval.mjs <models dir> [--latency 12] [--only name]
+ *
+ * With --clips <dir> it plays recorded moves instead: <dir>/<clip name>/{joint_pos,body_pos,body_quat}.csv.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,7 +58,11 @@ async function runPlan(r) {
 
 const tracker = new S.SonicTracker(net(enc), net(dec)), commander = new S.SonicCommander();
 commander.leadTime = +arg('--lead-time', commander.leadTime);
-const CASES = [
+const clips = arg('--clips', '');
+const CASES = clips ? fs.readdirSync(clips, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => {
+  const clip = S.clipFromCsv(...['joint_pos', 'body_pos', 'body_quat'].map((f) => fs.readFileSync(path.join(clips, d.name, `${f}.csv`), 'utf8')));
+  return { name: d.name, clip, cmd: () => [0, 0, 0], T: Math.ceil(clip.n / 50) + 6 };
+}) : [
   { name: 'stand', cmd: () => [0, 0, 0], T: 6 },
   { name: 'forward 0.5', cmd: () => [0.5, 0, 0], T: 9 },
   { name: 'forward 1.0', cmd: () => [1, 0, 0], T: 9 },
@@ -79,7 +85,7 @@ for (const c of CASES.filter((x) => only.split(',').some((o) => x.name.includes(
   tracker.reset(); commander.reset(); commander.style = c.style ?? null;
   const first = await runPlan(commander.firstRequest());
   tracker.accept(S.resample(first.qpos, first.frames), 0);
-  let pending = null, fell = null, minZ = 9, yaw = 0, prev = 0, track = 0, plans = 0, mark = null, ctl = 0, atStop = 0, peak = 0, settled = 0;
+  let pending = null, fell = null, minZ = 9, yaw = 0, prev = 0, track = 0, plans = 0, mark = null, ctl = 0, atStop = 0, peak = 0, settled = 0, playing = false, clipEnd = null, far = 0;
   const N = c.T * 50;
   for (let k = 0; k < N; k++) {
     const q = data.qpos, quat = q.slice(3, 7), h = S.headingOf(quat);
@@ -88,7 +94,10 @@ for (const c of CASES.filter((x) => only.split(',').some((o) => x.name.includes(
     if (c.goal) { peak = Math.max(peak, yaw); if (Math.abs(yaw - c.goal) > 0.15) settled = k / 50; }
     if (k === N - 200) mark = { x: q[0], y: q[1], yaw, k };
     if (pending && k >= pending.at) { tracker.accept(S.resample(pending.res.qpos, pending.res.frames), pending.gen); pending = null; }
-    const due = commander.tick(c.cmd(k / 50, yaw), tracker, !!pending, latency + 2);
+    if (c.clip && k === 50) { tracker.play(c.clip); playing = true; pending = null; }
+    if (playing && tracker.motion.n - tracker.frame <= latency + 7) { playing = false; commander.resume(tracker, latency + 2); clipEnd = [q[0], q[1], yaw]; }
+    far = Math.max(far, Math.hypot(q[0], q[1]));
+    const due = playing ? null : commander.tick(c.cmd(k / 50, yaw), tracker, !!pending, latency + 2);
     if (due) { pending = { at: k + latency, gen: due.gen, res: await runPlan(due.req) }; plans++; }
     const [w, x, y, z] = quat;
     const t0 = performance.now();
@@ -107,7 +116,7 @@ for (const c of CASES.filter((x) => only.split(',').some((o) => x.name.includes(
   const dt = (N - mark?.k) / 50, dyaw = mark ? yaw - mark.yaw : 0, mid = mark ? mark.yaw + dyaw / 2 : 0;
   const dx = data.qpos[0] - mark?.x, dy = data.qpos[1] - mark?.y;
   if (fell) bad++;
-  const extra = c.stopAt ? `coast after stop=${((yaw - atStop) * 57.3).toFixed(0)}deg` : c.goal ? `final=${(yaw * 57.3).toFixed(0)}deg peak=${(peak * 57.3).toFixed(0)} settled=${settled}s` : '';
+  const extra = clipEnd ? `wander=${far.toFixed(2)}m, after the clip: moved ${Math.hypot(data.qpos[0] - clipEnd[0], data.qpos[1] - clipEnd[1]).toFixed(2)}m turned ${((yaw - clipEnd[2]) * 57.3).toFixed(0)}deg` : c.stopAt ? `coast after stop=${((yaw - atStop) * 57.3).toFixed(0)}deg` : c.goal ? `final=${(yaw * 57.3).toFixed(0)}deg peak=${(peak * 57.3).toFixed(0)} settled=${settled}s` : '';
   console.log(c.name.padEnd(16), fell ? `FELL at ${fell}s` : 'upright', `minZ=${minZ.toFixed(2)} plans=${plans} jointErr=${((track / N) * 57.3).toFixed(1)}deg ctl=${(ctl / N).toFixed(1)}ms`,
     mark && !fell ? `last4s: vx=${((dx * Math.cos(mid) + dy * Math.sin(mid)) / dt).toFixed(2)} vy=${((-dx * Math.sin(mid) + dy * Math.cos(mid)) / dt).toFixed(2)} wz=${(dyaw / dt).toFixed(2)}` : '', extra);
 }

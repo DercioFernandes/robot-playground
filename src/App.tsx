@@ -14,6 +14,7 @@ import { SoundEngine } from './audio/SoundEngine';
 import type { CameraMode, RenderQuality } from './render/SceneRenderer';
 import { SimRuntime } from './sim/SimRuntime';
 import { baseUrl } from './sim/mujoco';
+import { MovePlayer } from './sim/sonic/MovePlayer';
 import type { SonicPilot } from './sim/sonic/SonicPilot';
 import type { RobotState, SimTelemetry } from './sim/types';
 import { AgentConsole } from './ui/AgentConsole';
@@ -59,6 +60,8 @@ export interface PlaygroundServices {
   navigation: ClassicalNavigator;
   /** Agent mode: Claude drives through the robot's sensors and motion primitives (not the classical planner). */
   agent: { body: AgentRobot; bridge: RobotAgentBridge; brain: AgentBrain };
+  /** Recorded dances and gestures (G1 with SONIC on). */
+  moves: MovePlayer;
   regions: () => RegionsDoc | null;
 }
 
@@ -121,6 +124,7 @@ export default function App() {
     inputRef.current = input;
     const robot = () => rt.controller;
     const regionsGetter = () => regionsRef.current;
+    const moves = new MovePlayer(() => rt.activeSonic, () => rt.perception?.upright(0.45) ?? true);
     services.current = {
       runtime: rt,
       localization: new EstimatedLocalization(() => rt.perception, robot, regionsGetter),
@@ -134,10 +138,14 @@ export default function App() {
       ),
       agent: (() => {
         const body = new AgentRobot(() => rt.perception, robot, () => labelsRef.current, (w) => rt.captureEye(w));
-        const bridge = new RobotAgentBridge(body);
-        const brain = new AgentBrain(new ProxyTransport(), bridge, (why) => body.stop('cancelled', why));
+        const bridge = new RobotAgentBridge(body, moves);
+        const brain = new AgentBrain(new ProxyTransport(), bridge, (why) => {
+          body.stop('cancelled', why);
+          moves.stop();
+        });
         return { body, bridge, brain };
       })(),
+      moves,
       regions: regionsGetter,
     };
     (window as unknown as { playground: PlaygroundServices }).playground = services.current;
@@ -146,6 +154,9 @@ export default function App() {
     rt.autopilot = (t, dt) => {
       nav.tick(t, dt);
       agent.body.tick(t, dt);
+      // Walking somewhere ends a move.
+      if (nav.active || agent.body.busy) moves.stop();
+      moves.tick(t);
     };
     const unsubNav = nav.onStatus(setNavStatus);
     input.onAction = (a) => {
@@ -178,6 +189,7 @@ export default function App() {
         snd.tick(rt, dt, doc ? (regionAt(doc, p[0], p[1], p[2])?.id ?? null) : null);
       }
       const a = input.sample(dt);
+      if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) >= 0.15) moves.stop();
       if (nav.active) {
         // Driving by hand takes over from the navigator.
         if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) return;
@@ -255,6 +267,7 @@ export default function App() {
         // The robot localizes on its saved map for this floor, if one was built.
         rt.perception?.setContext({ scene: sceneId, robot: robotId, floors: doc?.floors ?? [{ id: 'ground', z: 0 }] });
         rt.setCameraMode(camera);
+        services.current?.moves.notify();
         setLoading(null);
       })
       .catch((e: Error) => {
@@ -330,10 +343,12 @@ export default function App() {
         sonicRef.current = await SonicPilot.load((message) => setSonic({ state: 'loading', message }));
         sonicRef.current.onError = (message) => {
           rtRef.current?.setSonic(null);
+          services.current?.moves.notify();
           setSonic({ state: 'error', message });
         };
       }
       rtRef.current?.setSonic(sonicRef.current);
+      services.current?.moves.notify();
       setSonic({ state: 'on' });
     } catch (e) {
       console.error('SONIC', e);
@@ -342,6 +357,7 @@ export default function App() {
   }, []);
   const disableSonic = useCallback(() => {
     rtRef.current?.setSonic(null);
+    services.current?.moves.notify();
     setSonic({ state: 'off' });
   }, []);
   const onSonicStyle = useCallback((mode: number | null) => {
@@ -355,6 +371,12 @@ export default function App() {
   }, []);
   /** Navigation status takes over the caption from an older answer. */
   const clearCaption = () => setHiddenBefore(services.current?.agent.brain.log.length ?? 0);
+  /** A move and walking cannot share the legs, so the button ends whatever is walking. */
+  const onMove = useCallback(() => {
+    const s = services.current;
+    if (s?.navigation.active) s.navigation.cancel('Cancelled: you started a move.');
+    if (s?.agent.brain.running) s.agent.brain.cancel('Cancelled: you started a move.');
+  }, []);
   const onNavGo = useCallback((id: string) => {
     clearCaption();
     services.current?.navigation.goToRegion(id);
@@ -467,6 +489,7 @@ export default function App() {
                   ? 'W A S D fly the camera, Q and E go down and up. Arrow keys drive the robot.'
                   : 'Drive with W A S D, or tell the robot what to do.'
             }
+            canDance={services.current.moves.available}
             joystick={touch && !(shown.includes('drive') && innerHeight < 700) ? <Joystick onChange={(f, t) => inputRef.current?.setJoystick(f, 0, t)} /> : null}
             onOcclude={onOcclude}
           />
@@ -557,7 +580,7 @@ export default function App() {
                 onGo={onNavGo}
                 onCancel={onNavCancel}
               />
-              {robotId === 'g1' && !touch && <SonicControls status={sonic} onEnable={enableSonic} onDisable={disableSonic} onStyle={onSonicStyle} />}
+              {robotId === 'g1' && !touch && <SonicControls status={sonic} onEnable={enableSonic} onDisable={disableSonic} onStyle={onSonicStyle} moves={services.current?.moves ?? null} onMove={onMove} />}
             </Controls>
           </div>
         )}

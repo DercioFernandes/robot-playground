@@ -2,6 +2,7 @@
  * Plain-language view of an agent run, for the captions and the mission log.
  * The log itself (AgentBrain) stays a flat list; everything here is derived from it.
  */
+import { SONIC_MOVES } from '../sim/sonic/moves';
 import type { ToolCall } from './AgentBridge';
 import type { ChatEntry } from './AgentBrain';
 
@@ -42,6 +43,10 @@ function phrases({ name, input }: ToolCall): [doing: string, done: string, act: 
       return Number(input.distance_m) < 0 ? ['Backing up', 'Backed up', 'back up'] : ['Walking forward', 'Walked forward', 'walk forward'];
     case 'turn':
       return Number(input.degrees) < 0 ? ['Turning right', 'Turned right', 'turn right'] : ['Turning left', 'Turned left', 'turn left'];
+    case 'perform': {
+      const move = SONIC_MOVES.find((m) => m.id === input.move)?.label ?? String(input.move);
+      return [`Performing ${move}`, `Performed ${move}`, `perform ${move}`];
+    }
     case 'stop':
       return ['Stopping', 'Stood still', 'stop'];
     default:
@@ -57,10 +62,12 @@ const OUTCOMES: Record<string, string> = {
   cancelled: 'stopped',
   not_localized: 'position unknown',
   too_far: 'too far',
+  unavailable: 'needs SONIC',
+  no_space: 'not enough room',
 };
 
 /** Outcomes where the robot never started, so "Walked" would be untrue. */
-const REFUSED = new Set(['not_localized', 'too_far']);
+const REFUSED = new Set(['not_localized', 'too_far', 'unavailable', 'no_space', 'error']);
 
 export interface StepView {
   title: string;
