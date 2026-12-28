@@ -2,6 +2,13 @@
 
 This is a non-commercial portfolio demo. Each third-party asset below is used under its own license; licenses were checked against the source repositories in December 2026.
 
+## License of this repository
+
+The original code and assets of this project have no open-source license: all rights reserved. Third-party parts keep their own licenses, listed below. Full texts of the ones that must travel with the files are in [`LICENSES/`](LICENSES/):
+
+- `Apache-2.0.txt`: mjlab and unitree_rl_mjlab robot models, the G1 policy, and `src/sim/sonic/core.ts`.
+- `BSD-3-Clause-Unitree-G1.txt`, `BSD-3-Clause-Unitree-Go2.txt`: Unitree's robot models and meshes.
+
 ## Robot models
 
 | Asset | Source | License |
