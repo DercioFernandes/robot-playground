@@ -936,8 +936,11 @@ def build_house(kaykit=None, models=None) -> None:
   place(b, "ceramic_vase_01", tx, ty, 0.75, E, f, collide=False, lint=False)
   for xx in (tx - 0.45, tx + 0.45):
     place(b, "modern_ceiling_lamp_01", xx, ty, H1 - 0.95, E, f, collide=False, lint=False)
-  place(b, "modern_wooden_cabinet", 0.0, YR + TI + 0.22, 0, N, f, fit=("w", 2.0), label="sideboard")
-  art(b, f, "x", YR + TI, 1, 0.0, 1.65, 1.5, 0.75, "art_cream", "art_sage", "art_terra")
+  # sideboard + print centred on the solid wall between the hall opening (x -0.5) and the living
+  # opening (x 1.6), so neither overhangs the opening
+  sbc = (STAIR_X0 + 1.6) / 2
+  place(b, "modern_wooden_cabinet", sbc, YR + TI + 0.2, 0, N, f, fit=("w", 1.8), label="sideboard")
+  art(b, f, "x", YR + TI, 1, sbc, 1.65, 1.4, 0.7, "art_cream", "art_sage", "art_terra")
 
   # --- FAMILY SITTING AREA (back right) ------------------------------------------------------
   rug(b, f, 3.0, 2.3, 5.6, 4.9, "fabric_rug_terra")
