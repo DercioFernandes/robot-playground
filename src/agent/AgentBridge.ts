@@ -9,6 +9,8 @@
  * classical planner (owner decision).
  */
 import type { AgentRobot } from './AgentRobot';
+import type { MovePlayer } from '../sim/sonic/MovePlayer';
+import { SONIC_MOVES } from '../sim/sonic/moves';
 import { MAX_WALK_TO_M } from './AgentRobot';
 
 export interface ToolDefinition {
@@ -105,6 +107,20 @@ export const AGENT_TOOLS: ToolDefinition[] = [
   },
 ];
 
+/** Offered only while the robot can do it (G1 with SONIC on). */
+const PERFORM: ToolDefinition = {
+  name: 'perform',
+  description:
+    `Do a recorded whole-body move on the spot, then stand still: ${SONIC_MOVES.map((m) => `${m.id} (${m.about}, ${Math.round(m.seconds)} s)`).join('; ')}. ` +
+    "Use it when the user asks for a dance, a trick or some fun, picking the closest move. You may also add one short move of your own accord to be playful, for example to celebrate finding something, but never before the task is done and at most once per request. Needs free space around the robot: 'no_space' names open spots on the map, so walk to one and try again; after two refusals choose a smaller move instead.",
+  input_schema: {
+    type: 'object',
+    properties: { move: { type: 'string', enum: SONIC_MOVES.map((m) => m.id) } },
+    required: ['move'],
+    additionalProperties: false,
+  },
+};
+
 export interface AgentBridge {
   readonly enabled: boolean;
   readonly tools: ToolDefinition[];
@@ -116,8 +132,14 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 /** Runs tool calls on the robot. Motion tools resolve when the motion ends. */
 export class RobotAgentBridge implements AgentBridge {
   readonly enabled = true;
-  readonly tools = AGENT_TOOLS;
-  constructor(readonly body: AgentRobot) {}
+  constructor(
+    readonly body: AgentRobot,
+    readonly moves: MovePlayer,
+  ) {}
+
+  get tools(): ToolDefinition[] {
+    return this.moves.available ? [...AGENT_TOOLS, PERFORM] : AGENT_TOOLS;
+  }
 
   async execute(call: ToolCall): Promise<ToolResult> {
     const b = this.body;
@@ -154,6 +176,15 @@ export class RobotAgentBridge implements AgentBridge {
         const d = num(i.degrees);
         if (d === null) return { ok: false, content: null, error: 'turn needs numeric degrees.' };
         const r = await b.turn(d);
+        return { ok: r.ok, content: r };
+      }
+      case 'perform': {
+        const move = SONIC_MOVES.find((m) => m.id === i.move);
+        if (!move) return { ok: false, content: null, error: `perform needs a move: ${SONIC_MOVES.map((m) => m.id).join(', ')}.` };
+        const near = b.clearance();
+        if (near.nearest_m < move.space)
+          return { ok: false, content: { ok: false, outcome: 'no_space', detail: `${move.label} needs ${move.space} m free all around; the nearest thing is ${near.nearest_m} m away (${near.dir}).${b.openSpots(move.space)}` } };
+        const r = await this.moves.play(move.id);
         return { ok: r.ok, content: r };
       }
       case 'stop':

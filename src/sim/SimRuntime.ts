@@ -180,7 +180,12 @@ export class SimRuntime {
 
   /** GEAR-SONIC pilot in use (G1 only); survives scene changes. */
   private sonic: SonicPilot | null = null;
+  /** The pilot in control of the current robot, or null. */
+  get activeSonic(): SonicPilot | null {
+    return this.controller?.robotId === 'g1' ? this.sonic : null;
+  }
   setSonic(pilot: SonicPilot | null): void {
+    this.sonic?.stopClip();
     this.sonic = pilot;
     if (this.controller?.robotId === 'g1') this.controller.setSonic(pilot);
   }

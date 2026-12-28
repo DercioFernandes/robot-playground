@@ -45,6 +45,8 @@ function describe(call: ToolCall, content: unknown, error?: string): string {
       return `walk ${Number(i.distance_m).toFixed(1)} m → ${c?.outcome}`;
     case 'turn':
       return `turn ${Math.round(Number(i.degrees))}° → ${c?.outcome}`;
+    case 'perform':
+      return `perform ${i.move} → ${c?.outcome}${c?.detail ? `: ${c.detail}` : ''}`;
     case 'observe': {
       const room = (c?.room as { label?: string } | null)?.label;
       return `observe → ${c?.localized ? `in ${room ?? 'an unlabelled area'}` : 'not localized'}`;

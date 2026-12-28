@@ -62,4 +62,5 @@ Ambience beds: CC0 recordings from Freesound by markystar, gokalp_gonen, Julien_
 ## NVIDIA GEAR-SONIC (optional, downloaded by the visitor)
 
 - **Models** (`model_encoder.onnx`, `model_decoder.onnx`, `planner_sonic.onnx`): [nvidia/GEAR-SONIC](https://huggingface.co/nvidia/GEAR-SONIC), NVIDIA Open Model License. Not stored in this repo: the browser fetches them from Hugging Face when SONIC is switched on. "Licensed by NVIDIA Corporation under the NVIDIA Open Model License."
+- **Motion clips** (Macarena, party dance, kick, squat, lunge, hops): example references from [NVlabs/GR00T-WholeBodyControl](https://github.com/NVlabs/GR00T-WholeBodyControl) `gear_sonic_deploy/reference/example`. Not stored in this repo: the browser fetches them from that repository when a move is first played.
 - **Code**: `src/sim/sonic/core.ts` is a TypeScript port of parts of [NVlabs/GR00T-WholeBodyControl](https://github.com/NVlabs/GR00T-WholeBodyControl) (`gear_sonic_deploy`), Apache-2.0. Changed: rewritten for the browser, own velocity-to-planner mapping.

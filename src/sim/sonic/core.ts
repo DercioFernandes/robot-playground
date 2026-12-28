@@ -105,11 +105,56 @@ export function resample(qpos: ArrayLike<number>, frames: number): Motion {
     m.quat.set(slerp(qa, qb, w), f * 4);
     for (let j = 0; j < NJ; j++) m.q[f * NJ + j] = (1 - w) * qpos[a + 7 + LAB_TO_MJ[j]] + w * qpos[b + 7 + LAB_TO_MJ[j]];
   }
+  return differentiate(m);
+}
+
+/** Fill in joint velocities by finite differences. */
+function differentiate(m: Motion): Motion {
   for (let f = 0; f < m.n; f++) {
     const g = Math.min(f, m.n - 2);
     for (let j = 0; j < NJ; j++) m.dq[f * NJ + j] = (m.q[(g + 1) * NJ + j] - m.q[g * NJ + j]) * CONTROL_HZ;
   }
   return m;
+}
+
+/**
+ * A recorded clip in GEAR-SONIC's reference format: 50 Hz CSVs with a header row,
+ * joints in lab order, body 0 (the first columns) = pelvis, quaternions w-first.
+ */
+export function clipFromCsv(jointPos: string, bodyPos: string, bodyQuat: string): Motion {
+  const rows = (t: string) => t.trim().split('\n').slice(1).map((l) => l.split(',').map(Number));
+  const q = rows(jointPos), p = rows(bodyPos), r = rows(bodyQuat);
+  if (q.length < 2 || q.length !== p.length || q.length !== r.length || q[0].length !== NJ) throw new Error('Unexpected motion clip format');
+  const m = alloc(q.length);
+  for (let f = 0; f < m.n; f++) {
+    m.q.set(q[f], f * NJ);
+    m.pos.set(p[f].slice(0, 3), f * 3);
+    m.quat.set(r[f].slice(0, 4), f * 4);
+  }
+  if (![m.q, m.pos, m.quat].every((a) => a.every(Number.isFinite))) throw new Error('Unexpected motion clip format');
+  return differentiate(m);
+}
+
+/** Time taken to ease from the current reference into a clip's first pose. */
+export const CLIP_EASE_FRAMES = 40;
+/**
+ * `clip` moved to where `cur` stands at `frame` (same spot, same heading), with an
+ * ease-in from the current reference. Clips start in arbitrary poses, too far apart for `blend`.
+ */
+export function enterClip(cur: Motion, frame: number, clip: Motion): Motion {
+  const E = CLIP_EASE_FRAMES, m = alloc(E + clip.n), at = lastFrame(cur, frame + E);
+  const turn = quatMul(headingQuat(quatAt(cur, at)), conj(headingQuat(quatAt(clip, 0))));
+  const yaw = headingOf(turn), c = Math.cos(yaw), s = Math.sin(yaw);
+  for (let f = 0; f < m.n; f++) {
+    const b = Math.max(0, f - E), a = lastFrame(cur, frame + f);
+    const u = Math.min(f / E, 1), w = u * u * (3 - 2 * u);
+    const dx = clip.pos[b * 3] - clip.pos[0], dy = clip.pos[b * 3 + 1] - clip.pos[1];
+    const to = [cur.pos[at * 3] + c * dx - s * dy, cur.pos[at * 3 + 1] + s * dx + c * dy, clip.pos[b * 3 + 2]];
+    for (let i = 0; i < 3; i++) m.pos[f * 3 + i] = (1 - w) * cur.pos[a * 3 + i] + w * to[i];
+    m.quat.set(slerp(quatAt(cur, a), quatMul(turn, quatAt(clip, b)), w), f * 4);
+    for (let j = 0; j < NJ; j++) m.q[f * NJ + j] = (1 - w) * cur.q[a * NJ + j] + w * clip.q[b * NJ + j];
+  }
+  return differentiate(m);
 }
 
 /** Four 30 Hz planner context rows sampled from a motion, starting at 50 Hz frame `start`. */
@@ -207,6 +252,13 @@ export class SonicTracker {
       if (!m) return;
       this.motion = m;
     }
+    this.frame = 0;
+  }
+
+  /** Ease into a recorded clip from wherever the reference is now. */
+  play(clip: Motion): void {
+    if (!this.motion) return;
+    this.motion = enterClip(this.motion, this.frame, clip);
     this.frame = 0;
   }
 
@@ -317,6 +369,13 @@ export class SonicCommander {
     this.goalSet = false;
     this.last = { mode: -1, vx: 0, vy: 0, heading: 0 };
     this.since = 0;
+  }
+
+  /** Take over after a clip: hold the heading it reached and plan at the next tick. */
+  resume(tracker: SonicTracker, lead: number): void {
+    this.reset();
+    this.heading = tracker.refHeading(lead);
+    this.since = URGENT_TICKS;
   }
 
   firstRequest(): PlanRequest {
