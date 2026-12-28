@@ -37,7 +37,7 @@ jobs:
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           # Public Worker URL (repository *variable*, not a secret). The API key never comes near this build.
-          VITE_AGENT_PROXY_URL: ${{ vars.AGENT_PROXY_URL }}
+          VITE_AGENT_PROXY_URL: ${{ vars.AGENT_PROXY_URL || 'https://robot-playground-agent-proxy.dercio-demo.workers.dev' }}
 
       - uses: actions/upload-pages-artifact@v5
         with:
