@@ -18,6 +18,29 @@ export interface MatchResult {
   pose: Pose2D;
   /** Mean likelihood of the scan points at `pose` (0..1). */
   score: number;
+  /** Fraction of the points that fall on mapped cells (seen free or near a wall). */
+  known: number;
+  /** Mean likelihood over those points only: how well the scan fits where there is map to fit. */
+  knownScore: number;
+}
+
+/** Fit over the points that land on mapped cells; points in unexplored space don't count against it. */
+export function knownFit(grid: OccupancyGrid, field: Float32Array, pts: Float32Array, pose: Pose2D): { known: number; knownScore: number } {
+  const c = Math.cos(pose.theta), s = Math.sin(pose.theta);
+  const n = pts.length / 2;
+  const inv = 1 / grid.res;
+  let sum = 0, k = 0;
+  for (let i = 0; i < n; i++) {
+    const px = pts[i * 2], py = pts[i * 2 + 1];
+    const cx = Math.floor((pose.x + c * px - s * py - grid.ox) * inv);
+    const cy = Math.floor((pose.y + s * px + c * py - grid.oy) * inv);
+    if (cx < 0 || cy < 0 || cx >= grid.width || cy >= grid.height) continue;
+    const j = cy * grid.width + cx;
+    if (field[j] === 0 && grid.cells[j] === 0) continue; // never observed
+    sum += field[j];
+    k++;
+  }
+  return { known: n ? k / n : 0, knownScore: k ? sum / k : 0 };
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -63,15 +86,39 @@ export function scorePose(grid: OccupancyGrid, field: Float32Array, pts: Float32
   return n ? sum / n : 0;
 }
 
+/**
+ * Odometry prior for the match: the cost of moving the pose away from the
+ * odometry prediction, subtracted from the fit score when choosing the best
+ * pose (Cartographer's translation / rotation weights). Where the scan pins the
+ * pose (corners, many walls) the fit wins; where it does not (one long aisle,
+ * a sparse forward-only scan) the pose stays with odometry instead of sliding
+ * along the free direction.
+ */
+export interface MatchPrior {
+  /** Score cost per m² of translation away from the prediction. */
+  translation: number;
+  /** Score cost per rad² of rotation away from the prediction. */
+  rotation: number;
+}
+
+export const DEFAULT_PRIOR: MatchPrior = { translation: 2.5, rotation: 8 };
+
 /** Brute-force window search, then two refinements at half the step each. */
 export function correlativeMatch(
   grid: OccupancyGrid,
   pts: Float32Array,
   guess: Pose2D,
   win = { xy: 0.2, theta: (4 * Math.PI) / 180 },
+  prior: MatchPrior | null = DEFAULT_PRIOR,
 ): MatchResult {
   const field = grid.likelihood();
+  const cost = (p: Pose2D) => {
+    if (!prior) return 0;
+    const dx = p.x - guess.x, dy = p.y - guess.y, dt = wrap(p.theta - guess.theta);
+    return prior.translation * (dx * dx + dy * dy) + prior.rotation * dt * dt;
+  };
   let best = { pose: guess, score: scorePose(grid, field, pts, guess) };
+  let bestObj = best.score - cost(guess);
   let stepXY = grid.res;
   let stepT = (1 * Math.PI) / 180;
   let rangeXY = win.xy;
@@ -85,7 +132,11 @@ export function correlativeMatch(
         for (let iy = -nXY; iy <= nXY; iy++) {
           const p = { x: centre.x + ix * stepXY, y: centre.y + iy * stepXY, theta: th };
           const sc = scorePose(grid, field, pts, p);
-          if (sc > best.score) best = { pose: p, score: sc };
+          const obj = sc - cost(p);
+          if (obj > bestObj) {
+            bestObj = obj;
+            best = { pose: p, score: sc };
+          }
         }
     }
     rangeXY = stepXY;
@@ -94,7 +145,7 @@ export function correlativeMatch(
     stepT /= 2;
   }
   best.pose.theta = wrap(best.pose.theta);
-  return best;
+  return { ...best, ...knownFit(grid, field, pts, best.pose) };
 }
 
 export interface SlamStats {
@@ -122,8 +173,10 @@ export class ScanMatchSlam {
   /** Insert a scan after moving this far / turning this much. */
   insertDist = 0.15;
   insertAngle = (6 * Math.PI) / 180;
-  /** Below this fit score the match is not trusted. */
+  /** Below this fit (over the mapped part of the scan) the match is not trusted... */
   minScore = 0.35;
+  /** ...nor when less than this fraction of the scan overlaps the map. */
+  minKnown = 0.3;
 
   constructor(initial: Pose2D, size = 48, res = 0.05) {
     this.grid = OccupancyGrid.around(initial.x, initial.y, size, res);
@@ -149,7 +202,7 @@ export class ScanMatchSlam {
     if (this.occupied >= this.minOccupied) {
       result = correlativeMatch(this.grid, subsample(scan, 220), predicted);
       this.stats.lastScore = result.score;
-      if (result.score >= this.minScore) {
+      if (result.knownScore >= this.minScore && result.known >= this.minKnown) {
         pose = result.pose;
         this.stats.matched++;
         // map<-odom = pose (-) odom, i.e. pose (+) odom^-1

@@ -38,6 +38,8 @@ export interface LidarSpec {
   dropout: number;
   /** Shown in the UI: where the numbers come from. */
   note: string;
+  /** Sweeps merged into one 2D scan for SLAM / localization (default 1). */
+  scanAccumulate?: number;
 }
 
 export interface LidarScan {

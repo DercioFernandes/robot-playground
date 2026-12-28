@@ -68,18 +68,27 @@ export interface LidarMount {
 export class ScanProjector {
   private buf = new Float32Array(2 * 8192);
   private n = 0;
+  private sweeps = 0;
   private readonly tanSlope: number;
 
+  /**
+   * `accumulate`: sweeps merged into one scan. A sparse sensor (the Go2's L1
+   * keeps only ~100 in-band points per sweep, all in front) gives the matcher
+   * too little to pin the pose along a corridor; merging a few sweeps, each
+   * point already placed by odometry when it was measured, fills it in.
+   */
   constructor(
     private readonly sensors: SensorSuite,
     private readonly mount: LidarMount,
     readonly band: ScanBand = INDOOR_BAND,
+    readonly accumulate = 1,
   ) {
     this.tanSlope = Math.tan((band.slopeDeg * Math.PI) / 180);
   }
 
   reset(): void {
     this.n = 0;
+    this.sweeps = 0;
   }
 
   /** A batch of returns in the sensor frame, just measured. */
@@ -118,8 +127,13 @@ export class ScanProjector {
     this.buf = nb;
   }
 
-  /** Close the sweep: points in the robot frame at the current odometry pose. */
-  endSweep(stamp: number): Scan2D {
+  /**
+   * Close the sweep: points in the robot frame at the current odometry pose.
+   * Returns null while sweeps are still being accumulated.
+   */
+  endSweep(stamp: number): Scan2D | null {
+    if (++this.sweeps < this.accumulate) return null;
+    this.sweeps = 0;
     const o = this.sensors.odom;
     const c = Math.cos(o.yaw), s = Math.sin(o.yaw);
     const seen = new Set<number>();

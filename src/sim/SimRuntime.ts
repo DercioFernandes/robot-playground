@@ -138,7 +138,7 @@ export class SimRuntime {
     this.lidar = opts.lidar ? new Lidar(mj, this.model, this.data, opts.lidar) : null;
     if (this.lidar && ctl.sensors && opts.lidar) {
       const body = mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.lidar.body);
-      this.perception = new RobotPerception(ctl.sensors, this.lidar, { body, pos: opts.lidar.pos, pitch: opts.lidar.pitch }, opts.outdoor ? OUTDOOR_BAND : INDOOR_BAND);
+      this.perception = new RobotPerception(ctl.sensors, this.lidar, { body, pos: opts.lidar.pos, pitch: opts.lidar.pitch }, opts.outdoor ? OUTDOOR_BAND : INDOOR_BAND, opts.lidar.scanAccumulate ?? 1);
       if (opts.depth) {
         this.depth = new Lidar(mj, this.model, this.data, opts.depth, 0.2);
         const dBody = mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.depth.body);

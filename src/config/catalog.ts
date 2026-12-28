@@ -152,6 +152,8 @@ export const ROBOTS: Record<string, RobotEntry> = {
       rangeNoise: 0.02,
       dropout: 0.02,
       note: 'Unitree spec: 360° × 90°, 21,600 pts/s, 0.05–30 m. Simulated at the full rate.',
+      // Tilted dome: only the front half sees walls inside the scan band, ~100 points a sweep.
+      scanAccumulate: 3,
     },
   },
 };

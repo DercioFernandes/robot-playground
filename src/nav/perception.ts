@@ -53,8 +53,9 @@ export class RobotPerception {
     private readonly lidar: Lidar,
     mount: LidarMount,
     band: ScanBand,
+    accumulate = 1,
   ) {
-    this.projector = new ScanProjector(sensors, mount, band);
+    this.projector = new ScanProjector(sensors, mount, band, accumulate);
     lidar.onPoints = (p, n) => this.projector.addPoints(p, n);
     lidar.onSweep = (s) => this.onSweep(s.stamp);
   }
@@ -223,6 +224,7 @@ export class RobotPerception {
   private onSweep(stamp: number): void {
     const t0 = performance.now();
     const scan = this.projector.endSweep(stamp);
+    if (!scan) return;
     this.lastScan = scan;
     // A fallen robot's scans are tilted garbage: keep dead-reckoning, don't update the map or the particles.
     if (!this.upright()) {
