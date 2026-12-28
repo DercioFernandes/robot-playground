@@ -379,3 +379,16 @@ Built with `tools/map-all.js` (drives `tools/map-drive.js` on every floor; the r
 - Go2: all six scenes (factory and city_park rebuilt after the SLAM fix below).
 - **Go2 SLAM fix (2026-12-28).** Cause: the L1 is mounted tilted, so only the front half of the dome sees walls inside the scan band (~100 points a sweep); along an aisle or across an open lawn the brute-force matcher found many equally good poses and random-walked up to its 0.2 m window every sweep (4 m mean error in the factory, 20 m in the park). Fixes in `src/nav/slam.ts` / `scan2d.ts`: (1) an odometry prior in the match (translation 2.5/m², rotation 8/rad², like Cartographer's weights), so an uninformative scan leaves the pose with odometry; (2) Go2 merges 3 sweeps per scan (`scanAccumulate` in the catalog); (3) a match is accepted on its fit over the points that land on mapped cells (min 30 % overlap), so exploring new ground no longer rejects good matches. Result: Go2 factory mean 0.20 m / max 0.54 m, park 0.21 / 0.51; G1 factory improved to 0.06 / 0.12.
 - `tools/map-runner.mjs <base> <scene> <robot> [size]` runs a mapping walk in its own headless GPU browser: a covered desktop browser window gets throttled to ~1 fps by Chrome.
+
+## Interface overhaul (2026-12-28, branch `gui-agent`)
+
+Owner picked a merge of two mockups: captions over the scene while you watch, a mission log when you want the evidence.
+
+- **`src/ui/AgentConsole.tsx`** holds both views; they are never on screen together. Caption, a ticker of the newest 6 steps (3 on phones) and one input bar. Clicking a step opens the log at that step. The log is docked (440 px, the robot is re-centred with `SceneRenderer.setRightInset`) from 1024 px, and covers the view below that.
+- **`src/agent/steps.ts`** turns the flat agent log into turns and plain-language steps. Most replies from Claude have no text, so the caption falls back to the current action ("Turning left"). Future steps are never shown, because the agent decides them as it goes.
+- `ChatEntry` tool entries are pushed when a call starts and filled in when it ends; stopping leaves a note in the log.
+- The last answer leaves the scene when you drive by hand or change robot or scene. It stays in the log.
+- **Panels** (Map, Drive, Telemetry) are closed by default and open from the header. When the free width is under 940 px only the newest is shown.
+- **Theme:** warm neutrals (the `slate` scale is remapped in `src/index.css`) and one coral accent. In Telemetry, "true" is now blue so it can't be confused with the accent.
+- This replaces the teal glass look described under "Goal" above.
+- **To do:** `public/og.png` still shows the old interface.

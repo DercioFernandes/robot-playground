@@ -53,9 +53,9 @@ function renderGrid(grid: OccupancyGrid, stamp: number): MapLayer {
       const g = src[i];
       // walls are drawn one cell thicker so they survive downscaling
       if (g < 100 || wall(x + 1, y) || wall(x, y + 1) || wall(x + 1, y + 1)) {
-        px[i] = 204; px[i + 1] = 251; px[i + 2] = 241; px[i + 3] = 255;
+        px[i] = 240; px[i + 1] = 230; px[i + 2] = 214; px[i + 3] = 255;
       } else if (g > 230) {
-        px[i] = 51; px[i + 1] = 65; px[i + 2] = 85; px[i + 3] = 240; // free
+        px[i] = 78; px[i + 1] = 68; px[i + 2] = 58; px[i + 3] = 240; // free
       } else px[i + 3] = 0; // unknown
     }
   const canvas = document.createElement('canvas');
@@ -199,7 +199,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
       const g = c.getContext('2d')!;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
-      g.fillStyle = 'rgba(2,6,23,0.6)';
+      g.fillStyle = 'rgba(22,19,15,0.6)';
       g.fillRect(0, 0, w, h);
 
       const pose = p.pose() ?? p.odomPose();
@@ -262,7 +262,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
       const nv = navRef.current;
       const cm = nv?.costmap;
       if (cm && cm.liveObstacles > 0) {
-        g.fillStyle = 'rgba(251,146,60,0.95)';
+        g.fillStyle = 'rgba(250,204,21,0.95)';
         const span = Math.hypot(w, h) / s / 2 + 0.5;
         const x0 = Math.max(0, cm.cellX(pose.x - span)), x1 = Math.min(cm.width - 1, cm.cellX(pose.x + span));
         const y0 = Math.max(0, cm.cellY(pose.y - span)), y1 = Math.min(cm.height - 1, cm.cellY(pose.y + span));
@@ -272,7 +272,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
       }
       const ns = nv?.getStatus();
       if (ns && ns.path.length > 1 && NAV_ACTIVE.has(ns.state)) {
-        g.strokeStyle = 'rgba(94,234,212,0.95)';
+        g.strokeStyle = 'rgba(255,106,71,0.95)';
         g.lineWidth = 2.5 / s;
         g.lineJoin = 'round';
         g.lineCap = 'round';
@@ -284,8 +284,8 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
       g.restore();
       if (ns?.goal && (NAV_ACTIVE.has(ns.state) || ns.state === 'arrived')) {
         const [gu, gv] = toScreen(ns.goal.x, ns.goal.y);
-        g.strokeStyle = ns.state === 'arrived' ? 'rgba(110,231,183,0.95)' : 'rgba(94,234,212,0.95)';
-        g.fillStyle = 'rgba(2,6,23,0.6)';
+        g.strokeStyle = ns.state === 'arrived' ? 'rgba(110,231,183,0.95)' : 'rgba(255,106,71,0.95)';
+        g.fillStyle = 'rgba(22,19,15,0.6)';
         g.lineWidth = 2;
         g.beginPath();
         g.arc(gu, gv, 6, 0, 2 * Math.PI);
@@ -316,7 +316,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.lineWidth = 3;
-        g.strokeStyle = 'rgba(2,6,23,0.85)';
+        g.strokeStyle = 'rgba(22,19,15,0.85)';
         g.fillStyle = 'rgba(226,232,240,0.9)';
         const boxes: number[][] = [[cxp - 12, cyp - 12, cxp + 12, cyp + 12]]; // keep the robot clear
         if (headingUp) boxes.push([w - 28, 0, w, 28]); // and the north marker
@@ -398,7 +398,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
         aria-label={`Robot map: ${pillNav ?? info.region ?? 'show'}`}
         className={cx(
           'pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border bg-slate-950/85 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md hover:bg-slate-900/80',
-          pillNav ? 'border-teal-300/40 text-teal-100' : 'border-white/10 text-slate-200',
+          pillNav ? 'border-accent-300/40 text-accent-100' : 'border-white/10 text-slate-200',
         )}
       >
         <MapIcon size={15} className="shrink-0 text-pink-300" />
@@ -421,7 +421,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
       <div className="flex items-center gap-1 px-1 pb-1.5">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-semibold text-white">{info.region ?? (info.mode === 'off' ? 'Robot map' : 'Unlabelled area')}</p>
-          <p className={cx('truncate text-[10px]', navLine ? 'text-teal-200' : 'text-slate-300')} title={navLine ?? info.note ?? info.status}>
+          <p className={cx('truncate text-[11px]', navLine ? 'text-accent-200' : 'text-slate-300')} title={navLine ?? info.note ?? info.status}>
             {navLine ?? info.status}
           </p>
         </div>
@@ -442,7 +442,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
         role="img"
       />
       <div className="flex items-center gap-1 pt-1.5">
-        <button type="button" className={cx(btn, headingUp && 'bg-teal-300/15 text-teal-200')} aria-pressed={headingUp} aria-label="Heading up" title="Heading up" onClick={() => setHeadingUp((v) => !v)}>
+        <button type="button" className={cx(btn, headingUp && 'bg-accent-300/15 text-accent-200')} aria-pressed={headingUp} aria-label="Heading up" title="Heading up" onClick={() => setHeadingUp((v) => !v)}>
           <Compass size={15} />
         </button>
         <button type="button" className={cx(btn, ghost && 'bg-emerald-300/15 text-emerald-200')} aria-pressed={ghost} aria-label="Show true pose (debug)" title="Show true pose (debug)" onClick={() => setGhost((v) => !v)}>
@@ -472,7 +472,7 @@ export function Minimap({ runtime, regions, open, onOpen, small, wide, onOcclude
           </button>
         )}
       </div>
-      {ghost && <p className="px-1 pt-1 text-[10px] text-emerald-200/90">Green: true pose (debug only, not used by the robot)</p>}
+      {ghost && <p className="px-1 pt-1 text-[11px] text-emerald-200/90">Green: true pose (debug only, not used by the robot)</p>}
     </Panel>
   );
 }
@@ -494,7 +494,7 @@ function drawArrow(g: CanvasRenderingContext2D, x: number, y: number, angle: num
     g.stroke();
   } else {
     g.fillStyle = color;
-    g.strokeStyle = 'rgba(2,6,23,0.9)';
+    g.strokeStyle = 'rgba(22,19,15,0.9)';
     g.lineWidth = 1.5;
     g.fill();
     g.stroke();

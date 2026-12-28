@@ -87,8 +87,8 @@ export function NavControls(p: Props) {
               title={`${m.label} navigation`}
               onClick={() => p.onMode(m.id)}
               className={cx(
-                'flex h-8 items-center justify-center gap-1 rounded-lg text-[11px] font-medium',
-                on ? 'bg-teal-300/20 text-teal-100 ring-1 ring-teal-300/40' : 'text-slate-300 hover:bg-white/5',
+                'flex h-8 items-center justify-center gap-1 rounded-lg text-xs font-medium',
+                on ? 'bg-accent-300/20 text-accent-100 ring-1 ring-accent-300/40' : 'text-slate-300 hover:bg-white/5',
               )}
             >
               <Icon size={13} aria-hidden="true" />
@@ -101,7 +101,7 @@ export function NavControls(p: Props) {
       {p.mode === 'classical' && (
         <div className="space-y-2">
           {p.unavailable ? (
-            <p className="flex gap-1.5 text-[11px] leading-snug text-amber-200">
+            <p className="flex gap-1.5 text-xs leading-snug text-amber-200">
               <Bot size={14} className="mt-px shrink-0" aria-hidden="true" />
               {p.unavailable}
             </p>
@@ -139,20 +139,20 @@ export function NavControls(p: Props) {
                   type="button"
                   disabled={!choice}
                   onClick={() => choice && p.onGo(choice)}
-                  className="h-9 rounded-lg bg-teal-300 px-3 text-xs font-semibold text-slate-950 hover:bg-teal-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-400"
+                  className="h-9 rounded-lg bg-accent-400 px-3 text-xs font-semibold text-slate-950 hover:bg-accent-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-400"
                 >
                   Go
                 </button>
               </div>
-              <p className="text-[11px] leading-snug text-slate-300">Or tap a spot on the robot map. Driving by hand cancels the goal.</p>
+              <p className="text-xs leading-snug text-slate-300">Or tap a spot on the robot map. Driving by hand cancels the goal.</p>
             </>
           )}
           {(p.status.goal || p.status.message) && p.status.state !== 'idle' ? (
             <div className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-1.5">
-              <p className={cx('min-w-0 flex-1 text-[11px] leading-snug', tone)}>
+              <p className={cx('min-w-0 flex-1 text-xs leading-snug', tone)}>
                 {navSummary(p.status)}
                 {active && p.status.route.length > 2 && (
-                  <span className="block truncate text-[11px] text-slate-300">via {p.status.route.slice(1, -1).join(' › ')}</span>
+                  <span className="block truncate text-xs text-slate-300">via {p.status.route.slice(1, -1).join(' › ')}</span>
                 )}
               </p>
               {active && (
@@ -160,14 +160,14 @@ export function NavControls(p: Props) {
                   type="button"
                   onClick={p.onCancel}
                   aria-label="Stop navigation"
-                  className="flex h-7 shrink-0 items-center gap-1 rounded-md bg-white/10 px-2 text-[11px] text-slate-100 hover:bg-white/15"
+                  className="flex h-7 shrink-0 items-center gap-1 rounded-md bg-white/10 px-2 text-xs text-slate-100 hover:bg-white/15"
                 >
                   <Square size={11} aria-hidden="true" /> Stop
                 </button>
               )}
             </div>
           ) : (
-            p.status.state === 'idle' && p.status.message && <p className="text-[11px] text-slate-300">{p.status.message}</p>
+            p.status.state === 'idle' && p.status.message && <p className="text-xs text-slate-300">{p.status.message}</p>
           )}
         </div>
       )}
@@ -175,7 +175,7 @@ export function NavControls(p: Props) {
         {announce}
       </p>
       {p.mode === 'agent' && (
-        <p className="text-[11px] leading-snug text-slate-300">Open the Agent chat and tell the robot where to go. Claude plans and searches on its own, using only the robot's sensors, camera and map. Driving by hand stops it.</p>
+        <p className="text-xs leading-snug text-slate-300">Type in the bar at the bottom and tell the robot where to go. Claude plans and searches on its own, using only the robot's sensors, camera and map. Driving by hand stops it.</p>
       )}
     </div>
   );

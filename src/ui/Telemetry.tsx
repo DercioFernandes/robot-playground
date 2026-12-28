@@ -11,7 +11,7 @@ interface Props {
 
 const HISTORY = 240;
 
-/** Commanded (amber) vs measured (teal) forward speed over the last few seconds. */
+/** Commanded (amber) vs measured (blue) forward speed over the last few seconds. */
 function Sparkline({ cmd, est, act }: { cmd: number[]; est: number[]; act: number[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -46,7 +46,7 @@ function Sparkline({ cmd, est, act }: { cmd: number[]; est: number[]; act: numbe
       g.stroke();
     };
     line(cmd, '#fbbf24');
-    line(act, '#5eead4');
+    line(act, '#7dd3fc');
     line(est, '#f9a8d4');
   });
   return <canvas ref={ref} className="h-16 w-full" aria-hidden="true" />;
@@ -56,11 +56,11 @@ function Row({ label, cmd, est, act, unit }: { label: string; cmd: number; est?:
   return (
     <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr] items-baseline gap-2 font-mono text-xs tabular-nums">
       <span className="font-sans text-slate-300">
-        {label} <span className="text-[10px] text-slate-400">{unit}</span>
+        {label} <span className="text-[11px] text-slate-400">{unit}</span>
       </span>
       <span className="text-amber-300">{cmd.toFixed(2)}</span>
       <span className="text-pink-300">{est === undefined ? '—' : est.toFixed(2)}</span>
-      <span className="text-teal-200">{act.toFixed(2)}</span>
+      <span className="text-sky-200">{act.toFixed(2)}</span>
     </div>
   );
 }
@@ -68,7 +68,7 @@ function Row({ label, cmd, est, act, unit }: { label: string; cmd: number; est?:
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <div className="rounded-lg border border-white/5 bg-white/[0.03] px-2.5 py-1.5">
-      <div className="text-[10px] uppercase tracking-wider text-slate-300">{label}</div>
+      <div className="text-[11px] uppercase tracking-wider text-slate-300">{label}</div>
       <div className={cx('font-mono text-sm tabular-nums', warn ? 'text-amber-300' : 'text-slate-100')}>{value}</div>
     </div>
   );
@@ -98,15 +98,15 @@ export function Telemetry({ state, telemetry, policyLabel, regionLabel, compact 
     <Panel className="pointer-events-auto w-[min(19rem,calc(100vw-1.5rem))] space-y-3 p-3.5" aria-label="Telemetry" role="region">
       <div className="flex items-center justify-between">
         <SectionLabel>Telemetry</SectionLabel>
-        <span className="flex items-center gap-2 text-[10px] text-slate-300">
+        <span className="flex items-center gap-2 text-[11px] text-slate-300">
           <span className="inline-block h-0.5 w-3 bg-amber-300" /> cmd
           <span className="inline-block h-0.5 w-3 bg-pink-300" /> est.
-          <span className="inline-block h-0.5 w-3 bg-teal-300" /> true
+          <span className="inline-block h-0.5 w-3 bg-sky-300" /> true
         </span>
       </div>
       {!compact && <Sparkline cmd={hist.current.cmd} est={hist.current.est} act={hist.current.act} />}
       <div className="space-y-1">
-        <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr] gap-2 text-[10px] uppercase tracking-wider text-slate-300">
+        <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr] gap-2 text-[11px] uppercase tracking-wider text-slate-300">
           <span />
           <span>cmd</span>
           <span title="What the robot believes, from its own sensors">robot est.</span>

@@ -307,11 +307,15 @@ export class SceneRenderer {
     // a HUD panel covering the screen bottom: lift the view so the robot (screen centre) stays above it
     if (this.occludedFrom !== null) {
       const centre = h / 2 - shift;
-      const lift = Math.max(0, centre + 90 - this.occludedFrom);
+      const lift = Math.max(0, centre + Math.max(90, h * 0.14) - this.occludedFrom);
       shift += Math.min(lift, Math.max(0, centre - 260)); // never under the top-of-screen panels
     }
-    if (shift !== 0) this.perspective.setViewOffset(w, h, 0, shift, w, h);
+    // a panel docked on the right: keep the robot centred in what is left of the view
+    const side = this.rightInset / 2;
+    if (shift !== 0 || side !== 0) this.perspective.setViewOffset(w, h, side, shift, w, h);
     else this.perspective.clearViewOffset();
+    if (side !== 0) this.ortho.setViewOffset(w, h, side, 0, w, h);
+    else this.ortho.clearViewOffset();
     this.perspective.updateProjectionMatrix();
     this.updateOrtho();
   }
@@ -323,6 +327,15 @@ export class SceneRenderer {
     const v = y === null ? null : Math.round(y / 8) * 8;
     if (v === this.occludedFrom) return;
     this.occludedFrom = v;
+    this.resize();
+  }
+
+  private rightInset = 0;
+
+  /** Width (px) of a panel docked over the right edge of the view; 0 when there is none. */
+  setRightInset(px: number): void {
+    if (px === this.rightInset) return;
+    this.rightInset = px;
     this.resize();
   }
 
@@ -1014,9 +1027,10 @@ export class SceneRenderer {
   private renderLetterboxed(cam: THREE.PerspectiveCamera): void {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
-    const fw = Math.min(w, h * cam.aspect);
+    const room = Math.max(1, w - this.rightInset);
+    const fw = Math.min(room, h * cam.aspect);
     const fh = fw / cam.aspect;
-    const x = (w - fw) / 2, y = (h - fh) / 2;
+    const x = (room - fw) / 2, y = (h - fh) / 2;
     const r = this.renderer;
     const prev = r.getClearColor(new THREE.Color());
     const prevAlpha = r.getClearAlpha();

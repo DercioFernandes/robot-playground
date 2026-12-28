@@ -1,13 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter var", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Warm neutrals: the interface sits in the same light as the scenes. */
+  --color-slate-100: #f3eee6;
+  --color-slate-200: #e4ded4;
+  --color-slate-300: #d3cabd;
+  --color-slate-400: #b3a99b;
+  --color-slate-700: #4a4037;
+  --color-slate-800: #352d25;
+  --color-slate-900: #27211b;
+  --color-slate-950: #1d1915;
+
+  /* One accent, for what is selected or happening now. */
+  --color-accent-100: #ffdcd1;
+  --color-accent-200: #ffbfac;
+  --color-accent-300: #ff9477;
+  --color-accent-400: #ff6a47;
 }
 
-html, body, #root { height: 100%; background: #0b0e13; }
+html, body, #root { height: 100%; background: #15130f; }
 body { margin: 0; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
 
-:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+:focus-visible { outline: 2px solid #ff6a47; outline-offset: 2px; }
+/* the input bar draws the focus ring around itself */
+#agent-input:focus-visible { outline: none; }
 
 @keyframes loadbar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 @keyframes slidein { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }

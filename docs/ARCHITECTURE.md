@@ -157,7 +157,7 @@ The Agent mode is separate: it will drive through the robot interface only, not 
 ### Agent mode (`src/agent/`)
 
 ```
-AgentPanel (chat) -> AgentBrain (tool-use loop) -> ProxyTransport -> proxy/ Worker (key, model) -> Claude
+AgentConsole (captions, mission log) -> AgentBrain (tool-use loop) -> ProxyTransport -> proxy/ Worker (key, model) -> Claude
                                    |
                                    v
                      RobotAgentBridge.execute(tool) -> AgentRobot (sensing + motion primitives)

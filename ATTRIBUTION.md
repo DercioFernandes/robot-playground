@@ -18,6 +18,10 @@ The original code and assets of this project have no open-source license: all ri
 
 Changes made by `tools/model-prep/robots.py`: meshes decimated and re-exported as STL, actuators converted to mjlab-style position actuators with mjlab's gains, IMU sensors and a home keyframe added.
 
+## Interface font
+
+[Instrument Sans](https://github.com/Instrument/instrument-sans), SIL Open Font License 1.1, bundled from the npm package `@fontsource-variable/instrument-sans`. License text: `LICENSES/OFL-1.1-Instrument-Sans.txt`.
+
 ## Policies
 
 | Asset | Source | License |

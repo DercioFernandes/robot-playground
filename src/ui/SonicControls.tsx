@@ -25,7 +25,7 @@ export function SonicControls(p: { status: SonicStatus; onEnable: () => void; on
     <div className="space-y-2 border-t border-white/5 pt-3">
       <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
         <span>
-          SONIC controller <span className="ml-1 rounded bg-amber-300/10 px-1.5 py-0.5 text-[10px] text-amber-200">experimental</span>
+          SONIC controller <span className="ml-1 rounded bg-amber-300/10 px-1.5 py-0.5 text-xs text-amber-200">experimental</span>
         </span>
         <button
           type="button"
@@ -33,15 +33,15 @@ export function SonicControls(p: { status: SonicStatus; onEnable: () => void; on
           aria-checked={s.state === 'on'}
           disabled={s.state === 'loading'}
           onClick={s.state === 'on' ? p.onDisable : p.onEnable}
-          className={cx(btn, 'disabled:opacity-60', s.state === 'on' && 'border-teal-300/40 text-teal-200')}
+          className={cx(btn, 'disabled:opacity-60', s.state === 'on' && 'border-accent-300/40 text-accent-200')}
         >
           {s.state === 'on' ? 'On' : s.state === 'loading' ? 'Loading' : s.state === 'error' ? 'Retry' : 'Turn on'}
         </button>
       </div>
       {s.state === 'off' && (
-        <p className="text-[11px] leading-snug text-slate-300">NVIDIA's whole-body motion model. Downloads 865 MB once and needs about 3 GB of free memory.</p>
+        <p className="text-xs leading-snug text-slate-300">NVIDIA's whole-body motion model. Downloads 865 MB once and needs about 3 GB of free memory.</p>
       )}
-      <p role="status" className={cx('text-[11px] leading-snug', s.state === 'error' ? 'text-rose-200' : 'text-slate-300', s.state !== 'loading' && s.state !== 'error' && 'sr-only')}>
+      <p role="status" className={cx('text-xs leading-snug', s.state === 'error' ? 'text-rose-200' : 'text-slate-300', s.state !== 'loading' && s.state !== 'error' && 'sr-only')}>
         {s.state === 'loading' || s.state === 'error' ? s.message : s.state === 'on' ? 'SONIC is on' : ''}
       </p>
       {s.state === 'on' && (
