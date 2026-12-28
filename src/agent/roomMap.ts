@@ -38,6 +38,8 @@ export interface MapRoom {
   tags: string[];
   /** Most open spot in the room (largest clearance from walls), map frame. */
   open_spot: [number, number];
+  /** Distance from that spot to the nearest thing on the map (m). */
+  open_spot_clearance_m: number;
   area_m2: number;
 }
 
@@ -167,7 +169,7 @@ export class RoomMap {
     }
     placed.forEach((p, i) => {
       if (!area[i]) return;
-      this.rooms.push({ id: p.id, label: p.label, tags: p.tags, open_spot: this.world(open[i]), area_m2: Math.round(area[i] * res * res * 10) / 10 });
+      this.rooms.push({ id: p.id, label: p.label, tags: p.tags, open_spot: this.world(open[i]), open_spot_clearance_m: Math.round(d[open[i]] * res * 10) / 10, area_m2: Math.round(area[i] * res * res * 10) / 10 });
     });
 
     // Doorways: clusters of cells where two rooms touch.

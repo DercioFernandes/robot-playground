@@ -173,6 +173,23 @@ export class AgentRobot {
     return near[2];
   }
 
+  /** Nearest LiDAR / depth return in any direction: is there room to dance? */
+  clearance(): { nearest_m: number; dir: string } {
+    const s = this.sectors(this.points()).reduce((a, b) => ((b.nearest_m ?? Infinity) < (a.nearest_m ?? Infinity) ? b : a));
+    return { nearest_m: s.nearest_m ?? Infinity, dir: s.name };
+  }
+
+  /** The nearest spots on the robot's own map with this much free space around them, as text. */
+  openSpots(clearance: number): string {
+    const p = this.pose(), rm = this.rooms();
+    if (!p || !rm) return '';
+    const fits = rm.rooms.filter((r) => r.open_spot_clearance_m >= clearance);
+    if (!fits.length) return ' No room on this floor has that much space on the map: pick a smaller move or say so.';
+    const far = (r: (typeof fits)[number]) => Math.hypot(r.open_spot[0] - p.x, r.open_spot[1] - p.y);
+    const near = fits.sort((a, b) => far(a) - far(b)).slice(0, 3);
+    return ` Open spots on the map (it misses low furniture, so check on arrival): ${near.map((r) => `${r.label} (${r.open_spot.join(', ')}), ${r.open_spot_clearance_m} m free`).join('; ')}.`;
+  }
+
   /** What the agent gets from `observe`. */
   observe() {
     const per = this.perception();

@@ -13,9 +13,13 @@ import { AgentTransportError, type AgentMessage, type AgentTransport } from './t
 
 export type ChatEntry =
   | { kind: 'user'; text: string }
-  | { kind: 'assistant'; text: string }
-  | { kind: 'tool'; text: string; ok: boolean; image?: string }
-  | { kind: 'error'; text: string };
+  /** `step` counts model replies within a request: words and tool calls of one reply share it. */
+  | { kind: 'assistant'; text: string; step: number }
+  /** Pushed when the call starts, then filled in. `text` is the technical one-line summary. */
+  | { kind: 'tool'; step: number; call: ToolCall; status: 'running' | 'ok' | 'failed'; text: string; content?: unknown; image?: string }
+  | { kind: 'error'; text: string }
+  /** Something that happened to the run, e.g. the user stopped it. */
+  | { kind: 'note'; text: string };
 
 const MAX_STEPS = 24;
 const MAX_BODY_CHARS = 48_000;
@@ -45,6 +49,8 @@ function describe(call: ToolCall, content: unknown, error?: string): string {
       return `walk ${Number(i.distance_m).toFixed(1)} m → ${c?.outcome}`;
     case 'turn':
       return `turn ${Math.round(Number(i.degrees))}° → ${c?.outcome}`;
+    case 'perform':
+      return `perform ${i.move} → ${c?.outcome}${c?.detail ? `: ${c.detail}` : ''}`;
     case 'observe': {
       const room = (c?.room as { label?: string } | null)?.label;
       return `observe → ${c?.localized ? `in ${room ?? 'an unlabelled area'}` : 'not localized'}`;
@@ -66,6 +72,7 @@ export class AgentBrain {
   costUsd = 0;
   running = false;
   private abort: AbortController | null = null;
+  private stoppedWhy = '';
   private listeners = new Set<() => void>();
 
   constructor(
@@ -93,7 +100,8 @@ export class AgentBrain {
 
   /** Stop the loop and the robot. The pending tool call still gets its result. */
   cancel(why = 'Stopped.'): void {
-    if (!this.running) return;
+    if (!this.running || this.abort?.signal.aborted) return;
+    this.stoppedWhy = why;
     this.abort?.abort();
     this.halt(why);
   }
@@ -125,7 +133,7 @@ export class AgentBrain {
         const res = await this.transport.send({ system: SYSTEM, tools: this.bridge.tools, messages: this.trimmed() }, signal);
         this.costUsd += res.cost_usd ?? 0;
         this.messages.push({ role: 'assistant', content: res.content });
-        for (const b of res.content) if (b.type === 'text' && typeof b.text === 'string' && b.text.trim()) this.push({ kind: 'assistant', text: b.text.trim() });
+        for (const b of res.content) if (b.type === 'text' && typeof b.text === 'string' && b.text.trim()) this.push({ kind: 'assistant', text: b.text.trim(), step });
 
         if (res.stop_reason === 'refusal') {
           this.push({ kind: 'error', text: 'The model declined this request.' });
@@ -140,6 +148,8 @@ export class AgentBrain {
         for (const b of res.content) {
           if (b.type !== 'tool_use') continue;
           const call: ToolCall = { name: String(b.name), input: (b.input as Record<string, unknown>) ?? {} };
+          const entry: ChatEntry = { kind: 'tool', step, call, status: 'running', text: call.name };
+          this.push(entry);
           let content: unknown, error: string | undefined, ok = false, image: string | undefined;
           if (signal.aborted) error = 'Cancelled by the user.';
           else {
@@ -150,7 +160,13 @@ export class AgentBrain {
               error = (e as Error).message;
             }
           }
-          this.push({ kind: 'tool', text: describe(call, content, error), ok: ok && !error, ...(image ? { image: `data:image/jpeg;base64,${image}` } : {}) });
+          Object.assign(entry, {
+            status: ok && !error ? 'ok' : 'failed',
+            text: describe(call, content, error),
+            content,
+            ...(image ? { image: `data:image/jpeg;base64,${image}` } : {}),
+          });
+          this.emit();
           const text = JSON.stringify(error ? { error } : content);
           results.push({
             type: 'tool_result',
@@ -160,6 +176,7 @@ export class AgentBrain {
           });
         }
         this.messages.push({ role: 'user', content: results });
+        if (step === MAX_STEPS - 1 && !signal.aborted) this.push({ kind: 'note', text: `Stopped after ${MAX_STEPS} steps without finishing. Ask again to continue.` });
       }
     } catch (e) {
       if (signal.aborted) {
@@ -167,6 +184,7 @@ export class AgentBrain {
       } else if (e instanceof AgentTransportError) this.push({ kind: 'error', text: e.message });
       else this.push({ kind: 'error', text: 'Could not reach the agent service.' });
     } finally {
+      if (signal.aborted && this.log.length) this.log.push({ kind: 'note', text: this.stoppedWhy });
       this.running = false;
       this.abort = null;
       this.emit();

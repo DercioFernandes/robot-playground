@@ -8,15 +8,16 @@ import { ProxyTransport } from './agent/transport';
 import { ROBOTS, SCENES } from './config/catalog';
 import { InputManager } from './input/InputManager';
 import { EstimatedLocalization, GroundTruthLocalization, type LocalizationService } from './nav/LocalizationService';
-import { ClassicalNavigator, type NavStatus, type RegionOption } from './nav/NavigationService';
+import { ClassicalNavigator, navSummary, type NavStatus, type RegionOption } from './nav/NavigationService';
 import { floorAt, loadRegions, regionAt, type RegionsDoc } from './nav/regions';
 import { SoundEngine } from './audio/SoundEngine';
 import type { CameraMode, RenderQuality } from './render/SceneRenderer';
 import { SimRuntime } from './sim/SimRuntime';
 import { baseUrl } from './sim/mujoco';
+import { MovePlayer } from './sim/sonic/MovePlayer';
 import type { SonicPilot } from './sim/sonic/SonicPilot';
 import type { RobotState, SimTelemetry } from './sim/types';
-import { AgentPanel } from './ui/AgentPanel';
+import { AgentConsole } from './ui/AgentConsole';
 import { Controls } from './ui/Controls';
 import { InfoDrawer } from './ui/InfoDrawer';
 import { Minimap } from './ui/Minimap';
@@ -24,12 +25,15 @@ import { NavControls, type NavMode } from './ui/NavControls';
 import { Joystick } from './ui/Joystick';
 import { SonicControls, type SonicStatus } from './ui/SonicControls';
 import { Telemetry } from './ui/Telemetry';
-import { TopBar } from './ui/TopBar';
+import { TopBar, type PanelId } from './ui/TopBar';
 import { Panel } from './ui/primitives';
 
 const isTouch = () =>
   matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
 const isSmall = () => innerWidth < 768;
+/** Mission log width when docked beside the scene (27.5rem). */
+const LOG_WIDTH = 440;
+const NAV_ACTIVE = new Set(['following', 'turning', 'blocked', 'recovering', 'waiting']);
 
 function initialQuality(): RenderQuality {
   const low = isTouch() || isSmall();
@@ -56,6 +60,8 @@ export interface PlaygroundServices {
   navigation: ClassicalNavigator;
   /** Agent mode: Claude drives through the robot's sensors and motion primitives (not the classical planner). */
   agent: { body: AgentRobot; bridge: RobotAgentBridge; brain: AgentBrain };
+  /** Recorded dances and gestures (G1 with SONIC on). */
+  moves: MovePlayer;
   regions: () => RegionsDoc | null;
 }
 
@@ -74,20 +80,19 @@ export default function App() {
   const [camera, setCamera] = useState<CameraMode>('follow');
   const [speed, setSpeed] = useState(0.7);
   const [paused, setPaused] = useState(false);
-  const [telemetryOpen, setTelemetryOpen] = useState(() => !isSmall());
+  /** Open panels, oldest first. Narrow screens show only the newest. */
+  const [panels, setPanels] = useState<PanelId[]>([]);
+  const [logOpen, setLogOpen] = useState(false);
+  /** The caption over the scene covers requests from this log index on. */
+  const [hiddenBefore, setHiddenBefore] = useState(0);
   const [lidarOn, setLidarOn] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [volume, setVolume] = useState(0.7);
   const sound = useRef<SoundEngine | null>(null);
   if (!sound.current) sound.current = new SoundEngine();
   if (import.meta.env.DEV) (window as unknown as { __sound?: SoundEngine }).__sound = sound.current;
-  const [controlsOpen, setControlsOpen] = useState(() => !isSmall());
   const [info, setInfo] = useState(false);
   const closeInfo = useCallback(() => setInfo(false), []);
-  const controlsOpenRef = useRef(controlsOpen);
-  useEffect(() => {
-    controlsOpenRef.current = controlsOpen;
-  }, [controlsOpen]);
   // pausing drops held keys so the robot doesn't lurch on resume
   useEffect(() => inputRef.current?.setEnabled(!paused), [paused]);
   useEffect(() => inputRef.current?.setFlyKeys(camera === 'free'), [camera]);
@@ -98,7 +103,6 @@ export default function App() {
   const [slowDismissed, setSlowDismissed] = useState(false);
   const [device, setDevice] = useState<'keyboard' | 'gamepad' | 'touch' | null>(null);
   const [small, setSmall] = useState(isSmall);
-  const [mapOpen, setMapOpen] = useState(() => !isSmall());
   const [labels, setLabels] = useState<{ id: string; label: string; x: number; y: number }[]>([]);
   const touch = useMemo(isTouch, []);
   const services = useRef<PlaygroundServices | null>(null);
@@ -120,6 +124,7 @@ export default function App() {
     inputRef.current = input;
     const robot = () => rt.controller;
     const regionsGetter = () => regionsRef.current;
+    const moves = new MovePlayer(() => rt.activeSonic, () => rt.perception?.upright(0.45) ?? true);
     services.current = {
       runtime: rt,
       localization: new EstimatedLocalization(() => rt.perception, robot, regionsGetter),
@@ -133,10 +138,14 @@ export default function App() {
       ),
       agent: (() => {
         const body = new AgentRobot(() => rt.perception, robot, () => labelsRef.current, (w) => rt.captureEye(w));
-        const bridge = new RobotAgentBridge(body);
-        const brain = new AgentBrain(new ProxyTransport(), bridge, (why) => body.stop('cancelled', why));
+        const bridge = new RobotAgentBridge(body, moves);
+        const brain = new AgentBrain(new ProxyTransport(), bridge, (why) => {
+          body.stop('cancelled', why);
+          moves.stop();
+        });
         return { body, bridge, brain };
       })(),
+      moves,
       regions: regionsGetter,
     };
     (window as unknown as { playground: PlaygroundServices }).playground = services.current;
@@ -145,6 +154,9 @@ export default function App() {
     rt.autopilot = (t, dt) => {
       nav.tick(t, dt);
       agent.body.tick(t, dt);
+      // Walking somewhere ends a move.
+      if (nav.active || agent.body.busy) moves.stop();
+      moves.tick(t);
     };
     const unsubNav = nav.onStatus(setNavStatus);
     input.onAction = (a) => {
@@ -165,6 +177,7 @@ export default function App() {
         });
       }
     };
+    let tookOver = false;
     rt.onFrame = (dt) => {
       const ctl = rt.controller;
       if (!ctl) return;
@@ -176,6 +189,7 @@ export default function App() {
         snd.tick(rt, dt, doc ? (regionAt(doc, p[0], p[1], p[2])?.id ?? null) : null);
       }
       const a = input.sample(dt);
+      if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) >= 0.15) moves.stop();
       if (nav.active) {
         // Driving by hand takes over from the navigator.
         if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) return;
@@ -184,8 +198,13 @@ export default function App() {
       if (agent.body.busy || agent.brain.running) {
         if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) {
           if (agent.body.busy) return;
-        } else agent.brain.cancel('Cancelled: you took manual control.');
-      }
+        } else {
+          tookOver = true;
+          agent.brain.cancel('Cancelled: you took manual control.');
+        }
+      } else if (Math.abs(a.forward) + Math.abs(a.left) + Math.abs(a.turn) < 0.15) tookOver = false;
+      // Driving clears the last answer off the scene, but the press that ended a run leaves its notice up.
+      else if (!tookOver) setHiddenBefore(agent.brain.log.length);
       const r = ROBOTS[ctl.robotId].maxSpeed;
       const s = speedRef.current;
       ctl.setVelocityCommand(a.forward * r.vx * s, a.left * r.vy * s, a.turn * r.wz * Math.max(s, 0.5));
@@ -218,6 +237,7 @@ export default function App() {
     sound.current?.setScene(sceneId);
     services.current?.navigation.reset();
     services.current?.agent.brain.cancel('Robot or scene changed.');
+    setHiddenBefore(services.current?.agent.brain.log.length ?? 0);
     rt.renderer.setRegions([], {});
     Promise.all([
       rt.load({
@@ -247,6 +267,7 @@ export default function App() {
         // The robot localizes on its saved map for this floor, if one was built.
         rt.perception?.setContext({ scene: sceneId, robot: robotId, floors: doc?.floors ?? [{ id: 'ground', z: 0 }] });
         rt.setCameraMode(camera);
+        services.current?.moves.notify();
         setLoading(null);
       })
       .catch((e: Error) => {
@@ -322,10 +343,12 @@ export default function App() {
         sonicRef.current = await SonicPilot.load((message) => setSonic({ state: 'loading', message }));
         sonicRef.current.onError = (message) => {
           rtRef.current?.setSonic(null);
+          services.current?.moves.notify();
           setSonic({ state: 'error', message });
         };
       }
       rtRef.current?.setSonic(sonicRef.current);
+      services.current?.moves.notify();
       setSonic({ state: 'on' });
     } catch (e) {
       console.error('SONIC', e);
@@ -334,6 +357,7 @@ export default function App() {
   }, []);
   const disableSonic = useCallback(() => {
     rtRef.current?.setSonic(null);
+    services.current?.moves.notify();
     setSonic({ state: 'off' });
   }, []);
   const onSonicStyle = useCallback((mode: number | null) => {
@@ -345,13 +369,27 @@ export default function App() {
     if (m !== 'classical') services.current?.navigation.cancel(m === 'agent' ? 'Switched to the agent.' : 'Switched to manual driving.');
     if (m !== 'agent') services.current?.agent.brain.cancel('Switched away from the agent.');
   }, []);
-  const onNavGo = useCallback((id: string) => services.current?.navigation.goToRegion(id), []);
+  /** Navigation status takes over the caption from an older answer. */
+  const clearCaption = () => setHiddenBefore(services.current?.agent.brain.log.length ?? 0);
+  /** A move and walking cannot share the legs, so the button ends whatever is walking. */
+  const onMove = useCallback(() => {
+    const s = services.current;
+    if (s?.navigation.active) s.navigation.cancel('Cancelled: you started a move.');
+    if (s?.agent.brain.running) s.agent.brain.cancel('Cancelled: you started a move.');
+  }, []);
+  const onNavGo = useCallback((id: string) => {
+    clearCaption();
+    services.current?.navigation.goToRegion(id);
+  }, []);
   const onNavCancel = useCallback(() => services.current?.navigation.cancel('Stopped.'), []);
-  const onMapGoal = useCallback((x: number, y: number) => services.current?.navigation.goToPoint(x, y), []);
+  const onMapGoal = useCallback((x: number, y: number) => {
+    clearCaption();
+    services.current?.navigation.goToPoint(x, y);
+  }, []);
 
-  // Phones: the camera feed is a short 16:9 band, so don't let the Drive sheet cover it.
+  // Phones: the camera feed is a short 16:9 band, so don't let a panel cover it.
   useEffect(() => {
-    if (camera === 'eye' && isSmall()) setControlsOpen(false);
+    if (camera === 'eye' && isSmall()) setPanels([]);
   }, [camera]);
 
   const onCamera = useCallback((m: CameraMode) => {
@@ -386,55 +424,29 @@ export default function App() {
   const region = useMemo(() => (state && regions ? services.current?.truth?.getCurrentRegion() ?? null : null), [state, regions]);
   const floor = state && regions ? floorAt(regions, state.pose.position[2]) : null;
   const robot = ROBOTS[robotId];
-  // small screens: one panel at a time, and the open Controls sheet replaces joystick + agent pill
-  const sheet = small && controlsOpen;
-  // re-evaluated on every render (the UI ticks at 10 Hz), so resizing moves the minimap
-  const wide = innerWidth >= 1024;
-  const onMapOcclude = useCallback((top: number | null) => rtRef.current?.renderer.setBottomOcclusion(top), []);
-  const toggleTelemetry = () =>
-    setTelemetryOpen((o) => {
-      if (!o && small) setControlsOpen(false);
-      return !o;
-    });
-  // Keyboard focus follows the Controls sheet open/close; Escape closes it on phones.
-  const controlsBtnRef = useRef<HTMLButtonElement>(null);
-  const controlsPanelRef = useRef<HTMLDivElement>(null);
-  const controlsToggled = useRef(false);
-  const openControls = () => {
-    if (small) setTelemetryOpen(false);
-    controlsToggled.current = true;
-    setControlsOpen(true);
-  };
-  const closeControls = useCallback(() => {
-    controlsToggled.current = true;
-    setControlsOpen(false);
-  }, []);
-  useEffect(() => {
-    if (!controlsToggled.current) return;
-    controlsToggled.current = false;
-    (controlsOpen ? controlsPanelRef.current : controlsBtnRef.current)?.focus();
-  }, [controlsOpen]);
-  useEffect(() => {
-    if (!sheet) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeControls();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [sheet, closeControls]);
+  // re-evaluated on every render (the UI ticks at 10 Hz), so resizing moves things
+  const dock = innerWidth >= 1024 ? LOG_WIDTH : 0;
+  const inset = logOpen ? dock : 0;
+  const free = innerWidth - inset;
+  // all panels together need width, or on short windows more width: they then share the row with the caption
+  const roomy = (free >= 940 && innerHeight >= 900) || (free >= 1180 && innerHeight >= 760);
+  const shown = roomy ? panels : panels.slice(-1);
+  // a phone held sideways: panels sit beside the caption, never over it
+  const short = innerHeight <= 500;
+  const onOcclude = useCallback((top: number | null) => rtRef.current?.renderer.setBottomOcclusion(top), []);
+  useEffect(() => rtRef.current?.renderer.setRightInset(inset), [inset]);
+  const onPanel = (id: PanelId) => setPanels((open) => (shown.includes(id) ? open.filter((x) => x !== id) : [...open.filter((x) => x !== id), id]));
+  const onMapOpen = useCallback((open: boolean) => setPanels((o) => (open ? [...o.filter((x) => x !== 'map'), 'map'] : o.filter((x) => x !== 'map'))), []);
 
   useEffect(() => {
-    const onResize = () => {
-      const s = isSmall();
-      setSmall(s);
-      // entering small layout with both panels open: keep Controls, close Telemetry
-      if (s) setTelemetryOpen((t) => (controlsOpenRef.current ? false : t));
-    };
+    const onResize = () => setSmall(isSmall());
     addEventListener('resize', onResize);
     return () => removeEventListener('resize', onResize);
   }, []);
 
   return (
     <>
-    <div id="app-shell" className="fixed inset-0 overflow-hidden bg-[#0b0e13] font-sans text-slate-100">
+    <div id="app-shell" className="fixed inset-0 overflow-hidden bg-[#15130f] font-sans text-slate-100">
       <main ref={host} className="absolute inset-0" aria-label={`${robot.name} simulation`} />
 
       {/* region labels in map view */}
@@ -442,7 +454,7 @@ export default function App() {
         {labels.map((l) => (
           <span
             key={l.id}
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-950/80 px-2 py-0.5 text-[11px] font-medium text-teal-100 ring-1 ring-teal-300/30"
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-950/80 px-2 py-0.5 text-[11px] font-medium text-slate-100 ring-1 ring-white/20"
             style={{ left: l.x, top: l.y }}
           >
             {l.label}
@@ -450,73 +462,93 @@ export default function App() {
         ))}
       </div>
 
-      <TopBar
-        robotId={robotId}
-        sceneId={sceneId}
-        loading={!!loading}
-        camera={camera}
-        telemetryOpen={telemetryOpen}
-        lidarOn={lidarOn}
-        onToggleLidar={() =>
-          setLidarOn((on) => {
-            if (rtRef.current) rtRef.current.renderer.lidarVisible = !on;
-            return !on;
-          })
-        }
-        onRobot={onRobot}
-        onScene={setSceneId}
-        onCamera={onCamera}
-        onToggleTelemetry={toggleTelemetry}
-        onInfo={() => setInfo(true)}
-        soundOn={soundOn}
-        volume={volume}
-        onToggleSound={() => {
-          const on = !soundOn;
-          setSoundOn(on);
-          void sound.current?.setEnabled(on);
-        }}
-        onVolume={(v) => {
-          setVolume(v);
-          sound.current?.setVolume(v);
-        }}
-      />
+      {/* everything over the scene; narrows when the mission log is docked beside it */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-20" style={{ right: inset }}>
+        {services.current && (
+          <AgentConsole
+            brain={services.current.agent.brain}
+            body={services.current.agent.body}
+            active={navMode === 'agent'}
+            onActivate={() => setNavMode('agent')}
+            logOpen={logOpen}
+            onLog={setLogOpen}
+            dock={dock}
+            small={small}
+            disabled={!!loading || !!error}
+            hiddenBefore={hiddenBefore}
+            leftInset={(free >= 900 || (short && !small)) && shown.includes('drive') ? 320 : 0}
+            rightInset={(free < 900 && (!short || small)) || innerHeight >= 900 ? 0 : shown.includes('telemetry') ? 320 : shown.includes('map') && !roomy ? 256 : 0}
+            short={short}
+            paused={paused}
+            onReset={() => setHiddenBefore(0)}
+            nav={navMode === 'classical' && navStatus.state !== 'idle' ? { text: navSummary(navStatus), active: NAV_ACTIVE.has(navStatus.state), onStop: onNavCancel } : null}
+            hint={
+              touch
+                ? 'Drive with the joystick, or tell the robot what to do.'
+                : camera === 'free'
+                  ? 'W A S D fly the camera, Q and E go down and up. Arrow keys drive the robot.'
+                  : 'Drive with W A S D, or tell the robot what to do.'
+            }
+            canDance={services.current.moves.available}
+            joystick={touch && !(shown.includes('drive') && innerHeight < 700) ? <Joystick onChange={(f, t) => inputRef.current?.setJoystick(f, 0, t)} /> : null}
+            onOcclude={onOcclude}
+          />
+        )}
 
-      {/* sensor captions: which sensor is shown and how faithful it is.
-          Phones: centred under the toolbar, hidden while the telemetry card (same spot) is open.
-          640-1279 px: left column under the camera buttons, clear of the telemetry panel.
-          1280 px+: centred between the header and telemetry. */}
-      {!loading && (camera === 'eye' || lidarOn) && !(small && telemetryOpen) && (
-        <div className="pointer-events-none absolute left-1/2 top-[12.5rem] z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-1.5 sm:left-4 sm:max-w-[22rem] sm:translate-x-0 sm:items-start sm:top-40 xl:left-1/2 xl:max-w-[36rem] xl:-translate-x-1/2 xl:items-center xl:top-24">
-          {camera === 'eye' && (
-            <span className="rounded-full border border-white/10 bg-slate-950/85 px-3 py-1 font-mono text-[11px] text-slate-200 backdrop-blur-md">
-              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-400 align-middle" aria-hidden="true" />
-              {ROBOTS[robotId].eye.label} · {ROBOTS[robotId].eye.hfov}° HFOV
-            </span>
-          )}
-          {lidarOn && (
-            <p className="rounded-xl border border-white/10 bg-slate-950/85 px-3 py-1.5 text-center text-[11px] leading-snug text-slate-200 backdrop-blur-md sm:text-left xl:text-center">
-              <span className="font-mono">{ROBOTS[robotId].lidar.label}</span>
-              {camera === 'eye' && <span className="text-slate-300"> · projected onto the camera</span>}
-              <span className="block text-slate-300">{ROBOTS[robotId].lidar.note}</span>
-            </p>
-          )}
-        </div>
-      )}
+        <TopBar
+          robotId={robotId}
+          sceneId={sceneId}
+          loading={!!loading}
+          camera={camera}
+          panels={shown}
+          onPanel={onPanel}
+          labels={innerWidth - inset >= 960}
+          lidarOn={lidarOn}
+          onToggleLidar={() =>
+            setLidarOn((on) => {
+              if (rtRef.current) rtRef.current.renderer.lidarVisible = !on;
+              return !on;
+            })
+          }
+          onRobot={onRobot}
+          onScene={setSceneId}
+          onCamera={onCamera}
+          onInfo={() => setInfo(true)}
+          soundOn={soundOn}
+          volume={volume}
+          onToggleSound={() => {
+            const on = !soundOn;
+            setSoundOn(on);
+            void sound.current?.setEnabled(on);
+          }}
+          onVolume={(v) => {
+            setVolume(v);
+            sound.current?.setVolume(v);
+          }}
+        />
 
-      {/* right column: telemetry */}
-      {telemetryOpen && (
-        <div className="pointer-events-none absolute right-3 top-[12.25rem] z-20 max-h-[calc(100dvh-25rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:right-4 sm:top-[6.25rem] sm:max-h-[calc(100dvh-7.5rem)]">
-          <Telemetry state={state} telemetry={telemetry} policyLabel={robotId === 'g1' && sonic.state === 'on' ? 'GEAR-SONIC' : robot.policy.label} regionLabel={region?.label ?? null} compact={small} paused={paused} />
-        </div>
-      )}
+        {/* sensor captions: which sensor is shown and how faithful it is (hidden while a panel needs the room) */}
+        {!loading && (camera === 'eye' || lidarOn) && (roomy || shown.length === 0) && (
+          <div className="absolute left-1/2 top-16 z-10 flex w-max max-w-[min(26rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col items-center gap-1.5 sm:top-20">
+            {camera === 'eye' && (
+              <span className="rounded-full bg-slate-950/90 px-3 py-1 text-[13px] text-slate-200">
+                <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-400 align-middle" aria-hidden="true" />
+                {ROBOTS[robotId].eye.label} · {ROBOTS[robotId].eye.hfov}° HFOV
+              </span>
+            )}
+            {lidarOn && (
+              <p className="rounded-xl bg-slate-950/90 px-3 py-1.5 text-center text-[13px] leading-snug text-slate-200">
+                {ROBOTS[robotId].lidar.label}
+                {camera === 'eye' && <span className="text-slate-300"> · projected onto the camera</span>}
+                <span className="block text-slate-300">{ROBOTS[robotId].lidar.note}</span>
+              </p>
+            )}
+          </div>
+        )}
 
-      {/* bottom-left: controls (+ joystick on touch) */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-col items-start gap-3 sm:bottom-4 sm:left-4">
-        {touch && !sheet && <Joystick onChange={(f, t) => inputRef.current?.setJoystick(f, 0, t)} />}
-        {controlsOpen ? (
-          <div className="relative">
-            {/* capped below the header/toolbar so short screens scroll the panel instead of clipping it */}
-            <div ref={controlsPanelRef} tabIndex={-1} style={{ outline: 'none' }} className="pointer-events-auto max-h-[calc(100dvh-13rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:max-h-[calc(100dvh-11rem)] xl:max-h-[calc(100dvh-7rem)]">
+        {/* panels: Drive on the left, Map and Telemetry on the right, all under the header and above the input bar */}
+        {shown.includes('drive') && (
+          <div className="pointer-events-auto absolute left-3 top-16 z-10 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl [scrollbar-color:#4a4037_transparent] [scrollbar-width:thin] sm:left-4 sm:top-20 sm:max-h-[calc(100dvh-12rem)] [@media(max-height:500px)]:top-16! [@media(max-height:500px)]:max-h-[calc(100dvh-4.5rem)]!">
             <Controls
               freeCam={camera === 'free'}
               speed={speed}
@@ -548,48 +580,24 @@ export default function App() {
                 onGo={onNavGo}
                 onCancel={onNavCancel}
               />
-              {robotId === 'g1' && !touch && <SonicControls status={sonic} onEnable={enableSonic} onDisable={disableSonic} onStyle={onSonicStyle} />}
+              {robotId === 'g1' && !touch && <SonicControls status={sonic} onEnable={enableSonic} onDisable={disableSonic} onStyle={onSonicStyle} moves={services.current?.moves ?? null} onMove={onMove} />}
             </Controls>
-            </div>
-            <button
-              type="button"
-              aria-label="Hide controls"
-              onClick={closeControls}
-              className="pointer-events-auto absolute -top-3 right-2 grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-slate-900 text-slate-200 hover:text-white sm:hidden"
-            >
-              <X size={16} />
-            </button>
           </div>
-        ) : (
-          <button
-            type="button"
-            ref={controlsBtnRef}
-            onClick={openControls}
-            aria-expanded={false}
-            className="pointer-events-auto rounded-full border border-white/10 bg-slate-950/85 px-4 py-2 text-sm text-slate-200 backdrop-blur-md"
-          >
-            Controls
-          </button>
         )}
-      </div>
-
-      {/* the robot's minimap: bottom-centre on wide screens (clear of telemetry), else stacked over the agent pill */}
-      {wide && !loading && (
-        <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2">
-          <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} nav={services.current?.navigation ?? null} navMode={navMode} navStatus={navStatus} onGoal={onMapGoal} onCancelNav={onNavCancel} />
+        <div className="absolute right-3 top-16 z-10 flex items-start gap-3 sm:right-4 sm:top-20 [@media(max-height:500px)]:top-16!">
+          {shown.includes('map') && !loading && (
+            <Minimap runtime={rtRef.current} regions={regions} open onOpen={onMapOpen} small={small} wide={roomy} nav={services.current?.navigation ?? null} navMode={navMode} navStatus={navStatus} onGoal={onMapGoal} onCancelNav={onNavCancel} />
+          )}
+          {shown.includes('telemetry') && (
+            <div className="pointer-events-auto max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl [scrollbar-color:#4a4037_transparent] [scrollbar-width:thin] sm:max-h-[calc(100dvh-12rem)] [@media(max-height:500px)]:max-h-[calc(100dvh-4.5rem)]!">
+              <Telemetry state={state} telemetry={telemetry} policyLabel={robotId === 'g1' && sonic.state === 'on' ? 'GEAR-SONIC' : robot.policy.label} regionLabel={region?.label ?? null} compact={small} paused={paused} />
+            </div>
+          )}
         </div>
-      )}
-
-      {/* bottom-right: agent placeholder */}
-      <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
-        {!wide && !sheet && !loading && <Minimap runtime={rtRef.current} regions={regions} open={mapOpen} onOpen={setMapOpen} small={small} wide={wide} onOcclude={onMapOcclude} nav={services.current?.navigation ?? null} navMode={navMode} navStatus={navStatus} onGoal={onMapGoal} onCancelNav={onNavCancel} />}
-        {!sheet && services.current && (
-          <AgentPanel brain={services.current.agent.brain} body={services.current.agent.body} active={navMode === 'agent'} onActivate={() => setNavMode('agent')} />
-        )}
       </div>
 
       {slowWarning && !slowDismissed && (
-        <div role="status" className="pointer-events-none absolute inset-x-3 top-[12.25rem] z-30 flex justify-center sm:inset-x-auto sm:left-1/2 sm:top-32 sm:-translate-x-1/2">
+        <div role="status" className="pointer-events-none absolute inset-x-3 top-20 z-30 flex justify-center">
           <Panel className="pointer-events-auto flex max-w-sm items-center gap-2 py-1.5 pl-3 pr-1.5 text-xs text-amber-100">
             <TriangleAlert size={15} className="shrink-0 text-amber-300" />
             This device can't keep up with real time, so the simulation runs in slow motion.
@@ -614,18 +622,23 @@ export default function App() {
       )}
 
       {(loading || error) && (
-        <div className="absolute inset-0 z-30 grid place-items-center bg-[#0b0e13]/70 backdrop-blur-sm" role="status" aria-live="polite">
+        <div className="absolute inset-0 z-30 grid place-items-center bg-[#15130f]/70 backdrop-blur-sm" role="status" aria-live="polite">
           <Panel className="w-[min(22rem,calc(100vw-2rem))] p-5 text-center">
             {error ? (
               <>
                 <p className="text-sm font-semibold text-rose-200">Couldn't start the simulation</p>
                 <p className="mt-2 break-words font-mono text-xs text-slate-300">{error}</p>
-                <p className="mt-3 text-xs text-slate-300">It needs WebAssembly and WebGL 2. Try a recent Chrome, Edge, Firefox or Safari.</p>
+                <p className="mt-3 text-sm text-slate-300">
+                  {/fetch|network|load failed/i.test(error) ? 'Part of the simulation did not download. Check your connection, then reload.' : 'It needs WebAssembly and WebGL 2. Try a recent Chrome, Edge, Firefox or Safari.'}
+                </p>
+                <button type="button" onClick={() => location.reload()} className="mt-4 min-h-11 rounded-full bg-accent-400 px-5 text-[15px] font-medium text-slate-950 hover:bg-accent-300">
+                  Reload
+                </button>
               </>
             ) : (
               <>
                 <div className="mx-auto mb-4 h-1 w-40 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full w-1/3 rounded-full bg-teal-300 motion-reduce:w-full motion-reduce:opacity-70 motion-safe:animate-[loadbar_1.2s_ease-in-out_infinite]" />
+                  <div className="h-full w-1/3 rounded-full bg-accent-400 motion-reduce:w-full motion-reduce:opacity-70 motion-safe:animate-[loadbar_1.2s_ease-in-out_infinite]" />
                 </div>
                 <p className="text-sm font-medium text-slate-100">{robot.name}</p>
                 <p className="mt-1 text-xs text-slate-300">{loading}</p>

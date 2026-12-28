@@ -70,7 +70,7 @@ The site is about 35 MB on disk. A first visit downloads roughly 10–15 MB gzip
 
 ## Agent proxy (Claude API, capped at $10/month)
 
-The agent (`src/agent/`, chat panel bottom right) talks to Claude through `proxy/`, a Cloudflare Worker that holds the Anthropic API key as a secret and enforces a model allowlist, token cap, rate limit and optional daily budget. The hard cap is a dedicated Claude Console workspace with a $10 monthly spend limit. The browser side is `src/agent/transport.ts`, which reads the public `VITE_AGENT_PROXY_URL`. Setup steps: [docs/AGENT_PROXY.md](docs/AGENT_PROXY.md). Never put the key in the site or the repo.
+The agent (`src/agent/`, input bar at the bottom of the screen; captions over the scene, and a mission log with every step and camera frame) talks to Claude through `proxy/`, a Cloudflare Worker that holds the Anthropic API key as a secret and enforces a model allowlist, token cap, rate limit and optional daily budget. The hard cap is a dedicated Claude Console workspace with a $10 monthly spend limit. The browser side is `src/agent/transport.ts`, which reads the public `VITE_AGENT_PROXY_URL`. Setup steps: [docs/AGENT_PROXY.md](docs/AGENT_PROXY.md). Never put the key in the site or the repo.
 
 ## Swap in your own policy (e.g. SuperMimic)
 

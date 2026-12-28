@@ -81,8 +81,8 @@ export class RobotPerception {
   }
 
   /** The robot's own attitude estimate says it is upright (not fallen or being carried tilted). */
-  upright(): boolean {
-    return -this.sensors.gravity[2] > 0.85; // within ~32 deg of level
+  upright(minCos = 0.85): boolean {
+    return -this.sensors.gravity[2] > minCos; // 0.85: within ~32 deg of level
   }
 
   /** Add a near-field depth camera: its points feed obstacle avoidance, not localization. */

@@ -46,6 +46,8 @@ export class InputManager {
     if (document.querySelector('[aria-modal="true"]')) return true;
     // arrow keys move between options of a focused radio group (WASD still drives)
     if (t instanceof Element && t.getAttribute('role') === 'radio' && e.key.startsWith('Arrow')) return true;
+    // a slider only needs the arrow keys
+    if (t instanceof HTMLInputElement && t.type === 'range') return e.key.startsWith('Arrow');
     return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   }
 

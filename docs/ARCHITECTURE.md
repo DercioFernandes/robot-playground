@@ -157,7 +157,7 @@ The Agent mode is separate: it will drive through the robot interface only, not 
 ### Agent mode (`src/agent/`)
 
 ```
-AgentPanel (chat) -> AgentBrain (tool-use loop) -> ProxyTransport -> proxy/ Worker (key, model) -> Claude
+AgentConsole (captions, mission log) -> AgentBrain (tool-use loop) -> ProxyTransport -> proxy/ Worker (key, model) -> Claude
                                    |
                                    v
                      RobotAgentBridge.execute(tool) -> AgentRobot (sensing + motion primitives)
@@ -178,6 +178,7 @@ The agent is a separate way of navigating. It never calls the classical planner 
 | `approach` | `{ bearing_deg, distance_m }` | Face a bearing seen in the image and walk up to that far, stopping in front of the first obstacle (`stopped_in_front`) |
 | `walk` | `{ distance_m }` | Walk straight ahead (-1 to 4 m) |
 | `turn` | `{ degrees }` | Turn in place (-180 to 180) |
+| `perform` | `{ move }` | A recorded dance or gesture. Offered only with the G1 and SONIC on; refuses with `no_space` if LiDAR / depth see something closer than the move needs |
 | `stop` | none | Stand still |
 
 Rooms come from the map, not the scene: `public/sim/scenes/<scene>/labels.json` holds one operator name pin per room (point + name + tags). `RoomMap` runs a marker-controlled watershed on the free-space distance transform of the saved SLAM map, seeded at the pins, so floods meet at doorways; doorways are where two rooms' cells touch. A door shut during mapping is wall; one shut since is only found by sensors or the camera.
@@ -238,6 +239,7 @@ sensors ----------> SonicTracker: encoder (50 MB) -> 64-value token -> decoder (
 
 - **`core.ts`**: the maths, ported from NVIDIA's C++ deployment. No browser imports, so `tools/sonic-eval.mjs` runs the same code headless.
 - **`SonicPilot.ts`**: loads the models, runs encoder + decoder on the main thread at 50 Hz, and exchanges plans with the worker. The next plan starts as many ticks ahead of playback as recent plans took.
+- **`moves.ts` + `MovePlayer.ts`**: recorded moves (Macarena, party dance, kick, squat, lunge, hops). A clip replaces the planner's motion as the tracker's reference: `enterClip` turns it to the robot's heading and eases in over 0.8 s, and the planner takes over again just before it ends. Clips are NVIDIA's example references, fetched from its GitHub repository on first play. Driving, walking, reset or switching SONIC off ends a move.
 - **`models.ts`**: downloads from Hugging Face (pinned commit) and stores in the Cache API. `VITE_SONIC_MODELS` overrides the base URL.
 - **`RobotController.setSonic`**: swaps in SONIC's motor gains, torque limits and armature, and restores the policy's own when switched off.
 - **Replanning**: starts, stops and abrupt changes within 0.1 s; gradual changes every 0.5 s (about one step); otherwise once a second while moving.

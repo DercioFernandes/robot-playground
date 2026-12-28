@@ -50,13 +50,13 @@ export function Controls(p: Props) {
           step={0.05}
           value={p.speed}
           onChange={(e) => p.onSpeed(Number(e.target.value))}
-          className="w-full accent-teal-300"
+          className="w-full accent-accent-400"
           aria-valuetext={`${Math.round(p.speed * 100)} percent`}
         />
       </label>
 
       {!p.touch && (
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-300">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-xs text-slate-300">
           <span className="flex gap-1">
             <Kbd>W</Kbd>
             <Kbd>S</Kbd>
@@ -79,7 +79,7 @@ export function Controls(p: Props) {
           <span>reset · camera</span>
         </div>
       )}
-      <p className="text-[11px] leading-snug text-slate-300">
+      <p className="text-xs leading-snug text-slate-300">
         {p.freeCam && !p.touch
           ? 'Free camera: W A S D fly, Q / E down / up, Shift faster, drag to look. Arrow keys drive the robot.'
           : p.device === 'gamepad'
@@ -93,7 +93,7 @@ export function Controls(p: Props) {
         <div className="space-y-1.5 border-t border-white/5 pt-3">
           <div className="flex items-center gap-1.5 text-xs text-slate-300">
             <Layers size={14} className="text-slate-300" /> Teleport to floor
-            <span className="ml-auto rounded bg-amber-300/10 px-1.5 py-0.5 text-[10px] text-amber-200">temporary</span>
+            <span className="ml-auto rounded bg-amber-300/10 px-1.5 py-0.5 text-xs text-amber-200">temporary</span>
           </div>
           <div className="flex gap-1.5">
             {p.floors.map((f) => (
@@ -102,13 +102,13 @@ export function Controls(p: Props) {
                 type="button"
                 onClick={() => p.onTeleport(f.id)}
                 aria-current={p.currentFloor === f.id}
-                className="flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs text-slate-200 hover:bg-white/10 aria-[current=true]:border-teal-300/40 aria-[current=true]:text-teal-200"
+                className="flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs text-slate-200 hover:bg-white/10 aria-[current=true]:border-accent-300/40 aria-[current=true]:text-accent-200"
               >
                 {f.label}
               </button>
             ))}
           </div>
-          <p className="text-[10px] leading-snug text-slate-300">The placeholder policy can't climb stairs yet.</p>
+          <p className="text-xs leading-snug text-slate-300">The placeholder policy can't climb stairs yet.</p>
         </div>
       )}
     </Panel>
