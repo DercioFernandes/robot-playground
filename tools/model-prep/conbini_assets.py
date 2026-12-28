@@ -585,6 +585,108 @@ def _draw_sign_rects(d: ImageDraw.ImageDraw) -> None:
     d.line((x0 + 10, y0 + 10 + i * 10, x1 - 12 - (i % 2) * 30, y0 + 10 + i * 10), fill=(120, 120, 130), width=3)
 
 
+# ---------------------------------------------------------------------------------------------
+# Sign page B: each sign drawn at the exact aspect of the face it is mapped onto, so text is
+# never stretched (the full-width 16:1 rows of page A squash when put on a 4:1 door sign).
+# ---------------------------------------------------------------------------------------------
+
+SIGNB_W, SIGNB_H = 1024, 1024
+SIGNB_PAD = 4
+# key -> (width px, height px) = face aspect (m) x a resolution of ~250-600 px/m
+SIGNB_SIZES = {
+  "pylon": (1024, 271),         # pole sign face 1.70 x 0.45 m
+  "staff_door": (487, 116),     # 1.05 x 0.25
+  "restroom_door": (510, 116),  # 1.10 x 0.25
+  "coffee_hdr": (1020, 120),    # 1.70 x 0.20
+  "frozen_hdr": (627, 120),     # 1.15 x 0.22
+  "atm_hdr": (354, 60),         # 0.59 x 0.10
+  "register_hdr": (1019, 86),   # 3.20 x 0.27
+  "chilled_hdr": (1020, 84),    # 1.70 x 0.14
+  "hours_side": (1020, 132),    # 1.70 x 0.22
+  "drinks_hdr": (1015, 40),     # 6.60 x 0.26
+}
+
+
+def _pack_signs_b() -> dict[str, tuple[int, int, int, int]]:
+  """Shelf-pack SIGNB_SIZES in order: (x0, y0, x1, y1) pixel rects."""
+  out, x, y, row_h = {}, 0, 0, 0
+  for k, (w, h) in SIGNB_SIZES.items():
+    if x + w > SIGNB_W:
+      x, y, row_h = 0, y + row_h + SIGNB_PAD, 0
+    out[k] = (x, y, x + w, y + h)
+    x += w + SIGNB_PAD
+    row_h = max(row_h, h)
+  assert y + row_h <= SIGNB_H, "sign page B overflow"
+  return out
+
+
+def _fit_font(s: str, size: int, max_w: float, bold: bool = True) -> int:
+  while size > 8 and _font(size, bold).getlength(s) > max_w:
+    size -= 1
+  return size
+
+
+def build_signs_b(path: Path) -> dict[str, tuple[float, float, float, float]]:
+  R = _pack_signs_b()
+  img = Image.new("RGB", (SIGNB_W, SIGNB_H), (255, 255, 255))
+  d = ImageDraw.Draw(img)
+  WHITE = (255, 255, 255)
+
+  def fill(k, bg):
+    x0, y0, x1, y1 = R[k]
+    d.rectangle((x0, y0, x1 - 1, y1 - 1), fill=bg)
+    return x0, y0, x1, y1
+
+  def header(k, jp, en, bg, fg=WHITE):
+    """JP + EN side by side if they fit, else stacked; always inside 90 % of the width."""
+    x0, y0, x1, y1 = fill(k, bg)
+    w, h = x1 - x0, y1 - y0
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    fj, fe = int(h * 0.5), int(h * 0.36)
+    gap = h * 0.45
+    wj, we = _font(fj).getlength(jp), _font(fe).getlength(en)
+    if wj + gap + we <= w * 0.9:
+      left = cx - (wj + gap + we) / 2
+      _text(d, (left + wj / 2, cy), jp, fj, fg)
+      _text(d, (left + wj + gap + we / 2, cy), en, fe, fg)
+      return
+    fj = _fit_font(jp, int(h * 0.4), w * 0.9)
+    fe = _fit_font(en, int(h * 0.27), w * 0.9)
+    _text(d, (cx, y0 + h * 0.36), jp, fj, fg)
+    _text(d, (cx, y0 + h * 0.76), en, fe, fg)
+
+  # pole sign: the fascia design re-laid out for a 3.8:1 face
+  x0, y0, x1, y1 = fill("pylon", (250, 250, 246))
+  d.rectangle((x0, y0 + 182, x1 - 1, y0 + 226), fill=TEAL)
+  d.rectangle((x0, y0 + 226, x1 - 1, y0 + 244), fill=MUSTARD)
+  mx, my = x0 + 92, y0 + 92
+  d.ellipse((mx - 62, my - 62, mx + 62, my + 62), fill=MUSTARD)
+  d.ellipse((mx - 34, my - 34, mx + 34, my + 34), fill=(250, 250, 246))
+  for k in range(8):  # sun rays (the "hikari" mark)
+    a = k * math.pi / 4
+    d.line((mx + 40 * math.cos(a), my + 40 * math.sin(a), mx + 58 * math.cos(a), my + 58 * math.sin(a)), fill=TEAL, width=8)
+  bx0, bx1 = x0 + 830, x0 + 996  # 24H badge
+  d.rounded_rectangle((bx0, y0 + 40, bx1, y0 + 144), 16, fill=CORAL)
+  _text(d, ((bx0 + bx1) / 2, y0 + 92), "24H", _fit_font("24H", 68, bx1 - bx0 - 24), WHITE)
+  tx0, tx1 = x0 + 176, bx0 - 22  # wordmark between the mark and the badge
+  _text(d, ((tx0 + tx1) / 2, y0 + 94), BRAND, _fit_font(BRAND, 104, tx1 - tx0), TEAL)
+  _text(d, ((x0 + x1) / 2, y0 + 204), BRAND_JP + "   CONVENIENCE STORE", 30, WHITE)
+
+  header("staff_door", "関係者以外立入禁止", "STAFF ONLY", (70, 80, 90))
+  header("restroom_door", "トイレ", "RESTROOM", (70, 80, 90))
+  header("coffee_hdr", "セルフコーヒー", "COFFEE", (90, 52, 30))
+  header("frozen_hdr", "アイス・冷凍食品", "FROZEN", (40, 110, 170))
+  header("atm_hdr", "ATM・コピー", "ATM / COPY", (40, 90, 150))
+  header("register_hdr", "レジ", "REGISTER", TEAL)
+  header("chilled_hdr", "おにぎり・お弁当", "FRESH FOOD", CORAL)
+  header("drinks_hdr", "ドリンク", "DRINKS", TEAL)
+  x0, y0, x1, y1 = fill("hours_side", TEAL)
+  s = "OPEN 24 HOURS  年中無休"
+  _text(d, ((x0 + x1) / 2, (y0 + y1) / 2), s, _fit_font(s, int((y1 - y0) * 0.42), (x1 - x0) * 0.9), WHITE)
+  img.save(path, "JPEG", quality=92)
+  return {k: ((x0 + 2) / SIGNB_W, (y0 + 2) / SIGNB_H, (x1 - 2) / SIGNB_W, (y1 - 2) / SIGNB_H) for k, (x0, y0, x1, y1) in R.items()}
+
+
 # =============================================================================================
 # Mesh building
 # =============================================================================================

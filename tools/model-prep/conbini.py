@@ -144,9 +144,10 @@ MATERIALS = {
 class Goods:
   """Collects procedural glTF meshes, grouped in nodes (one per zone) x material."""
 
-  def __init__(self, atlas: CA.Atlases, signs: dict, seed=3):
+  def __init__(self, atlas: CA.Atlases, signs: dict, seed=3, signs_b: dict | None = None):
     self.A = atlas
     self.signs = signs
+    self.signs_b = signs_b or {}
     self.nodes: dict[str, dict[str, Mesh]] = {}
     self.rng = random.Random(seed)
 
@@ -272,9 +273,11 @@ class Goods:
       box(m, f, i * seg, (i + 1) * seg, -0.012, -0.002, z - h, z, r, r, r)
 
   def sign(self, node, key, f: Frame, u0, u1, z0, z1, v=0.0, depth=0.0):
-    """Emissive sign face (front = -v) using a row of the sign texture."""
-    m = self.m(node, "signs")
-    r = self.signs[key]
+    """Emissive sign face (front = -v) using a row of the sign texture (page B: exact-aspect signs)."""
+    if key in self.signs_b:
+      m, r = self.m(node, "signs_b"), self.signs_b[key]
+    else:
+      m, r = self.m(node, "signs"), self.signs[key]
     if depth <= 0:
       P = f.p
       m.quad(P(u0, v, z0), P(u1, v, z0), P(u1, v, z1), P(u0, v, z1), f.n(0, -1, 0), CA._uvq(r))
@@ -312,7 +315,7 @@ def build_conbini() -> None:
   gdir = props_dir / "goods"
   gdir.mkdir(parents=True, exist_ok=True)
   signs_uv = CA.build_signs(gdir / "signs.jpg")
-  G = Goods(atlas, signs_uv)
+  G = Goods(atlas, signs_uv, signs_b=CA.build_signs_b(gdir / "signs_b.jpg"))
 
   def vbox(pre, lo, hi, mat, **kw):  # visual only (thin layers padded to >= 4 mm so MJCF sizes stay positive)
     lo, hi = list(lo), list(hi)
@@ -433,8 +436,8 @@ def build_conbini() -> None:
   vbox("fascia", (X0 - T - 0.02, Y0 - T - 0.08, 2.45), (X1 + T + 0.02, Y0 - T, 3.3), "facade_dark", group=0)
   fz = Frame((0, Y0 - T - 0.081, 0), (0, 1))
   G.sign("signs_ext", "fascia", fz, -4.2, 4.2, 2.52, 3.24)
-  G.sign("signs_ext", "hours", fz, -6.05, -4.35, 2.62, 2.84)
-  G.sign("signs_ext", "hours", fz, 4.35, 6.05, 2.62, 2.84)
+  G.sign("signs_ext", "hours_side", fz, -6.05, -4.35, 2.62, 2.84)
+  G.sign("signs_ext", "hours_side", fz, 4.35, 6.05, 2.62, 2.84)
   vbox("fascia", (X0 - T - 0.08, Y0 - T, 2.45), (X0 - T, 0.5, 3.3), "facade_dark", group=0)
   fl = Frame((X0 - T - 0.081, 0, 0), (1, 0))  # faces -x, u = -y ... sign reads from the street side
   G.sign("signs_ext", "fascia", fl, -0.4, 4.4, 2.6, 3.18)
@@ -519,10 +522,10 @@ def build_conbini() -> None:
     vbox("cooler_glass", (a0, Y1 - 0.045, 0.12), (a0 + dw - 0.06, Y1 - 0.035, 2.05), "glass_cooler")
     hx = a0 + (dw - 0.1 if i % 2 == 0 else 0.04)  # handles alternate (pairs open outward)
     vbox("cooler_handle", (hx, Y1 - 0.09, 0.8), (hx + 0.025, Y1 - 0.06, 1.6), "metal_alu")
-  G.sign("signs_int", "drinks", Frame((0, Y1 - 0.065, 0), (0, 1)), COOLER[0] + 0.3, COOLER[1] - 0.3, 2.1, 2.36)
+  G.sign("signs_int", "drinks_hdr", Frame((0, Y1 - 0.065, 0), (0, 1)), COOLER[0] + 0.3, COOLER[1] - 0.3, 2.1, 2.36)
   # walk-in interior: back + side lining, shelves, goods
   vbox("walkin_lining", (XWALK[0], YM - 0.02, 0.0), (XWALK[1], YM, H), "brushed_metal", group=0)
-  vbox("walkin_ceiling", (XWALK[0], YW - 0.1, 2.4), (XWALK[1], YM, 2.42), "fixture_white", group=0)
+  vbox("walkin_ceiling", (XWALK[0], YW - 0.098, 2.4), (XWALK[1], YM, 2.42), "fixture_white", group=0)
   collider((XWALK[0], YW, 0.0), (XWALK[1], YM, 2.4))
   CZ = [0.14, 0.47, 0.8, 1.13, 1.46, 1.79]
   for z in CZ:
@@ -548,23 +551,24 @@ def build_conbini() -> None:
     xb, xf = X0, X0 + 0.85
     vbox("case_base", (xb, ya, 0.0), (xf, yb, 0.55), "fixture_white", group=0)
     vbox("case_kick", (xf - 0.02, ya, 0.0), (xf + 0.005, yb, 0.12), "fixture_dark", group=0)
-    vbox("case_back", (xb, ya, 0.55), (xb + 0.06, yb, 2.05), "brushed_metal", group=0)
+    vbox("case_back", (xb, ya + 0.04, 0.55), (xb + 0.06, yb - 0.04, 1.86), "brushed_metal", group=0)  # between sides, under canopy
     vbox("case_canopy", (xb, ya, 1.86), (xb + 0.62, yb, 2.08), "fixture_white", group=0)
     vbox("case_light", (xb + 0.3, ya + 0.05, 1.845), (xb + 0.58, yb - 0.05, 1.86), "light_panel")
     for yy in (ya, yb - 0.04):
       vbox("case_side", (xb, yy, 0.0), (xf, yy + 0.04, 0.6), "fixture_white", group=0)
-      vbox("case_side", (xb, yy, 0.6), (xb + 0.62, yy + 0.04, 2.08), "glass_case")
-    vbox("case_deck", (xb + 0.06, ya + 0.04, 0.53), (xf - 0.03, yb - 0.04, 0.55), "brushed_metal", group=0)
+      # glass inset a few mm so it shares no face with the neighbouring case's glass, the back or the canopy
+      vbox("case_side", (xb + 0.063, yy + 0.006, 0.603), (xb + 0.614, yy + 0.034, 2.077), "glass_case")
+    vbox("case_deck", (xb + 0.06, ya + 0.04, 0.53), (xf - 0.03, yb - 0.04, 0.556), "brushed_metal", group=0)  # 6 mm proud of the base top
     vbox("case_curtain", (xf - 0.1, ya + 0.04, 0.55), (xf - 0.02, yb - 0.04, 0.6), "fixture_dark", group=0)
     shelves = [(0.92, 0.5), (1.24, 0.45), (1.55, 0.4)]
     for z, dep in shelves:
       vbox("case_shelf", (xb + 0.06, ya + 0.04, z - 0.02), (xb + 0.06 + dep, yb - 0.04, z), "brushed_metal", group=0)
-    G.sign("signs_int", "chilled", Frame((xb + 0.621, 0, 0), (-1, 0)), ya + 0.05, yb - 0.05, 1.9, 2.04)
+    G.sign("signs_int", "chilled_hdr", Frame((xb + 0.621, 0, 0), (-1, 0)), ya + 0.05, yb - 0.05, 1.9, 2.04)
     # goods: customer at +x looking -x: v = (-1, 0), u = (0, 1)
     L = yb - ya - 0.08
     fdeck = Frame((xf - 0.1, ya + 0.04, 0), (-1, 0))
     deck_kind = {"sandwich": ("bread", ["bread"]), "onigiri": ("bento", ["bento"]), "bento": ("bento", ["bento"])}[kind]
-    G.shelf("goods_chilled", fdeck, L, 0.6, 0.55, deck_kind[0], deck_kind[1], facings=(2, 3), gap=0.01)
+    G.shelf("goods_chilled", fdeck, L, 0.6, 0.556, deck_kind[0], deck_kind[1], facings=(2, 3), gap=0.01)
     G.price_strip("goods_chilled", fdeck, L, 0.6)
     shelf_goods = {
       "sandwich": [("sandwich", ["sandwich"]), ("sandwich", ["sandwich"]), ("dessert", ["dessert"])],
@@ -579,15 +583,15 @@ def build_conbini() -> None:
 
   # frozen food reach-in (2 glass doors) on the back wall, left of the cooler
   fx0, fx1, fy0 = -4.0, -2.75, Y1 - 0.8
-  vbox("freezer", (fx0, fy0, 0.0), (fx1, Y1, 0.12), "fixture_dark", group=0)
+  vbox("freezer", (fx0 + 0.04, fy0, 0.0), (fx1 - 0.04, Y1, 0.12), "fixture_dark", group=0)
   vbox("freezer", (fx0, fy0, 2.0), (fx1, Y1, 2.3), "fixture_white", group=0)
   for xx in (fx0, (fx0 + fx1) / 2 - 0.03, fx1 - 0.06):
     vbox("freezer", (xx, fy0, 0.12), (xx + 0.06, fy0 + 0.08, 2.0), "fixture_white", group=0)
   for xx in (fx0, fx1 - 0.04):
     vbox("freezer", (xx, fy0, 0.0), (xx + 0.04, Y1, 2.3), "fixture_white", group=0)
   vbox("freezer_glass", (fx0 + 0.06, fy0 + 0.02, 0.12), (fx1 - 0.06, fy0 + 0.03, 2.0), "glass_cooler")
-  vbox("freezer_in", (fx0, Y1 - 0.04, 0.12), (fx1, Y1, 2.0), "brushed_metal", group=0)
-  G.sign("signs_int", "frozen", Frame((0, fy0 - 0.001, 0), (0, 1)), fx0 + 0.05, fx1 - 0.05, 2.04, 2.26)
+  vbox("freezer_in", (fx0 + 0.04, Y1 - 0.04, 0.12), (fx1 - 0.04, Y1, 2.0), "brushed_metal", group=0)
+  G.sign("signs_int", "frozen_hdr", Frame((0, fy0 - 0.001, 0), (0, 1)), fx0 + 0.05, fx1 - 0.05, 2.04, 2.26)
   frozen_rows = [("box", ["box", "bento"]), ("dessert", ["dessert"]), ("cup", ["dessert"]), ("box", ["box"])]
   for z, (fk, fg) in zip((0.14, 0.6, 1.06, 1.52), frozen_rows):
     vbox("freezer_shelf", (fx0 + 0.04, fy0 + 0.1, z - 0.02), (fx1 - 0.04, Y1 - 0.04, z), "fixture_white", group=0)
@@ -604,13 +608,15 @@ def build_conbini() -> None:
   # Magazine rack along the front window (faces +y)
   # =========================================================================================
   mx0, mx1, my0, my1 = -4.5, 1.3, Y0 + 0.02, Y0 + 0.45
-  vbox("mag_base", (mx0, my0, 0.0), (mx1, my1, 0.08), "fixture_dark", group=0)
-  vbox("mag_body", (mx0, my0, 0.08), (mx1, my0 + 0.2, 1.05), "fixture_white", group=0)
-  vbox("mag_body", (mx0, my0 + 0.2, 0.08), (mx1, my1, 0.42), "fixture_white", group=0)
-  vbox("mag_step", (mx0, my0 + 0.2, 0.42), (mx1, my1, 0.44), "fixture_grey", group=0)
-  vbox("mag_step", (mx0, my0, 0.72), (mx1, my0 + 0.2, 0.74), "fixture_grey", group=0)
-  vbox("mag_rail", (mx0, my1 - 0.03, 0.44), (mx1, my1 - 0.015, 0.52), "glass_case")
-  vbox("mag_rail", (mx0, my0 + 0.17, 0.74), (mx1, my0 + 0.185, 0.82), "glass_case")
+  mi0, mi1 = mx0 + 0.03, mx1 - 0.03  # inside the end panels
+  vbox("mag_base", (mi0, my0, 0.0), (mi1, my1, 0.08), "fixture_dark", group=0)
+  vbox("mag_body", (mi0, my0, 0.08), (mi1, my0 + 0.2, 0.72), "fixture_white", group=0)
+  vbox("mag_body", (mi0, my0, 0.74), (mi1, my0 + 0.09, 1.05), "fixture_white", group=0)  # upper back panel (header on top)
+  vbox("mag_body", (mi0, my0 + 0.2, 0.08), (mi1, my1, 0.42), "fixture_white", group=0)
+  vbox("mag_step", (mi0, my0 + 0.2, 0.42), (mi1, my1, 0.44), "fixture_grey", group=0)
+  vbox("mag_step", (mi0, my0, 0.72), (mi1, my0 + 0.2, 0.74), "fixture_grey", group=0)
+  vbox("mag_rail", (mi0, my1 - 0.03, 0.443), (mi1, my1 - 0.015, 0.52), "glass_case")
+  vbox("mag_rail", (mi0, my0 + 0.17, 0.743), (mi1, my0 + 0.185, 0.82), "glass_case")
   for xx in (mx0, mx1 - 0.03):
     vbox("mag_side", (xx, my0, 0.0), (xx + 0.03, my1, 1.05), "fixture_white", group=0)
   fmag_low = Frame((mx1, my1 - 0.06, 0), (0, -1))  # customer at +y looking -y; u = (-1, 0)
@@ -668,7 +674,7 @@ def build_conbini() -> None:
     for s in range(nseg):
       G.tex_quad("goods_counter", "cigs", ftob, s * L / nseg, (s + 1) * L / nseg, zz, zz + 0.25)
   collider((BACKCNT_X[0], cy0, 0.0), (X1, cy1, 2.25), label="back counter")
-  G.sign("signs_int", "register", Frame((X1 - 0.302, cy1 - 0.3, 0), (1, 0)), 0.2, 3.4, 2.28, 2.55)
+  G.sign("signs_int", "register_hdr", Frame((X1 - 0.302, cy1 - 0.3, 0), (1, 0)), 0.2, 3.4, 2.28, 2.55)
   vbox("register_sign_back", (X1 - 0.3, cy0 + 0.3, 2.25), (X1, cy1 - 0.3, 2.58), "fixture_teal", group=0)
 
   def pos_terminal(yc):
@@ -737,7 +743,7 @@ def build_conbini() -> None:
   sy0, sy1 = 1.15, 1.7
   vbox("steamer", (4.05, sy0, 0.95), (4.5, sy1, 1.0), "plastic_white", group=0)
   vbox("steamer", (4.05, sy0, 1.38), (4.5, sy1, 1.42), "plastic_white", group=0)
-  vbox("steamer_glass", (4.05, sy0, 1.0), (4.5, sy1, 1.38), "glass_case")
+  vbox("steamer_glass", (4.05, sy0, 1.003), (4.5, sy1, 1.377), "glass_case")  # clear of base / lid faces
   for z in (1.0, 1.19):
     vbox("steamer_shelf", (4.07, sy0 + 0.02, z), (4.48, sy1 - 0.02, z + 0.01), "brushed_metal", group=0)
     for i in range(3):
@@ -755,7 +761,7 @@ def build_conbini() -> None:
   vbox("coffee_band", (qx0, qy0 - 0.01, 0.82), (qx1, qy0, 0.88), "fixture_teal", group=0)
   vbox("coffee_band", (qx0, qy0 - 0.01, 0.88), (qx1, qy0, 0.9), "plastic_mustard", group=0)
   vbox("coffee_top", (qx0 - 0.02, qy0 - 0.02, 0.9), (qx1, qy1, 0.93), "marble_counter", group=0)
-  vbox("coffee_hood", (qx0, qy1 - 0.03, 0.93), (qx1, qy1, 2.2), "fixture_white", group=0)
+  vbox("coffee_hood", (qx0, qy1 - 0.03, 0.93), (qx1, qy1, 2.1), "fixture_white", group=0)  # teal cap above
   vbox("coffee_hood", (qx0, qy1 - 0.05, 2.1), (qx1, qy1, 2.2), "fixture_teal", group=0)
   vbox("coffee_menu_back", (4.25, qy1 - 0.045, 1.76), (5.85, qy1 - 0.03, 2.0), "fixture_dark", group=0)
   G.sign("signs_int", "menu_coffee", Frame((0, qy1 - 0.046, 0), (0, 1)), 4.28, 5.82, 1.79, 1.98)
@@ -763,7 +769,7 @@ def build_conbini() -> None:
   fq = Frame((0, qy0 + 0.049, 0), (0, 1))  # machine front faces -y; u = +x
   for xc in (4.5, 5.15):
     y_f = qy0 + 0.05
-    vbox("coffee_body", (xc - 0.21, y_f, 0.93), (xc + 0.21, qy1 - 0.04, 1.66), "fixture_white", group=0)
+    vbox("coffee_body", (xc - 0.21, y_f, 0.93), (xc + 0.21, qy1 - 0.04, 1.62), "fixture_white", group=0)  # cap sits on top
     vbox("coffee_face", (xc - 0.2, y_f - 0.012, 1.24), (xc + 0.2, y_f, 1.62), "metal_alu", group=0)
     vbox("coffee_cap", (xc - 0.21, y_f - 0.012, 1.62), (xc + 0.21, qy1 - 0.04, 1.66), "fixture_teal", group=0)
     vbox("coffee_bezel", (xc - 0.13, y_f - 0.016, 1.33), (xc + 0.13, y_f - 0.012, 1.53), "plastic_black", group=0)
@@ -782,15 +788,15 @@ def build_conbini() -> None:
   for k in range(5):
     G.color_box("goods_counter", "sugar" if k % 2 else "milk", (240, 230, 200) if k % 2 else (250, 250, 250),
                 (5.49 + k * 0.088, qy0 + 0.005, 0.97), (5.55 + k * 0.088, qy0 + 0.045, 1.0))
-  G.sign("signs_int", "coffee", Frame((0, qy0 - 0.011, 0), (0, 1)), 4.15, 5.85, 0.56, 0.76)
+  G.sign("signs_int", "coffee_hdr", Frame((0, qy0 - 0.011, 0), (0, 1)), 4.15, 5.85, 0.56, 0.76)
 
   # ATM: light body, teal brand header, recessed lit screen, keypad shelf, card/cash slots, privacy wings
   ay0 = Y0 + 0.02  # back against the front glass, faces +y
   vbox("atm_body", (4.0, ay0, 0.0), (4.65, ay0 + 0.6, 1.0), "fixture_white", group=0)
   vbox("atm_kick", (4.02, ay0 + 0.58, 0.0), (4.63, ay0 + 0.605, 0.08), "fixture_dark", group=0)
   vbox("atm_upper", (4.0, ay0, 1.0), (4.65, ay0 + 0.38, 1.86), "fixture_white", group=0)
-  vbox("atm_header", (4.0, ay0, 1.72), (4.65, ay0 + 0.42, 1.88), "fixture_teal", group=0)
-  G.sign("signs_int", "atm", Frame((0, ay0 + 0.421, 0), (0, -1)), -4.62, -4.03, 1.75, 1.85)
+  vbox("atm_header", (3.997, ay0 + 0.003, 1.72), (4.653, ay0 + 0.42, 1.88), "fixture_teal", group=0)
+  G.sign("signs_int", "atm_hdr", Frame((0, ay0 + 0.421, 0), (0, -1)), -4.62, -4.03, 1.75, 1.85)
   vbox("atm_bezel", (4.08, ay0 + 0.38, 1.16), (4.57, ay0 + 0.39, 1.52), "fixture_dark", group=0)
   G.sign("signs_int", "screen_atm2", Frame((0, ay0 + 0.391, 0), (0, -1)), -4.53, -4.12, 1.19, 1.465)
   vbox("atm_slot", (4.44, ay0 + 0.38, 1.6), (4.6, ay0 + 0.39, 1.63), "fixture_dark", group=0)  # card / passbook
@@ -853,10 +859,10 @@ def build_conbini() -> None:
   vbox("mirror_wc", (X0 + 0.012, 5.55, 1.0), (X0 + 0.022, 6.1, 1.7), "mirror_wc")
   collider((X0, 5.58, 0.6), (X0 + 0.44, 6.07, 0.85), label="basin")
   vbox("wc_door", (RR_DOOR[0] + 0.01, YW, 0.0), (RR_DOOR[0] + 0.05, YW + 0.85, 2.05), "plastic_white")
-  G.sign("signs_int", "restroom", Frame((0, Y1 - 0.001, 0), (0, 1)), RR_DOOR[0] - 0.05, RR_DOOR[1] + 0.05, 2.15, 2.4)
+  G.sign("signs_int", "restroom_door", Frame((0, Y1 - 0.003, 0), (0, 1)), RR_DOOR[0] - 0.05, RR_DOOR[1] + 0.05, 2.15, 2.4)
   # backroom door leaf (open into the backroom, against the walk-in side wall)
   vbox("br_door", (BR_DOOR[1] - 0.04, YW, 0.0), (BR_DOOR[1], YW + 0.85, 2.05), "fixture_grey")
-  G.sign("signs_int", "staff", Frame((0, Y1 - 0.001, 0), (0, 1)), BR_DOOR[0] - 0.05, BR_DOOR[1] + 0.05, 2.15, 2.4)
+  G.sign("signs_int", "staff_door", Frame((0, Y1 - 0.003, 0), (0, 1)), BR_DOOR[0] - 0.05, BR_DOOR[1] + 0.05, 2.15, 2.4)
 
   # backroom: stock shelving, office desk, delivery crates, boxes, extinguisher
   shelves_y = YB - 0.3
@@ -989,9 +995,9 @@ def build_conbini() -> None:
   # pole sign at the lot corner
   b.cyl("pole", (8.8, -12.5, 2.4), 0.12, 2.4, "fixture_grey")
   vbox("pole_sign", (7.9, -12.65, 4.75), (9.7, -12.35, 5.95), "fixture_white", group=0)
-  vbox("pole_sign", (7.9, -12.651, 4.75), (9.7, -12.349, 4.95), "fixture_teal", group=0)
-  for fr, u0p, u1p in ((Frame((0, -12.652, 0), (0, 1)), 7.95, 9.65), (Frame((0, -12.348, 0), (0, -1)), -9.65, -7.95)):
-    G.sign("signs_ext", "fascia", fr, u0p, u1p, 5.45, 5.9)
+  vbox("pole_sign", (7.898, -12.652, 4.75), (9.702, -12.348, 4.95), "fixture_teal", group=0)
+  for fr, u0p, u1p in ((Frame((0, -12.654, 0), (0, 1)), 7.95, 9.65), (Frame((0, -12.346, 0), (0, -1)), -9.65, -7.95)):
+    G.sign("signs_ext", "pylon", fr, u0p, u1p, 5.45, 5.9)
     G.sign("signs_ext", "hours", fr, u0p, u1p, 5.06, 5.17)
 
   def car(cx, y_front, w, l, body, tall):
@@ -1005,7 +1011,7 @@ def build_conbini() -> None:
     vbox("car_bumper", (cx - w / 2 + 0.02, yb_ - 0.04, 0.25), (cx + w / 2 - 0.02, yb_, 0.45), "fixture_grey", group=0)
     ch = 1.72 if tall else 1.42
     nose = 0.7 if tall else 1.1
-    vbox("car_cabin", (cx - w / 2 + 0.06, yb_ + 0.12, 0.82), (cx + w / 2 - 0.06, y_front - nose, ch - 0.05), "glass_car")
+    vbox("car_cabin", (cx - w / 2 + 0.06, yb_ + 0.12, 0.823), (cx + w / 2 - 0.06, y_front - nose, ch - 0.053), "glass_car")
     vbox("car_roof", (cx - w / 2 + 0.07, yb_ + 0.16, ch - 0.05), (cx + w / 2 - 0.07, y_front - nose - 0.05, ch), body, group=0)
     for sx in (-1, 1):
       vbox("car_lamp", (cx + sx * (w / 2 - 0.18) - 0.14, y_front, 0.62), (cx + sx * (w / 2 - 0.18) + 0.14, y_front + 0.01, 0.72), "plastic_white", group=0)
@@ -1040,7 +1046,7 @@ def build_conbini() -> None:
         vbox("bldg_sill", ((xx - 0.12) if face == "-x" else xx, y0 + 0.4, z0 - 0.12),
              ((xx + 0.03) if face == "-x" else xx + 0.15, y1 - 0.4, z0 - 0.02), "concrete", group=0)
     if shop:  # ground-floor shop front facing the street: glazing + awning band
-      vbox("bldg_shop", (x0 + 0.6, y1, 0.0), (x1 - 0.6, y1 + 0.03, 2.4), "glass_store")
+      vbox("bldg_shop", (x0 + 0.6, y1 + 0.004, 0.0), (x1 - 0.6, y1 + 0.034, 2.4), "glass_store")  # off the facade face
       vbox("bldg_shop", (x0 + 0.3, y1, 2.5), (x1 - 0.3, y1 + 0.6, 2.9), "plastic_red", group=0)
 
   building(-16, -4, 11.5, 20, 12.5, "facade_bldg_a", "-y")
@@ -1092,6 +1098,7 @@ def build_conbini() -> None:
     CA.MaterialDef("atlas_a", texture="atlas_a.jpg", rough=0.5),
     CA.MaterialDef("atlas_b", texture="atlas_b.jpg", rough=0.55),
     CA.MaterialDef("signs", texture="signs.jpg", rough=0.4, emissive_tex=True, emissive=(0.9, 0.9, 0.9)),
+    CA.MaterialDef("signs_b", texture="signs_b.jpg", rough=0.4, emissive_tex=True, emissive=(0.9, 0.9, 0.9)),
   ]
   atlas.save(gdir)  # after all goods: colour swatches (color_box) are painted into the atlas on demand
   stats = CA.write_gltf(gdir / "goods.gltf", G.nodes, mats)
