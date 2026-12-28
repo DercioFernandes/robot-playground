@@ -90,6 +90,7 @@ export default function App() {
   }, [controlsOpen]);
   // pausing drops held keys so the robot doesn't lurch on resume
   useEffect(() => inputRef.current?.setEnabled(!paused), [paused]);
+  useEffect(() => inputRef.current?.setFlyKeys(camera === 'free'), [camera]);
   const [state, setState] = useState<RobotState | null>(null);
   const [telemetry, setTelemetry] = useState<SimTelemetry>({ simFps: 0, renderFps: 0, realtimeFactor: 1, inferenceMs: 0, policyHz: 0 });
   const [regions, setRegions] = useState<RegionsDoc | null>(null);
@@ -157,7 +158,7 @@ export default function App() {
         setPaused(rt.isPaused);
       } else if (a === 'camera') {
         setCamera((c) => {
-          const order: CameraMode[] = ['follow', 'orbit', 'map', 'eye'];
+          const order: CameraMode[] = ['follow', 'orbit', 'free', 'map', 'eye'];
           const next = order[(order.indexOf(c) + 1) % order.length];
           rt.setCameraMode(next);
           return next;
@@ -517,6 +518,7 @@ export default function App() {
             {/* capped below the header/toolbar so short screens scroll the panel instead of clipping it */}
             <div ref={controlsPanelRef} tabIndex={-1} style={{ outline: 'none' }} className="pointer-events-auto max-h-[calc(100dvh-13rem)] overflow-y-auto rounded-2xl [scrollbar-color:rgba(148,163,184,0.3)_transparent] [scrollbar-width:thin] sm:max-h-[calc(100dvh-11rem)] xl:max-h-[calc(100dvh-7rem)]">
             <Controls
+              freeCam={camera === 'free'}
               speed={speed}
               onSpeed={setSpeed}
               paused={paused}

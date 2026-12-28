@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { FreeCamera } from './FreeCamera';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -69,7 +70,7 @@ function lightColor(c: SceneLight['color']): THREE.Color {
   return new THREE.Color(c ?? '#fff1e0');
 }
 
-export type CameraMode = 'orbit' | 'follow' | 'map' | 'eye';
+export type CameraMode = 'orbit' | 'follow' | 'free' | 'map' | 'eye';
 
 export interface RenderQuality {
   pixelRatio: number;
@@ -100,6 +101,9 @@ export class SceneRenderer {
   /** Onboard robot camera ("eye" mode), posed each frame by SimRuntime.setEyePose. */
   readonly eye = new THREE.PerspectiveCamera(58, 1, 0.03, 300);
   readonly controls: OrbitControls;
+  /** Free-fly camera ("free" mode): moves anywhere, not tied to the robot. */
+  readonly free: FreeCamera;
+  private lastRender = 0;
   private geoms: { mesh: THREE.Object3D; id: number }[] = [];
   private dynamicGeoms: { mesh: THREE.Object3D; id: number }[] = [];
   private robotMeshes: THREE.Object3D[] = [];
@@ -188,6 +192,7 @@ export class SceneRenderer {
     this.controls.maxPolarAngle = Math.PI * 0.495;
     this.controls.minDistance = 0.8;
     this.controls.maxDistance = 30;
+    this.free = new FreeCamera(this.perspective, this.renderer.domElement);
 
     this.hemi = new THREE.HemisphereLight(0xfff4e6, 0x6b5a45, 0.35);
     this.scene.add(this.hemi);
@@ -848,6 +853,11 @@ export class SceneRenderer {
   setCameraMode(mode: CameraMode, focus: THREE.Vector3): void {
     this.mode = mode;
     this.controls.enabled = this.usesOrbitControls;
+    if (mode === 'free') {
+      if (!this.free.enabled) this.free.enable();
+      return;
+    }
+    this.free.disable();
     if (mode === 'map') {
       this.placeMap(focus);
     } else {
@@ -965,7 +975,14 @@ export class SceneRenderer {
   render(focus: THREE.Vector3, drag: { anchorWorld: THREE.Vector3; target: THREE.Vector3 } | null): void {
     this.decor?.update?.((performance.now() - this.startTime) / 1000);
     this.runCaptures();
-    if (this.mode === 'follow') {
+    const now = performance.now();
+    const dt = this.lastRender ? Math.min(0.1, (now - this.lastRender) / 1000) : 0;
+    this.lastRender = now;
+    if (this.mode === 'free') {
+      this.free.update(dt);
+      // light and shadows follow the view, not the robot
+      focus = this.free.focusPoint();
+    } else if (this.mode === 'follow') {
       const delta = focus.clone().sub(this.lastFocus);
       this.perspective.position.add(delta);
       this.controls.target.add(delta);
@@ -1083,6 +1100,7 @@ export class SceneRenderer {
     this.resizeObs.disconnect();
     this.clearGeoms();
     this.controls.dispose();
+    this.free.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

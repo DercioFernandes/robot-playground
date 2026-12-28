@@ -1,4 +1,4 @@
-import { Activity, Crosshair, Eye, Info, Map as MapIcon, Orbit, Radar, Volume2, VolumeX } from 'lucide-react';
+import { Activity, Crosshair, Eye, Info, Map as MapIcon, Move3d, Orbit, Radar, Volume2, VolumeX } from 'lucide-react';
 import { ROBOTS, SCENES } from '../config/catalog';
 import type { CameraMode } from '../render/SceneRenderer';
 import { IconButton, Panel, cx } from './primitives';
@@ -25,6 +25,7 @@ interface Props {
 const CAMERAS: { id: CameraMode; label: string; icon: typeof Orbit }[] = [
   { id: 'follow', label: 'Follow robot', icon: Crosshair },
   { id: 'orbit', label: 'Free orbit', icon: Orbit },
+  { id: 'free', label: 'Free camera (drag to look, W A S D to fly, Q / E down / up, Shift faster; arrow keys still drive)', icon: Move3d },
   { id: 'map', label: 'Top-down map', icon: MapIcon },
   { id: 'eye', label: 'Robot eye (onboard camera)', icon: Eye },
 ];

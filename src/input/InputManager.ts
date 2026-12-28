@@ -17,6 +17,8 @@ const KEYS: Record<string, keyof AxisCommand | `-${keyof AxisCommand}`> = {
   KeyQ: 'left', KeyE: '-left',
 };
 
+const FLY_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE']);
+
 const DEADZONE = 0.15;
 const dz = (v: number) => (Math.abs(v) < DEADZONE ? 0 : (v - Math.sign(v) * DEADZONE) / (1 - DEADZONE));
 
@@ -57,10 +59,17 @@ export class InputManager {
   }
   private enabled = true;
 
+  /** Free camera: W A S D Q E fly the camera, so only the arrow keys drive the robot. */
+  setFlyKeys(on: boolean) {
+    this.flyKeys = on;
+    if (on) for (const c of FLY_KEYS) this.pressed.delete(c);
+  }
+  private flyKeys = false;
+
   private down = (e: KeyboardEvent) => {
     if (this.isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (KEYS[e.code]) {
-      if (!this.enabled) return;
+      if (!this.enabled || (this.flyKeys && FLY_KEYS.has(e.code))) return;
       this.pressed.add(e.code);
       this.lastDevice = 'keyboard';
       if (e.code.startsWith('Arrow')) e.preventDefault();

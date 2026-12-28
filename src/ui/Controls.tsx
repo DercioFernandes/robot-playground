@@ -13,6 +13,8 @@ interface Props {
   onTeleport: (floorId: string) => void;
   device: 'keyboard' | 'gamepad' | 'touch' | null;
   touch: boolean;
+  /** Free camera is on: W A S D Q E fly the camera, arrow keys drive. */
+  freeCam?: boolean;
   /** Navigation mode switch and room picker. */
   children?: ReactNode;
 }
@@ -78,7 +80,9 @@ export function Controls(p: Props) {
         </div>
       )}
       <p className="text-[11px] leading-snug text-slate-300">
-        {p.device === 'gamepad'
+        {p.freeCam && !p.touch
+          ? 'Free camera: W A S D fly, Q / E down / up, Shift faster, drag to look. Arrow keys drive the robot.'
+          : p.device === 'gamepad'
           ? 'Gamepad: left stick moves, right stick turns, Y resets.'
           : p.touch
             ? 'Use the joystick to walk. Drag the robot to push it.'
