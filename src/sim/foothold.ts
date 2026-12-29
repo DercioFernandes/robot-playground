@@ -271,9 +271,8 @@ export class FootholdRuntime {
     this.out = new Float64Array(2 * (2 + n));
   }
 
-  /** Attach a terrain source (null: back to the flat-floor assumption). */
+  /** Attach a terrain source (null: back to the flat-floor assumption). The caller owns it. */
   setTerrain(t: TerrainHeights | null): void {
-    if (this.terrain !== this.flat && this.terrain !== t) this.terrain.dispose?.();
     this.terrain = t ?? this.flat;
   }
 
