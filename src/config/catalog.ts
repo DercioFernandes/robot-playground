@@ -104,8 +104,20 @@ export const ROBOTS: Record<string, RobotEntry> = {
     // xyz (0.0576235, 0.01753, 0.41987), rpy (0, 0.8307767, 0). RGB 69 x 42 deg, 16:9.
     eye: { label: 'Head camera · RealSense D435 RGB', body: 'torso_link', pos: [0.0576235, 0.01753, 0.41987], pitch: 0.8307767, hfov: 69, aspect: 16 / 9 },
     // consistencySigma: the lowest foot is not always the stance foot (heel-strike
-    // roll-over at speed, lifting off a lower stair step); NOTES.md "FPM policy".
-    estimator: { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'], stanceSigma: 0.01, consistencySigma: 0.2, robustGain: true },
+    // roll-over at speed, lifting off a lower stair step). contactFromTorque: stance
+    // from foot loads estimated from motor torques, odometry about the centre of
+    // pressure. attitudeKp/AccComp: the default Mahony gain let walking accelerations
+    // tilt the gravity estimate by up to 9 deg on stairs. NOTES.md "FPM policy".
+    estimator: {
+      imuSite: 'imu_in_pelvis',
+      feet: ['left_foot', 'right_foot'],
+      stanceSigma: 0.01,
+      consistencySigma: 0.2,
+      robustGain: true,
+      attitudeKp: 0.3,
+      attitudeAccComp: true,
+      contactFromTorque: true,
+    },
     latencyMs: 5,
     // The head MID-360 sees -7 to +52 deg, so from 1.2 m up it misses anything
     // lower than ~1 m nearby (tables, chairs). The head D435 (same mount as the
