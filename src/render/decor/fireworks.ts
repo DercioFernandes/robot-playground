@@ -27,6 +27,31 @@ import { makeRng, prefersReducedMotion, range, type Rng } from './util';
 /** Current burst light (linear RGB, strength 0..~1.5, world position), read by the sea shader. */
 export const fireworkFlash = { color: new THREE.Color(0, 0, 0), strength: 0, pos: new THREE.Vector3(80, -90, 70) };
 
+/** One shell event for the sound engine. Times are decor seconds; positions are MuJoCo world metres. */
+export interface FireworkEvent {
+  kind: 'launch' | 'burst';
+  t: number;
+  pos: [number, number, number];
+  /** TYPES index: 0 peony, 1 chrysanthemum, 2 willow, 3 ring */
+  type: number;
+  radius: number;
+  /** launch: seconds until the burst */
+  climb: number;
+}
+
+/**
+ * Shell events for src/audio (presentation only). The show pushes; the sound engine drains `events`
+ * and schedules each sound at its event time plus the distance delay. `now` is the current decor time.
+ */
+export const fireworkAudio = {
+  active: false,
+  now: 0,
+  events: [] as FireworkEvent[],
+  /** the fireworks item's `indoor` footprint, for muffling the show indoors */
+  indoor: null as [number, number][] | null,
+};
+const MAX_EVENTS = 64;
+
 const PALETTE = ['#ff3b3b', '#ffc94a', '#59ff7a', '#4aa8ff', '#c46bff', '#fff4e0', '#ff7ac8', '#ff8a2a', '#5ff6ff'];
 const ROCKET_PTS = 24;
 
@@ -317,6 +342,13 @@ export function buildFireworks(items: DecorItem[], ctx: DecorContext): DecorPart
     S.radius = radius;
     S.col.copy(type === 2 ? palette[1] : c1);
     S.free = t + climb + T.life * 1.2 + 0.8;
+    if (!reduced) {
+      const B = uniforms.uBurst.value[s];
+      const ev = fireworkAudio.events;
+      ev.push({ kind: 'launch', t, pos: [lx, ly, 0.5], type, radius, climb });
+      ev.push({ kind: 'burst', t: t + climb, pos: [B.x, B.y, B.z], type, radius, climb });
+      if (ev.length > MAX_EVENTS) ev.splice(0, ev.length - MAX_EVENTS);
+    }
   };
 
   if (reduced) {
@@ -331,8 +363,12 @@ export function buildFireworks(items: DecorItem[], ctx: DecorContext): DecorPart
   let salvo = 0;
   let nextFinale = 0;
   let started = false;
+  fireworkAudio.active = true;
+  fireworkAudio.indoor = indoor;
+  fireworkAudio.events.length = 0;
   const update = (t: number) => {
     uniforms.uTime.value = t;
+    fireworkAudio.now = t;
     if (!started) {
       // decor time counts from page load: start the show now, with two shells already in the air
       started = true;
@@ -389,6 +425,9 @@ export function buildFireworks(items: DecorItem[], ctx: DecorContext): DecorPart
       mirrorMat.dispose();
       light?.dispose();
       fireworkFlash.strength = 0;
+      fireworkAudio.active = false;
+      fireworkAudio.events.length = 0;
+      fireworkAudio.indoor = null;
     },
   };
 }

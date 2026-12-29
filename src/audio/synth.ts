@@ -1,6 +1,6 @@
 /**
  * Procedural sounds (Web Audio): footsteps per surface, motor whine, hums, fountain, machines,
- * birds, door chime, crossing chirps. Original synthesis, no samples, so nothing to download.
+ * birds, door chime, crossing chirps, sea waves, summer-night insects. Original synthesis, no samples, so nothing to download.
  */
 import type { Surface } from './surfaces';
 
@@ -26,7 +26,7 @@ export function noise(ctx: BaseAudioContext): { white: AudioBuffer; brown: Audio
   return n;
 }
 
-function burst(ctx: BaseAudioContext, dest: AudioNode, t: number, o: {
+export function burst(ctx: BaseAudioContext, dest: AudioNode, t: number, o: {
   type: BiquadFilterType; freq: number; q?: number; gain: number; attack?: number; decay: number; brown?: boolean;
 }): void {
   const src = ctx.createBufferSource();
@@ -45,7 +45,7 @@ function burst(ctx: BaseAudioContext, dest: AudioNode, t: number, o: {
   src.stop(t + a + o.decay + 0.05);
 }
 
-function thump(ctx: BaseAudioContext, dest: AudioNode, t: number, freq: number, gain: number, decay: number): void {
+export function thump(ctx: BaseAudioContext, dest: AudioNode, t: number, freq: number, gain: number, decay: number): void {
   const o = ctx.createOscillator();
   o.type = 'sine';
   o.frequency.setValueAtTime(freq * 1.6, t);
@@ -322,4 +322,89 @@ export function doorChime(ctx: BaseAudioContext, dest: AudioNode): void {
       o.stop(t + dt + 1.5);
     }
   }
+}
+
+/** Waves on a beach: each swell rises as a low roar and washes out with a hiss. */
+export function waves(ctx: BaseAudioContext, level = 1): Loop {
+  const out = ctx.createGain();
+  out.gain.value = 0.0;
+  const low = noiseSrc(ctx, true);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 520;
+  const hiss = noiseSrc(ctx);
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 1700;
+  bp.Q.value = 0.5;
+  const hg = ctx.createGain();
+  hg.gain.value = 0.0;
+  low.connect(lp).connect(out);
+  hiss.connect(bp).connect(hg).connect(out);
+  let alive = true;
+  let timer = 0;
+  const swell = () => {
+    if (!alive) return;
+    const t = ctx.currentTime;
+    const peak = (0.16 + Math.random() * 0.1) * level;
+    const rise = 1.2 + Math.random() * 1.0;
+    const wash = 2.5 + Math.random() * 2.5;
+    out.gain.cancelScheduledValues(t);
+    out.gain.setValueAtTime(out.gain.value, t);
+    out.gain.linearRampToValueAtTime(peak, t + rise);
+    out.gain.linearRampToValueAtTime(0.04 * level, t + rise + wash);
+    hg.gain.cancelScheduledValues(t);
+    hg.gain.setValueAtTime(hg.gain.value, t);
+    hg.gain.linearRampToValueAtTime(0.15, t + rise * 0.8);
+    hg.gain.linearRampToValueAtTime(0.9, t + rise + 0.4);
+    hg.gain.linearRampToValueAtTime(0.05, t + rise + wash);
+    timer = window.setTimeout(swell, (rise + wash + Math.random() * 1.5) * 1000);
+  };
+  timer = window.setTimeout(swell, Math.random() * 2500);
+  return { out, stop: () => { alive = false; clearTimeout(timer); low.stop(); hiss.stop(); } };
+}
+
+/** Summer-night insects: bell-cricket style trills from the grass and the hill. */
+export function insects(ctx: BaseAudioContext, level = 1): Loop {
+  const out = ctx.createGain();
+  out.gain.value = 0.035 * level;
+  let alive = true;
+  let timer = 0;
+  const trill = (t0: number, f: number, dur: number, pan: number) => {
+    const o = ctx.createOscillator();
+    o.frequency.value = f;
+    const am = ctx.createOscillator();
+    am.frequency.value = 28 + Math.random() * 18;
+    const amg = ctx.createGain();
+    amg.gain.value = 0.5;
+    const g = ctx.createGain();
+    g.gain.value = 0.5;
+    am.connect(amg).connect(g.gain);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t0);
+    env.gain.linearRampToValueAtTime(0.4 + Math.random() * 0.6, t0 + 0.04);
+    env.gain.setValueAtTime(env.gain.value, t0 + dur - 0.08);
+    env.gain.linearRampToValueAtTime(0, t0 + dur);
+    const p = ctx.createStereoPanner();
+    p.pan.value = pan;
+    o.connect(g).connect(env).connect(p).connect(out);
+    o.start(t0);
+    am.start(t0);
+    o.stop(t0 + dur + 0.02);
+    am.stop(t0 + dur + 0.02);
+  };
+  const voices = [3900, 4400, 4750].map((f) => ({ f: f + Math.random() * 120, pan: Math.random() * 1.6 - 0.8 }));
+  const tick = () => {
+    if (!alive) return;
+    const t = ctx.currentTime;
+    for (const v of voices) {
+      if (Math.random() < 0.55) {
+        const n = 1 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) trill(t + Math.random() * 0.3 + i * 0.55, v.f, 0.25 + Math.random() * 0.3, v.pan);
+      }
+    }
+    timer = window.setTimeout(tick, 1400 + Math.random() * 1600);
+  };
+  timer = window.setTimeout(tick, 800);
+  return { out, stop: () => { alive = false; clearTimeout(timer); } };
 }
