@@ -76,7 +76,8 @@
   async function trial(scene, dir, opts, rand) {
     const r = rt(), ctl = r.controller;
     const S = STAIRS[scene][dir], cx = STAIRS[scene].cx;
-    const wall0 = performance.now(), sim0 = ctl.getState().simTime;
+    let wall0 = performance.now();
+    let simRun = 0; // control-step seconds this trial (simTime restarts on teleport)
     const x = cx + (rand() - 0.5) * 2 * (opts.jitterX ?? 0.06);
     const y = S.y + (rand() - 0.5) * 2 * (opts.jitterY ?? 0.08);
     const yaw = S.yaw + (rand() - 0.5) * 2 * (opts.jitterYaw ?? 0.08);
@@ -86,7 +87,8 @@
     let cmd = [0, 0, 0];
     let strikes = 0, wasStrike = false, maxTilt = 0;
     const speed = opts.speed ?? 0.5;
-    r.autopilot = () => {
+    r.autopilot = (_t, dt) => {
+      simRun += dt;
       const p = ctl.getBasePose();
       if (cmd[0] !== 0) {
         // operator: hold the heading, stay on the centre line
@@ -106,6 +108,9 @@
     };
     await simWait(opts.settle ?? 1.5);
     const fellSettling = ctl.isFallen();
+    // realtime factor from here on (the first settle also pays for page warm-up)
+    wall0 = performance.now();
+    simRun = 0;
     cmd = [speed, 0, 0];
     const t0 = ctl.getState().simTime;
     const sgn = Math.sin(S.yaw) > 0 ? 1 : -1;
@@ -125,7 +130,7 @@
     const fallen = ctl.isFallen() || fellSettling;
     const p = ctl.getBasePose().position;
     // realtime factor over the trial: below ~0.9 the machine was contended (re-run before counting)
-    const rtf = (ctl.getState().simTime - sim0) / ((performance.now() - wall0) / 1000);
+    const rtf = simRun / ((performance.now() - wall0) / 1000);
     return { ok: ok && !fallen, fallen, t: +t.toFixed(1), rtf: +rtf.toFixed(2), strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), end: p.map((v) => +v.toFixed(2)) };
   }
 
@@ -165,6 +170,7 @@
     r.autoResetAfter = 0;
     r.setTerrainMode(terrain);
     r.reset();
+    const wall0 = performance.now(), sim0 = ctl.getState().simTime;
     let cmd = [0, 0, 0];
     r.autopilot = () => ctl.setVelocityCommand(...cmd);
     const segs = [['stand', [0, 0, 0], 4], ['fwd 0.5', [0.5, 0, 0], 4], ['fwd 0.8', [0.8, 0, 0], 4], ['turn 0.8', [0, 0, 0.8], 4], ['arc 0.4/0.5', [0.4, 0, 0.5], 4], ['back -0.5', [-0.5, 0, 0], 4], ['side 0.3', [0, 0.3, 0], 4], ['stop', [0, 0, 0], 4]];
@@ -187,7 +193,7 @@
       if (ctl.isFallen()) break;
     }
     cmd = [0, 0, 0];
-    return { policy: ctl.getPolicyConfig().onnx, sensors: ctl.getSensorMode(), terrain, segs: out, fps: Math.round(r.telemetry.renderFps) };
+    return { policy: ctl.getPolicyConfig().onnx, sensors: ctl.getSensorMode(), terrain, segs: out, fps: Math.round(r.telemetry.renderFps), rtf: +((ctl.getState().simTime - sim0) / ((performance.now() - wall0) / 1000)).toFixed(2) };
   }
 
   window.__fpm = { stairs, flat, STAIRS };
