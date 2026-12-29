@@ -31,6 +31,20 @@ export interface EstimatorConfig {
    * when the contact point is stuck, so the estimator tracks the contact point.
    */
   footRadius?: number;
+  /**
+   * Velocity-consistency gating (m/s, 0 = off). A foot whose leg-odometry velocity
+   * disagrees with the IMU prediction by much more than this is not a stance foot
+   * (it is landing heel-first and rolling, slipping, or lifting off a lower stair
+   * step), so it loses its weight. Needed by gaits and terrain where the lowest
+   * foot is not always the one carrying the robot.
+   */
+  consistencySigma?: number;
+  /**
+   * With gating: when even the best-agreeing foot disagrees with the IMU prediction,
+   * shrink that sample's correction (Cauchy weight 1 / (1 + e^2 / 2 sigma^2)) rather
+   * than snapping to it. Never zero, so a drifted estimate still recovers.
+   */
+  robustGain?: boolean;
 }
 
 /** One foot from encoder kinematics: centre position and foot-frame rotation, both in the IMU frame. */
@@ -52,6 +66,8 @@ export class BaseVelocityEstimator {
   private readonly sigma: number;
   private readonly tau: number;
   private readonly radius: number;
+  private readonly consistency: number;
+  private readonly robust: boolean;
   private prev: { p: V3; R: number[] }[] | null = null;
   /** Estimated linear velocity of the IMU, in the IMU frame (m/s). */
   readonly v = new Float64Array(3);
@@ -64,6 +80,8 @@ export class BaseVelocityEstimator {
     this.sigma = cfg.stanceSigma ?? 0.002;
     this.tau = cfg.tau ?? 0.06;
     this.radius = cfg.footRadius ?? 0;
+    this.consistency = cfg.consistencySigma ?? 0;
+    this.robust = !!cfg.robustGain && this.consistency > 0;
   }
 
   /** Robot was reset: it starts standing still. */
@@ -88,10 +106,7 @@ export class BaseVelocityEstimator {
     if (this.prev) {
       const depth = feet.map(({ p }) => p[0] * gravity[0] + p[1] * gravity[1] + p[2] * gravity[2]);
       const dMax = Math.max(...depth);
-      const w = depth.map((d) => Math.exp((d - dMax) / this.sigma));
-      const wSum = w.reduce((a, b) => a + b, 0);
-      this.stance = w.map((x) => x / wSum);
-      const leg: V3 = [0, 0, 0];
+      const vFoot: V3[] = [];
       const rad = this.radius;
       feet.forEach((f, k) => {
         const pr = this.prev![k];
@@ -112,9 +127,31 @@ export class BaseVelocityEstimator {
           pr.p[2] + P[6] * loc[0] + P[7] * loc[1] + P[8] * loc[2],
         ];
         const wr = cross(omega, now);
-        for (let i = 0; i < 3; i++) leg[i] -= this.stance[k] * (wr[i] + (now[i] - was[i]) / dt);
+        vFoot[k] = [0, 1, 2].map((i) => -(wr[i] + (now[i] - was[i]) / dt)) as V3;
       });
-      const k = Math.min(1, dt / this.tau);
+      // Stance: lowest feet along gravity; with gating, also feet that agree with the IMU.
+      const c2 = 2 * this.consistency * this.consistency;
+      const logW = depth.map((d, k) => {
+        let lw = (d - dMax) / this.sigma;
+        if (c2 > 0) {
+          const e = vFoot[k];
+          lw -= ((e[0] - this.v[0]) ** 2 + (e[1] - this.v[1]) ** 2 + (e[2] - this.v[2]) ** 2) / c2;
+        }
+        return lw;
+      });
+      const lMax = Math.max(...logW);
+      const w = logW.map((l) => Math.exp(l - lMax));
+      const wSum = w.reduce((a, b) => a + b, 0);
+      this.stance = w.map((x) => x / wSum);
+      const leg: V3 = [0, 0, 0];
+      vFoot.forEach((e, k) => {
+        for (let i = 0; i < 3; i++) leg[i] += this.stance[k] * e[i];
+      });
+      let k = Math.min(1, dt / this.tau);
+      if (this.robust) {
+        const e2 = (leg[0] - this.v[0]) ** 2 + (leg[1] - this.v[1]) ** 2 + (leg[2] - this.v[2]) ** 2;
+        k /= 1 + e2 / c2;
+      }
       for (let i = 0; i < 3; i++) {
         this.vLeg[i] = leg[i];
         this.v[i] += k * (leg[i] - this.v[i]);

@@ -747,7 +747,7 @@ def build_beach_villa() -> None:
           ((void[0], YC0), (void[2], YB + TE))]
   for (x0, y0), (x1, y1) in slab:
     b.box_minmax("f2_floor", (x0, y0, SLAB0), (x1, y1, z2), "light_oak_floor")
-  fin(XL + TE, Y2F + TE, XB12 - TI, YC0 - TI, "tatami", floor="f2")  # bedroom 1
+  fin(XST + TI, Y2F + TE, XB12 - TI, YC0 - TI, "tatami", floor="f2")  # bedroom 1 (east of the stair well wall)
   fin(XB12 + TI, Y2F + TE, X2R - TE, YC0 - TI, "tatami", floor="f2")  # bedroom 2
   fin(XL + TE, YC1 + TI, XB3 - TI, YB - TE, "tatami", floor="f2")  # bedroom 3
   fin(XWS + TI, YC1 + TI, X2R - TE, YB - TE, "tatami", floor="f2")  # study

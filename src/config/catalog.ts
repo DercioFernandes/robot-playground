@@ -64,23 +64,48 @@ export interface SceneEntry {
   outdoor?: boolean;
 }
 
+/**
+ * G1 locomotion policies. `?policy=<key>` in the page URL picks one (read here, at
+ * load, so no UI is needed); without it the G1 runs G1_DEFAULT_POLICY.
+ *  - fpm: "Watch Your Step" perceptive policy (ETH, MIT): a foothold prediction model
+ *    picks where each foot lands next and the policy reads the terrain there from an
+ *    elevation map built from the head depth camera. Climbs stairs.
+ *  - flat: mjlab flat-ground velocity policy (blind).
+ */
+export const G1_POLICIES: Record<string, RobotEntry['policy']> = {
+  fpm: {
+    onnx: 'sim/policies/g1/fpm_g1.onnx',
+    config: 'sim/policies/g1/fpm_g1.json',
+    label: 'Watch Your Step FPM (perceptive)',
+  },
+  flat: {
+    onnx: 'sim/policies/g1/mjlab_velocity_flat.onnx',
+    config: 'sim/policies/g1/mjlab_velocity_flat.json',
+    label: 'mjlab velocity (flat)',
+  },
+};
+export const G1_DEFAULT_POLICY = 'flat';
+
+function g1Policy(): RobotEntry['policy'] {
+  const key = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('policy');
+  return G1_POLICIES[key ?? ''] ?? G1_POLICIES[G1_DEFAULT_POLICY];
+}
+
 export const ROBOTS: Record<string, RobotEntry> = {
   g1: {
     id: 'g1',
     name: 'Unitree G1',
     tagline: 'Humanoid · 29 DoF',
-    policy: {
-      onnx: 'sim/policies/g1/mjlab_velocity_flat.onnx',
-      config: 'sim/policies/g1/mjlab_velocity_flat.json',
-      label: 'mjlab velocity (flat)',
-    },
+    policy: g1Policy(),
     maxSpeed: { vx: 1.0, vy: 0.5, wz: 1.0 },
     scenes: ['house', 'tokyo_apartment', 'hotel_room', 'conbini', 'factory', 'city_park', 'beach_villa', 'flat'],
     defaultScene: 'house',
     // Head RealSense D435: unitree_ros g1_29dof.urdf, d435_joint on torso_link,
     // xyz (0.0576235, 0.01753, 0.41987), rpy (0, 0.8307767, 0). RGB 69 x 42 deg, 16:9.
     eye: { label: 'Head camera · RealSense D435 RGB', body: 'torso_link', pos: [0.0576235, 0.01753, 0.41987], pitch: 0.8307767, hfov: 69, aspect: 16 / 9 },
-    estimator: { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'] },
+    // consistencySigma: the lowest foot is not always the stance foot (heel-strike
+    // roll-over at speed, lifting off a lower stair step); NOTES.md "FPM policy".
+    estimator: { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'], stanceSigma: 0.01, consistencySigma: 0.2, robustGain: true },
     latencyMs: 5,
     // The head MID-360 sees -7 to +52 deg, so from 1.2 m up it misses anything
     // lower than ~1 m nearby (tables, chairs). The head D435 (same mount as the

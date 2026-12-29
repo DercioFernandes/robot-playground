@@ -972,8 +972,10 @@ def build_house(kaykit=None, models=None) -> None:
       f'    <geom name="ceil1_{b._n}" type="plane" pos="{(x0 + x1) / 2:.3f} {(y0 + y1) / 2:.3f} {zb - 0.003:.3f}" '
       f'size="{(x1 - x0) / 2:.3f} {(y1 - y0) / 2:.3f} 0.5" euler="{PI:.4f} 0 0" material="paint_white" '
       f'group="2" contype="0" conaffinity="0"/>')
-  # soffit under the slab (white ceiling seen from the stair hall)
-  b.box_minmax("f2_soffit", (vx_0, YF + TE, zb - 0.01), (vx_1, STAIR_Y1, zb), "cabinet_white", collide=False)
+  # soffit under the slab (white ceiling seen from the stair hall). Only over the foot of the
+  # flight: further up it would leave no headroom (the robot's head and depth camera pass it
+  # from the 4th tread on), so the rest of the void stays open to the upper floor.
+  b.box_minmax("f2_soffit", (vx_0, YF + TE, zb - 0.01), (vx_1, STAIR_Y0 + 3 * RUN, zb), "cabinet_white", collide=False)
 
   def fin2(x0, y0, x1, y1, mat):
     b.box_minmax("f2_finish", (x0, y0, zt), (x1, y1, zt + 0.005), mat, collide=False)

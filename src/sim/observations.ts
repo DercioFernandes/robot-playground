@@ -13,6 +13,7 @@
 import type { MjData, MjModel } from './mujoco';
 import type { ObservationTermConfig, PolicyConfig } from './types';
 import type { SensorSuite } from './sensors';
+import type { FootholdRuntime } from './foothold';
 
 export interface ObservationContext {
   model: MjModel;
@@ -35,6 +36,8 @@ export interface ObservationContext {
    * exact simulator state (offline tools only).
    */
   sensors?: SensorSuite;
+  /** Foothold prediction + terrain patches (policies with a "foothold" block, src/sim/foothold.ts). */
+  foothold?: FootholdRuntime;
 }
 
 export type ObservationTerm = (ctx: ObservationContext) => ArrayLike<number>;
@@ -48,6 +51,11 @@ export function registerObservationTerm(name: string, fn: ObservationTerm, alias
 
 export function hasObservationTerm(name: string): boolean {
   return registry.has(name);
+}
+
+/** A registered term by name (composite terms, e.g. foothold_scan, reuse the base ones). */
+export function getObservationTerm(name: string): ObservationTerm | undefined {
+  return registry.get(name);
 }
 
 /** Rotate a world vector into the frame of quaternion q (w,x,y,z): R(q)^T v. */
