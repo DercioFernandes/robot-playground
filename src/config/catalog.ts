@@ -124,17 +124,26 @@ export const ROBOTS: Record<string, RobotEntry> = {
     id: 'go2',
     name: 'Unitree Go2',
     tagline: 'Quadruped · 12 DoF',
+    // Blind stair-capable MoE-CTS (go2_rl_gym, MIT), Isaac Lab + MuJoCo-Warp retrain.
+    // Tracks flat-ground commands better than the old flat policy and climbs 0.20 m
+    // stairs (not every time); see NOTES.md "Go2 stair policy". Others: ?policy=flat | moects_gym
     policy: {
-      onnx: 'sim/policies/go2/unitree_rl_mjlab_velocity_flat.onnx',
-      config: 'sim/policies/go2/unitree_rl_mjlab_velocity_flat.json',
-      label: 'unitree_rl_mjlab velocity (flat)',
+      onnx: 'sim/policies/go2/go2_rl_lab_moe_cts_mixed.onnx',
+      config: 'sim/policies/go2/go2_rl_lab_moe_cts_mixed.json',
+      label: 'MoE-CTS blind rough-terrain',
     },
     policyAlternatives: {
-      // Blind stair-capable MoE-CTS (go2_rl_gym, MIT). ?policy=moects
-      moects: {
+      // The previous default: unitree_rl_mjlab flat velocity policy.
+      flat: {
+        onnx: 'sim/policies/go2/unitree_rl_mjlab_velocity_flat.onnx',
+        config: 'sim/policies/go2/unitree_rl_mjlab_velocity_flat.json',
+        label: 'unitree_rl_mjlab velocity (flat)',
+      },
+      // Same method, the earlier Isaac Gym checkpoint (weaker on 0.20 m stairs).
+      moects_gym: {
         onnx: 'sim/policies/go2/go2_rl_gym_moe_cts.onnx',
         config: 'sim/policies/go2/go2_rl_gym_moe_cts.json',
-        label: 'MoE-CTS blind rough-terrain',
+        label: 'MoE-CTS blind rough-terrain (gym)',
       },
     },
     maxSpeed: { vx: 1.2, vy: 0.6, wz: 1.0 },

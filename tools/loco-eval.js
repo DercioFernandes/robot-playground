@@ -100,16 +100,20 @@
    * direction `yaw`). Success: base reaches `goal.z` (above for up, below for down) and
    * passes `goal.along` metres along the axis from `line` without falling.
    */
-  async function stairs({ start, yaw, floorZ, goal, vx = 0.5, timeout = 25, settle = 1.0, tries = 1, seed = 1, jitter = { xy: 0.05, yaw: 0.08 }, verbose = false }) {
+  async function stairs({ start, yaw, floorZ, goal, vx = 0.5, timeout = 25, settle = 1.0, tries = 1, seed = 1, jitter = { xy: 0.05, yaw: 0.08 }, verbose = false, cam = null, sensors = null }) {
     const r = rt(), ctl = r.controller;
     const rand = rng(seed);
     const ax = [Math.cos(yaw), Math.sin(yaw)];
     const results = [];
+    // Diagnosis only: sensors 'truth' feeds exact state, to separate estimator effects from the policy.
+    const prevMode = ctl.getSensorMode();
+    if (sensors) ctl.setSensorMode(sensors);
     for (let k = 0; k < tries; k++) {
       const lat = k === 0 ? 0 : (rand() * 2 - 1) * jitter.xy;
       const dyaw = k === 0 ? 0 : (rand() * 2 - 1) * jitter.yaw;
       const sx = start[0] - ax[1] * lat, sy = start[1] + ax[0] * lat;
       r.teleport(sx, sy, ctl.getSpawnHeightNear([sx, sy, floorZ + 0.5]), yaw + dyaw);
+      if (cam) sideCamera(cam);
       let fell = false, ok = false, maxZ = -1e9, minZ = 1e9, maxAlong = -1e9, tEnd = 0, maxLat = 0;
       const tUsed = await runSim((t) => {
         const p = ctl.getBasePose();
@@ -138,12 +142,43 @@
       if (verbose) console.log('stairs try', JSON.stringify(res));
       results.push(res);
     }
+    ctl.setSensorMode(prevMode);
     return {
+      sensors: sensors ?? prevMode,
       success: results.filter((x) => x.ok).length,
       falls: results.filter((x) => x.fell).length,
       tries,
       results,
     };
+  }
+
+  /** Debug view: put the follow camera `cam.left` m to the robot's left, `cam.up` m up (follow mode keeps the offset). */
+  function sideCamera(cam) {
+    const r = rt(), R = r.renderer;
+    if (R.getCameraMode() !== 'follow') r.setCameraMode('follow');
+    const p = r.controller.getBasePose();
+    const lx = -Math.sin(p.yaw), ly = Math.cos(p.yaw);
+    const fx = Math.cos(p.yaw) * (cam.ahead ?? 0), fy = Math.sin(p.yaw) * (cam.ahead ?? 0);
+    R.perspective.position.set(p.position[0] + lx * cam.left + fx, p.position[2] + cam.up, -(p.position[1] + ly * cam.left + fy));
+  }
+
+  /**
+   * Load a scene that is not in the catalog (e.g. the dev-only stairs_test course) with the
+   * current robot and policy. Same sensor suite and latency as the catalog Go2 entry.
+   */
+  async function loadScene(sceneId, {
+    estimator = { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'], footRadius: 0.022 },
+    latencyMs = 5,
+  } = {}) {
+    const r = rt(), ctl = r.controller;
+    const robotId = ctl.robotId, onnx = ctl.getPolicyConfig().onnx;
+    const dir = `${location.pathname.replace(/[^/]*$/, '')}sim/policies/${robotId}/`;
+    await r.load({
+      sceneId, robotId,
+      policy: { onnx: dir + onnx, config: dir + onnx.replace(/\.onnx$/, '.json') },
+      palette: { accent: 0x5eead4 }, background: 0x0d1117, estimator, latencyMs,
+    });
+    return { scene: sceneId, policy: r.controller.getPolicyConfig().onnx, sensors: r.controller.getSensorMode() };
   }
 
   /** Ground profile along a line (for checking stair geometry). */
@@ -184,5 +219,5 @@
     return rec;
   }
 
-  window.__loco = { flat, stairs, profile, recordObs, runSim };
+  window.__loco = { flat, stairs, profile, recordObs, runSim, sideCamera, loadScene };
 })();

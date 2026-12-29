@@ -296,10 +296,8 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
   - The fence is an invisible collider wall, which the LiDAR sees as a solid line.
   - The operator autopilot gives up on a few targets (fireplace nook, driveway, side yard) where the G1 bumps furniture; their corners are mapped less fully.
 
-- **Stairs can't be climbed.** Both placeholder policies are flat-terrain blind policies.
-  - The house stairs are marked `traversable: false`, and "Teleport to floor" (labelled temporary) stands in for them.
-  - The park steps (3.5 cm rise) stop the Go2. The rubble is reduced to 1–2.4 cm slabs, which it handles.
-  - Fix: a rough-terrain policy with a height-scan observation term.
+- **Stairs:** the G1 policy can't climb them. The Go2 now runs the blind MoE-CTS policy, which climbs the beach villa stairs about 3 times in 4 and the house stairs 7/10 (see "Go2 stair policy" below). Stair connections stay `traversable: false` until the planner handles stairs, and "Teleport to floor" still stands in for them.
+  - The park steps (3.5 cm rise) stopped the old Go2 flat policy; not re-tested with MoE-CTS.
 - **The G1 rough policy isn't used:** it needs a height scan, which needs a ray-cast observation term.
 - **The Go2 policy license** is stated on the HF model card only; the repo has no LICENSE file. Swap it for your own checkpoint before any commercial use.
 - **First load** is about 10–15 MB gzipped: ORT wasm 3.9 MB, MuJoCo wasm 1.8 MB, JS 310 KB, plus robot meshes (G1 6.7 MB raw) and the scene. Meshes are STL and could become Draco/meshopt glTF for the visuals.
@@ -412,3 +410,71 @@ Owner picked a merge of two mockups: captions over the scene while you watch, a 
 - SLAM maps: G1 and Go2 for both floors (all 30 regions reached; mean error 0.08 m on f1, 0.03 m on f2), built with `node tools/map-runner.mjs <base> beach_villa <robot> 60`.
 - Sound (2026-12-29): fireworks publish launch/burst events on `fireworkAudio` (`src/render/decor/fireworks.ts`); `SoundEngine` schedules a mortar thud, rising tail and sometimes a whistle at launch, then a boom (plus crackle for chrysanthemum and willow) at burst, each delayed by distance at 343 m/s (~0.6 s for the ~200 m show), panned, with a hill slap-back echo and a low-pass muffle while the robot is inside the house footprint. Synthesized `waves` along the shore and summer-night `insects`. Checked in the browser: 25 launches and 25 bursts in 24 s, booms 0.07-0.19 RMS over a 0.01-0.03 bed.
 - Open: The hill canopy still reads as large blobs from up close. Eave upturn and tapered onigawara were not done. A few coplanar internal faces are reported by zfight.py; they are not visible.
+
+## Go2 stair policy: MoE-CTS (branch `go2-moects`, 2026-12-29)
+
+**Default Go2 policy is now `go2_rl_lab_moe_cts_mixed`.** It is a blind MoE-CTS student from wty-yy/go2_rl_gym (MIT), checkpoint `mixed1.3.2resume_82.5k_0.6929`, trained with Isaac Lab and MuJoCo-Warp on stairs from 0.05 to 0.257 m. `?policy=flat` brings back the old unitree_rl_mjlab flat policy. `?policy=moects_gym` loads the earlier Isaac Gym checkpoint `go2_moe_cts_137000_0.6713`. The parameter is read in `catalog.ts` (`applyPolicyOverride`), outside the UI.
+
+- **Inputs are proprioception only:** gyro ×0.25, projected gravity, command, joint pos − default, joint vel ×0.05 and last action, all from `SensorSuite` (noisy IMU, Mahony attitude, encoders). No ground truth, no height scan.
+- **Config, from the sources:**
+  - Lab: `tasks/mixed/env_cfg.py`, `assets/go2.py`, `deploy/deploy_mujoco/config.yaml`. 10-frame history stacked per term, oldest first. Isaac Lab fills the buffer with the first frame. Command scale (0.5, 1, 1), kp 25, kd 0.5, action scale 0.25, sim 5 ms × decimation 4, trained with 0–20 ms action delay.
+  - Gym: the `gym` branch's `go2_config.py` and `exporter.py`. 5 frames stacked per term, zero-initialised. Command scale (2, 2, 0.25), kp 20.
+  - Both ONNX graphs were checked: their first Slice ops cut the input per term.
+- **Loader additions (shared sim code, additive):**
+  - `ObservationTermConfig.scale` accepts a per-element array.
+  - `PolicyConfig.history_init: 'zeros'` (the default stays mjlab's repeat-first-frame).
+  - Catalog `policyAlternatives` plus `?policy=`.
+  - The ONNX `actions` output was already picked by name.
+- **Numerical check:** 150 recorded browser steps rebuilt in Python from the raw sensor terms. The obs vector matches exactly and the actions match onnxruntime to 1.9e-6, for both checkpoints.
+- **Not modelled:** the lab training used Unitree's Go2HV torque-speed envelope (deploy config X1 13.5, X2 30 rad/s, Y1 20.2, Y2 23.4 N·m). Here the MJCF force limits apply (23.5 / 45 N·m), and the MJCF keeps its full-length thigh collision box (the training URDF's box is half as long).
+
+### Results (real GPU, headless Chrome, RTX 4050, real-time factor 1.0 in every batch)
+
+Timeouts count simulated time, so a busy GPU slows the tests but cannot change their outcome. An operator stand-in holds the joystick at a fixed forward speed and steers back to the flight's centre line with the true pose, like a person watching (as in `tools/map-drive.js`). Truth never reaches the policy. Tries vary in start offset (±5 cm) and heading (±4.6°).
+
+**Flat ground** (`__loco.flat()`; mean |error| of true base velocity vs command over 8 moving segments; 0 falls in each):
+
+| Policy | vx | vy | wz |
+|---|---|---|---|
+| MoE-CTS lab (default) | 0.033 | 0.034 | 0.041 |
+| MoE-CTS gym | 0.038 | 0.031 | 0.049 |
+| old flat policy | 0.102 | 0.041 | 0.110 |
+
+All three walk at 200 sim steps/s and 60 render fps, with MoE-CTS inference at 0.5–0.6 ms. MoE-CTS under-tracks forward speed by about 8% (0.92 at 1.0 m/s). The old policy overshot by about 10% and drifted sideways.
+
+**Scene stairs, MoE-CTS lab** (10 tries per cell):
+
+| Flight | 0.3 m/s | 0.4 m/s | 0.5 m/s |
+|---|---|---|---|
+| house up (15 × 0.20 m, 0.25 m treads, 2 cm × 4 cm nosing, open left side) | 7/10, 3 falls | 6/10, 4 falls | 2/10, 8 falls |
+| house down | 10/10 | — | 10/10 |
+| beach villa up (14 × 0.207 m, 0.23 m treads) | 7/10, 2 falls | 8/10, 0 falls | **17/23**, 4 falls, 2 stalled† |
+| beach villa down | 10/10* | — | 10/10* |
+
+† Three batches: 10/10, then 0/3 (filmed runs), then 7/10. Single tries are chaotic: the sensor-noise stream runs continuously from page load, so the same start pose can succeed in one session and fall in the next. Treat any 10-try cell as ±20%.
+
+\* Beach down: every try descended the whole flight without falling, then stopped against `f1_prop_158`, a 0.5 m prop at the foot of the stairs. Success is scored as base z ≤ 0.45 m and at least 3.45 m along the flight.
+
+**Gym checkpoint, house:** up 0/10 with a 25 s limit (5 falls) and 3/10 with a 60 s limit (5 falls). Down 10/10. Not run on the real beach stairs.
+
+**Dev stair course** (`public/sim/scenes/stairs_test/`, from `tools/model-prep/stairs_test.py`; walled lanes, not in the catalog, loaded with `__loco.loadScene('stairs_test')`):
+- Gym checkpoint, 8 steps on 0.27 m treads: 5/5 up and 5/5 down at every riser height (0.10, 0.13, 0.15, 0.17, 0.20 and 0.23 m). The 0.23 m climb is slower (16 s against 8 s).
+- Lab checkpoint: 0.20 and 0.23 m risers 5/5 up and down.
+- House replica without nosing: 5/5 up in about 14 s.
+- House replica with the exact 4 cm tread slab and 2 cm overhang: 1/10 up at 0.5 m/s (9 falls), 5/5 at 0.3 m/s, 0/5 at 0.8 and at 1.0 m/s.
+- Beach replica: 10/10 up and 10/10 down.
+- So **the house failures come from the tread nosing**, which catches the feet of a blind policy trained without nosing, plus the open left side, where the glass balustrade has no collider.
+
+### Open issues / next steps
+- **House stairs:**
+  - Either the scene drops the nosing (flush treads) and gives the glass balustrade a collider, or the navigator climbs at 0.3 m/s and accepts about 70%.
+  - Real stairs usually have nosing, so this is a genuine limit of a blind policy. A height-scan or depth policy would be the real fix.
+  - Scene files belong to the scenes branch; nothing was changed there except the `regions.json` notes.
+- **Classical navigation:**
+  - Stair connections are still `traversable: false`.
+  - To climb, nav needs: align at the stair foot, then a slow constant forward command with heading hold (0.3–0.5 m/s), and know when the floor has changed (z from odometry or the attitude estimate).
+  - The follower's speeds and stop behaviour were tuned on the old policy and are not re-checked with MoE-CTS.
+- **Agent mode** with MoE-CTS is not tested.
+- **Not done:** the latency tolerance check (training covered 0–20 ms; the catalog uses 5 ms) and the park steps re-test.
+- **Tools:** `tools/loco-eval.js` (flat, stairs, profile, recordObs, loadScene, sideCamera) and `tools/loco-runner.mjs <base> <robot> <scene> <policy|-> <script.json> [--frames=dir --every=s --shot=f --out=f]`. Editing a served file such as `tools/*.js` or `src/` reloads the page and kills a running test.
+

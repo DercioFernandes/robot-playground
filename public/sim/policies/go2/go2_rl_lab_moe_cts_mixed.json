@@ -1,0 +1,165 @@
+{
+  "format": "robot-playground/policy@1",
+  "robot": "go2",
+  "onnx": "go2_rl_lab_moe_cts_mixed.onnx",
+  "input_name": "obs",
+  "output_name": "actions",
+  "obs_dim": 450,
+  "action_dim": 12,
+  "control_dt": 0.02,
+  "joint_names": [
+    "FL_hip_joint",
+    "FL_thigh_joint",
+    "FL_calf_joint",
+    "FR_hip_joint",
+    "FR_thigh_joint",
+    "FR_calf_joint",
+    "RL_hip_joint",
+    "RL_thigh_joint",
+    "RL_calf_joint",
+    "RR_hip_joint",
+    "RR_thigh_joint",
+    "RR_calf_joint"
+  ],
+  "default_joint_pos": [
+    0.1,
+    0.8,
+    -1.5,
+    -0.1,
+    0.8,
+    -1.5,
+    0.1,
+    1.0,
+    -1.5,
+    -0.1,
+    1.0,
+    -1.5
+  ],
+  "action_scale": [
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25
+  ],
+  "stiffness": [
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25
+  ],
+  "damping": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+  ],
+  "history_init": "repeat",
+  "observations": [
+    {
+      "name": "base_ang_vel",
+      "scale": 0.25,
+      "history": 10,
+      "clip": [
+        -100,
+        100
+      ]
+    },
+    {
+      "name": "projected_gravity",
+      "scale": 1.0,
+      "history": 10,
+      "clip": [
+        -100,
+        100
+      ]
+    },
+    {
+      "name": "velocity_commands",
+      "scale": [
+        0.5,
+        1.0,
+        1.0
+      ],
+      "history": 10,
+      "clip": [
+        -100,
+        100
+      ]
+    },
+    {
+      "name": "joint_pos_rel",
+      "scale": 1.0,
+      "history": 10,
+      "clip": [
+        -100,
+        100
+      ]
+    },
+    {
+      "name": "joint_vel_rel",
+      "scale": 0.05,
+      "history": 10,
+      "clip": [
+        -100,
+        100
+      ]
+    },
+    {
+      "name": "last_action",
+      "scale": 1.0,
+      "history": 10,
+      "clip": [
+        -100,
+        100
+      ]
+    }
+  ],
+  "command": {
+    "name": "base_velocity",
+    "ranges": {
+      "vx": [
+        -1.5,
+        1.5
+      ],
+      "vy": [
+        -1.0,
+        1.0
+      ],
+      "wz": [
+        -1.5,
+        1.5
+      ]
+    }
+  },
+  "source": {
+    "huggingface": "wty-yy/go2_rl_gym_data (go2_rl_lab/2026-10-13_15-35-09_mixed1.3.2resume_82.5k_0.6929)",
+    "checkpoint": "mixed1.3.2resume_82.5k_0.6929 (Isaac Lab 3.0 + Newton MJWarp, MoE-CTS student)",
+    "code": "https://github.com/wty-yy/go2_rl_gym (lab3.0, MIT)",
+    "paper": "RoboGauge / MoE-CTS, Xi'an Jiaotong University",
+    "note": "hand-written from source/go2_rl_lab/go2_rl_lab/tasks/mixed/env_cfg.py (10-frame term-wise history, Isaac Lab CircularBuffer fills with the first frame after reset; command scale (0.5, 1, 1)), assets/go2.py (kp 25, kd 0.5, armature 0.01, 0-20 ms delay) and deploy/deploy_mujoco/config.yaml. The training Go2HV torque-speed envelope is not modelled here; the MJCF force limits apply."
+  }
+}

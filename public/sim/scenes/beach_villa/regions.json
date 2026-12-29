@@ -1358,7 +1358,7 @@
         3.0
       ],
       "traversable": false,
-      "note": "Straight flight, 14 risers of 0.207 m. Locomotion policies cannot climb stairs; use the teleport action."
+      "note": "Straight flight, 14 risers of 0.207 m. The Go2 MoE-CTS policy climbs it about 3 times in 4 (17/23 at 0.5 m/s) and descends it 10/10; the G1 policy cannot. Still blocked for navigation until the planner handles stairs; use the teleport action."
     },
     {
       "from": "stairs_top",

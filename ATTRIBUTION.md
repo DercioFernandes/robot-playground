@@ -8,6 +8,7 @@ The original code and assets of this project have no open-source license: all ri
 
 - `Apache-2.0.txt`: mjlab and unitree_rl_mjlab robot models, the G1 policy, and `src/sim/sonic/core.ts`.
 - `BSD-3-Clause-Unitree-G1.txt`, `BSD-3-Clause-Unitree-Go2.txt`: Unitree's robot models and meshes.
+- `MIT-go2_rl_gym.txt`: the Go2 MoE-CTS policies (go2_rl_gym / go2_rl_lab by wty-yy).
 
 ## Robot models
 
@@ -28,8 +29,10 @@ Changes made by `tools/model-prep/robots.py`: meshes decimated and re-exported a
 |---|---|---|
 | G1 velocity policy (`public/sim/policies/g1/mjlab_velocity_flat.onnx`) | ONNX checkpoint published with [mjswan](https://github.com/ttktjmt/mjswan) on Hugging Face (ttktjmt), trained with mjlab's G1 flat velocity task | Apache-2.0 |
 | Go2 velocity policy (`public/sim/policies/go2/unitree_rl_mjlab_velocity_flat.onnx`) | [diasAiMaster/unitree-go2-velocity-flat](https://huggingface.co/diasAiMaster/unitree-go2-velocity-flat) on Hugging Face, trained with unitree_rl_mjlab | BSD-3-Clause, **as stated on the model card**; the repository has no separate LICENSE file |
+| Go2 MoE-CTS stair policy, lab (`public/sim/policies/go2/go2_rl_lab_moe_cts_mixed.onnx`) | Checkpoint `mixed1.3.2resume_82.5k_0.6929` from [wty-yy/go2_rl_gym_data](https://huggingface.co/wty-yy/go2_rl_gym_data) (`go2_rl_lab/`), trained with [wty-yy/go2_rl_gym](https://github.com/wty-yy/go2_rl_gym) (Isaac Lab + MuJoCo-Warp). Method: MoE-CTS, from the RoboGauge work of Xi'an Jiaotong University | MIT (Hugging Face card `license: mit` and the code repository LICENSE, both checked 2026-12-29) |
+| Go2 MoE-CTS stair policy, gym (`public/sim/policies/go2/go2_rl_gym_moe_cts.onnx`) | Checkpoint `go2_moe_cts_137000_0.6713` from the same Hugging Face repository, trained with the Isaac Gym version ([gym branch](https://github.com/wty-yy/go2_rl_lab/tree/gym)) | MIT |
 
-The JSON sidecars next to each ONNX file were generated from the model's metadata (G1) or its `deploy.yaml` (Go2).
+The JSON sidecars next to each ONNX file were generated from the model's metadata (G1) or its `deploy.yaml` (Go2). The MoE-CTS sidecars were written by hand from the training configs (sources listed in each JSON's `source` field).
 
 ## Scene assets
 

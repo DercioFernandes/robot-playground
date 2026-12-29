@@ -12,6 +12,9 @@ const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const headed = process.argv.includes('--headed');
 const shot = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
 const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6);
+// --frames=<dir>: a small JPEG every --every seconds (default 2) while each step runs.
+const frames = process.argv.find((a) => a.startsWith('--frames='))?.slice(9);
+const every = Number(process.argv.find((a) => a.startsWith('--every='))?.slice(8) ?? 2);
 const [base, robot, scene, policy, scriptPath] = args;
 if (!base || !robot || !scene || !policy || !scriptPath) {
   console.error('usage: node tools/loco-runner.mjs <baseUrl> <robot> <scene> <policy|-> <script.json>');
@@ -53,10 +56,19 @@ try {
   await page.addScriptTag({ url: '/tools/loco-eval.js' });
   for (const step of script) {
     const t0 = Date.now();
-    const res = await page.evaluate(
+    const pending = page.evaluate(
       ({ fn, a }) => (Array.isArray(a) ? window.__loco[fn](...a) : window.__loco[fn](a)),
       { fn: step.fn, a: step.args ?? {} },
     );
+    let done = false;
+    pending.finally(() => (done = true)).catch(() => {});
+    if (frames) {
+      for (let i = 0; !done; i++) {
+        await page.screenshot({ path: `${frames}/${results.length}-${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 50 });
+        for (let w = 0; w < every * 10 && !done; w++) await page.waitForTimeout(100);
+      }
+    }
+    const res = await pending;
     const tel = await page.evaluate(() => window.playground.runtime.telemetry);
     const line = { step: step.label ?? step.fn, wall: Math.round((Date.now() - t0) / 1000), telemetry: tel, res };
     results.push(line);

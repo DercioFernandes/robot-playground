@@ -31,6 +31,8 @@ In Git Bash on Windows, prefix the subpath build with `MSYS_NO_PATHCONV=1`. Othe
 
 URL parameters:
 - `?robot=g1|go2&scene=house|park|flat` picks the robot and scene. The URL updates when you switch.
+- `?policy=flat|moects_gym` swaps the Go2 off its default MoE-CTS stair policy (old flat policy, or the earlier Isaac Gym MoE-CTS checkpoint). See NOTES.md "Go2 stair policy".
+- Locomotion tests: `node tools/loco-runner.mjs http://localhost:5173 go2 flat - script.json`, where `script.json` is e.g. `[{"fn":"flat"}]` or a `stairs` run (see `tools/loco-eval.js`).
 - `&touch` forces the on-screen joystick on a desktop browser.
 
 `window.playground` exposes `{ runtime, localization, navigation, agent, regions }` for debugging from the console.
