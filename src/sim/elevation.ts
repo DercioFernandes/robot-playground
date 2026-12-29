@@ -18,8 +18,20 @@
  *    cell after odometry drift, or a noise spike);
  *  - otherwise a running mean, capped so the cell keeps adapting to drift.
  *
- * ground(x, y) is relative to the height scanner (torso) in the odometry frame,
- * for FootholdRuntime.
+ * Scan-to-map registration: leg/IMU odometry drifts on stairs (tens of cm per
+ * flight, vertically and along the flight), which would smear the treads the
+ * map remembers. Points are buffered for one camera frame, then the buffer is
+ * aligned against the cells already in the map (a separate plain running-mean
+ * layer: the top-surface rule above inflates step edges by up to a cell, and
+ * registering against that would ratchet the map along) with a small search over horizontal
+ * offsets scores how well the batch's heights match (robust, after removing the
+ * median height difference), and the best offset plus that median height
+ * difference become a slowly updated translation correction of the odometry
+ * pose. Map and robot stay consistent with each other (the map is a local SLAM
+ * frame), which is all the policy needs.
+ *
+ * ground(x, y) is relative to the height scanner (torso) in the corrected
+ * odometry frame, for FootholdRuntime.
  */
 import type { Lidar } from './lidar';
 import type { ScannerFrame, TerrainHeights } from './foothold';
@@ -36,6 +48,21 @@ const RES = 0.05;
 const STEP_UP = 0.04;
 const LOW_VOTES = 4;
 const MAX_N = 20;
+/** Registration: points per camera frame buffered, sampled, search window and step (m). */
+const BUF = 4096;
+const FRAME_PTS = 700;
+const SAMPLE = 400;
+const MIN_MATCH = 120;
+const SEARCH = 0.04;
+const SEARCH_STEP = 0.01;
+/** Residual clip (m), required score gain for a horizontal shift, update gain. */
+const CLIP = 0.05;
+const XY_MARGIN = 0.0015;
+const GAIN = 0.5;
+/** Running-mean window of the registration layer, minimum returns per cell, max range (m). */
+const MEAN_N = 30;
+const MEAN_MIN = 3;
+const REG_RANGE = 2.5;
 
 export class ElevationMap implements TerrainHeights {
   readonly kind = 'sensor';
@@ -43,6 +70,9 @@ export class ElevationMap implements TerrainHeights {
   private readonly n = new Uint8Array(N * N);
   private readonly low = new Uint8Array(N * N);
   private readonly key = new Int32Array(N * N).fill(-1);
+  /** Plain running mean of every return per cell, for registration only. */
+  private readonly zm = new Float32Array(N * N);
+  private readonly nm = new Uint8Array(N * N);
   // scanner pose in the odometry frame (set by begin())
   private px = 0;
   private py = 0;
@@ -51,6 +81,23 @@ export class ElevationMap implements TerrainHeights {
   private s = 0;
   /** Points fused since the last reset (diagnostics). */
   fused = 0;
+  /** Translation correction added to the odometry pose (m), from registration. */
+  readonly corr = new Float64Array(3);
+  /** Registrations applied since the last reset (diagnostics). */
+  registered = 0;
+  /** Set false to fuse raw odometry (diagnostics). */
+  register = true;
+  /** Also search horizontal offsets (false: height correction only). */
+  registerXY = false;
+  /** Fill small holes with the lowest known neighbour (true) or their mean (false). */
+  holeMin = false;
+  /** Register only against locally flat cells (corner spread below this, m; Infinity: all). */
+  flatOnly = Infinity;
+  /** Layer read by ground(): top-surface rule ('max') or plain running mean ('mean'). */
+  layer: 'max' | 'mean' = 'max';
+  private readonly buf = new Float32Array(BUF * 3);
+  private nbuf = 0;
+  private readonly res = new Float64Array(SAMPLE);
   private readonly prevOnPoints: Lidar['onPoints'];
 
   constructor(
@@ -74,8 +121,12 @@ export class ElevationMap implements TerrainHeights {
   reset(): void {
     this.key.fill(-1);
     this.n.fill(0);
+    this.nm.fill(0);
     this.low.fill(0);
     this.fused = 0;
+    this.corr.fill(0);
+    this.registered = 0;
+    this.nbuf = 0;
   }
 
   private static cellKey(ix: number, iy: number): number {
@@ -93,7 +144,7 @@ export class ElevationMap implements TerrainHeights {
     if (-s.gravity[2] < 0.85) return; // tipped over or being carried: don't trust the pose
     const { R: M, t } = s.mountInImu(this.mount.body, this.mount.pos, this.mount.pitch);
     const A = s.imuToOdomRotation();
-    const ox = s.odom.x, oy = s.odom.y, oz = s.odom.z;
+    const ox = s.odom.x + this.corr[0], oy = s.odom.y + this.corr[1], oz = s.odom.z + this.corr[2];
     for (let i = 0; i < count; i++) {
       const px = pts[i * 3], py = pts[i * 3 + 1], pz = pts[i * 3 + 2];
       const ix = M[0] * px + M[1] * py + M[2] * pz + t[0];
@@ -101,10 +152,97 @@ export class ElevationMap implements TerrainHeights {
       const iz = M[6] * px + M[7] * py + M[8] * pz + t[2];
       const wz = A[6] * ix + A[7] * iy + A[8] * iz;
       if (wz > 0.6) continue; // well above the pelvis: walls and furniture tops, not footholds
+      if (ix * ix + iy * iy > REG_RANGE * REG_RANGE) continue; // far returns: small yaw errors move them most
       const X = ox + A[0] * ix + A[1] * iy + A[2] * iz;
       const Y = oy + A[3] * ix + A[4] * iy + A[5] * iz;
-      this.fuse(Math.floor(X / RES), Math.floor(Y / RES), oz + wz);
+      if (this.nbuf === BUF) this.flush();
+      const o = this.nbuf++ * 3;
+      this.buf[o] = X;
+      this.buf[o + 1] = Y;
+      this.buf[o + 2] = oz + wz;
     }
+    if (this.nbuf >= FRAME_PTS) this.flush();
+  }
+
+  /** Register the buffered frame against the map, apply the correction, fuse it. */
+  private flush(): void {
+    const b = this.buf, n = this.nbuf;
+    let dx = 0, dy = 0, dz = 0;
+    if (this.register) {
+      const step = Math.max(1, Math.floor(n / SAMPLE));
+      const m = this.registerXY ? Math.ceil(SEARCH / SEARCH_STEP) : 0;
+      let best = Infinity, bx = 0, by = 0, bz = 0, zeroScore = Infinity, zeroZ = 0;
+      for (let i = -m; i <= m; i++)
+        for (let j = -m; j <= m; j++) {
+          const ox = i * SEARCH_STEP, oy = j * SEARCH_STEP;
+          const r = this.match(b, n, step, ox, oy);
+          if (!r) continue;
+          // tiny bias toward no shift so flat ground (no horizontal information) stays put
+          const sc = r.score + 0.002 * Math.hypot(ox, oy);
+          if (i === 0 && j === 0) {
+            zeroScore = r.score;
+            zeroZ = r.dz;
+          }
+          if (sc < best) {
+            best = sc;
+            bx = ox;
+            by = oy;
+            bz = r.dz;
+          }
+        }
+      if (best < Infinity) {
+        if (!(best < zeroScore - XY_MARGIN)) {
+          bx = 0;
+          by = 0;
+          bz = zeroZ;
+        }
+        if (Number.isFinite(bz)) {
+          dx = GAIN * bx;
+          dy = GAIN * by;
+          dz = GAIN * bz;
+          this.corr[0] += dx;
+          this.corr[1] += dy;
+          this.corr[2] += dz;
+          this.registered++;
+        }
+      }
+    }
+    for (let i = 0; i < n; i++)
+      this.fuse(Math.floor((b[i * 3] + dx) / RES), Math.floor((b[i * 3 + 1] + dy) / RES), b[i * 3 + 2] + dz);
+    this.nbuf = 0;
+  }
+
+  /** Height disagreement of the buffer shifted by (ox, oy) with the map: median dz and clipped spread. */
+  private match(b: Float32Array, n: number, step: number, ox: number, oy: number): { dz: number; score: number } | null {
+    const res = this.res;
+    let k = 0;
+    for (let i = 0; i < n && k < SAMPLE; i += step) {
+      const h = this.bilinear(b[i * 3] + ox, b[i * 3 + 1] + oy);
+      if (!Number.isNaN(h)) res[k++] = h - b[i * 3 + 2];
+    }
+    if (k < MIN_MATCH) return null;
+    const v = res.slice(0, k).sort();
+    const med = v[k >> 1];
+    let sc = 0;
+    for (let i = 0; i < k; i++) sc += Math.min(Math.abs(v[i] - med), CLIP);
+    return { dz: med, score: sc / k };
+  }
+
+  /** Registration-layer height of a cell (NaN if unknown or seen too few times). */
+  private meanZ(ix: number, iy: number): number {
+    const r = ElevationMap.ring(ix, iy);
+    return this.key[r] === ElevationMap.cellKey(ix, iy) && this.nm[r] >= MEAN_MIN ? this.zm[r] : NaN;
+  }
+
+  /** Registration-layer height at an odometry-frame point, bilinear over cell centres (NaN if any is unknown). */
+  private bilinear(x: number, y: number): number {
+    const fx = x / RES - 0.5, fy = y / RES - 0.5;
+    const ix = Math.floor(fx), iy = Math.floor(fy);
+    const tx = fx - ix, ty = fy - iy;
+    const a = this.meanZ(ix, iy), c = this.meanZ(ix + 1, iy), d = this.meanZ(ix, iy + 1), e = this.meanZ(ix + 1, iy + 1);
+    // Step edges are where shadows and mixed cells bias the comparison: skip them.
+    if (Math.max(a, c, d, e) - Math.min(a, c, d, e) > this.flatOnly) return NaN;
+    return (a * (1 - tx) + c * tx) * (1 - ty) + (d * (1 - tx) + e * tx) * ty;
   }
 
   private fuse(ix: number, iy: number, z: number): void {
@@ -116,8 +254,13 @@ export class ElevationMap implements TerrainHeights {
       this.z[r] = z;
       this.n[r] = 1;
       this.low[r] = 0;
+      this.zm[r] = z;
+      this.nm[r] = 1;
       return;
     }
+    const nm = Math.min(this.nm[r] + 1, MEAN_N);
+    this.nm[r] = nm;
+    this.zm[r] += (z - this.zm[r]) / nm;
     const cz = this.z[r];
     if (z > cz + STEP_UP) {
       this.z[r] = z;
@@ -147,9 +290,9 @@ export class ElevationMap implements TerrainHeights {
     const s = this.sensors, f = this.frame;
     const A = s.imuToOdomRotation();
     const t = f.t, R = f.R;
-    this.px = s.odom.x + A[0] * t[0] + A[1] * t[1] + A[2] * t[2];
-    this.py = s.odom.y + A[3] * t[0] + A[4] * t[1] + A[5] * t[2];
-    this.pz = s.odom.z + A[6] * t[0] + A[7] * t[1] + A[8] * t[2];
+    this.px = s.odom.x + this.corr[0] + A[0] * t[0] + A[1] * t[1] + A[2] * t[2];
+    this.py = s.odom.y + this.corr[1] + A[3] * t[0] + A[4] * t[1] + A[5] * t[2];
+    this.pz = s.odom.z + this.corr[2] + A[6] * t[0] + A[7] * t[1] + A[8] * t[2];
     // scanner x axis in the odometry frame -> yaw
     const cx = A[0] * R[0] + A[1] * R[3] + A[2] * R[6];
     const cy = A[3] * R[0] + A[4] * R[3] + A[5] * R[6];
@@ -163,23 +306,32 @@ export class ElevationMap implements TerrainHeights {
     return { x: this.px, y: this.py, z: this.pz, yaw: Math.atan2(this.s, this.c) };
   }
 
+  private layerZ(ix: number, iy: number): number {
+    if (this.layer === 'max') return this.cellZ(ix, iy);
+    const r = ElevationMap.ring(ix, iy);
+    return this.key[r] === ElevationMap.cellKey(ix, iy) && this.nm[r] > 0 ? this.zm[r] : NaN;
+  }
+
   ground(x: number, y: number): number {
     const wx = this.px + this.c * x - this.s * y, wy = this.py + this.s * x + this.c * y;
     const ix = Math.floor(wx / RES), iy = Math.floor(wy / RES);
-    let z = this.cellZ(ix, iy);
+    let z = this.layerZ(ix, iy);
     if (Number.isNaN(z)) {
-      // small holes (sparse returns): mean of the known 8-neighbours
-      let sum = 0, cnt = 0;
+      // Small holes: sparse returns, or the shadow just past a step's nosing when
+      // looking down a flight. A shadow is lower than what casts it, so by default
+      // take the lowest known 8-neighbour rather than their mean.
+      let sum = 0, cnt = 0, lo = Infinity;
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
-          const v = this.cellZ(ix + dx, iy + dy);
+          const v = this.layerZ(ix + dx, iy + dy);
           if (!Number.isNaN(v)) {
             sum += v;
             cnt++;
+            if (v < lo) lo = v;
           }
         }
       if (cnt < 3) return NaN;
-      z = sum / cnt;
+      z = this.holeMin ? lo : sum / cnt;
     }
     return z - this.pz;
   }

@@ -8,6 +8,7 @@ The original code and assets of this project have no open-source license: all ri
 
 - `Apache-2.0.txt`: mjlab and unitree_rl_mjlab robot models, the G1 policy, and `src/sim/sonic/core.ts`.
 - `BSD-3-Clause-Unitree-G1.txt`, `BSD-3-Clause-Unitree-Go2.txt`: Unitree's robot models and meshes.
+- `MIT-ETH-Zurich-FPM.txt`: the FPM perceptive G1 policy and its foothold prediction model.
 
 ## Robot models
 
@@ -28,6 +29,8 @@ Changes made by `tools/model-prep/robots.py`: meshes decimated and re-exported a
 |---|---|---|
 | G1 velocity policy (`public/sim/policies/g1/mjlab_velocity_flat.onnx`) | ONNX checkpoint published with [mjswan](https://github.com/ttktjmt/mjswan) on Hugging Face (ttktjmt), trained with mjlab's G1 flat velocity task | Apache-2.0 |
 | Go2 velocity policy (`public/sim/policies/go2/unitree_rl_mjlab_velocity_flat.onnx`) | [diasAiMaster/unitree-go2-velocity-flat](https://huggingface.co/diasAiMaster/unitree-go2-velocity-flat) on Hugging Face, trained with unitree_rl_mjlab | BSD-3-Clause, **as stated on the model card**; the repository has no separate LICENSE file |
+
+| G1 perceptive policy + foothold prediction model (`public/sim/policies/g1/fpm_g1.onnx`, `fpm_g1_foot_model.json`) | [leggedrobotics/foothold-prediction-model](https://github.com/leggedrobotics/foothold-prediction-model) (commit 284555b, `demo/model_30000.pt` and its TorchScript foothold model), from M. Heyrman, C. Li, I. Dadiotis, M. Hutter, *Watch Your Step: Anticipated Perception for Humanoid Locomotion*, [arXiv:2610.29612](https://arxiv.org/abs/2610.29612) (ETH Zurich) | MIT (Copyright (c) 2026 ETH Zurich), text in `LICENSES/MIT-ETH-Zurich-FPM.txt`. Converted to ONNX + JSON by `tools/model-prep/fpm_export.py`; no code from the repository is included, the observation terms are reimplemented in `src/sim/foothold.ts` |
 
 The JSON sidecars next to each ONNX file were generated from the model's metadata (G1) or its `deploy.yaml` (Go2).
 

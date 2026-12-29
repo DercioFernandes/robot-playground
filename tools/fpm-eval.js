@@ -76,6 +76,7 @@
   async function trial(scene, dir, opts, rand) {
     const r = rt(), ctl = r.controller;
     const S = STAIRS[scene][dir], cx = STAIRS[scene].cx;
+    const wall0 = performance.now(), sim0 = ctl.getState().simTime;
     const x = cx + (rand() - 0.5) * 2 * (opts.jitterX ?? 0.06);
     const y = S.y + (rand() - 0.5) * 2 * (opts.jitterY ?? 0.08);
     const yaw = S.yaw + (rand() - 0.5) * 2 * (opts.jitterYaw ?? 0.08);
@@ -123,7 +124,9 @@
     await simWait(1.0); // must stay up after stopping
     const fallen = ctl.isFallen() || fellSettling;
     const p = ctl.getBasePose().position;
-    return { ok: ok && !fallen, fallen, t: +t.toFixed(1), strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), end: p.map((v) => +v.toFixed(2)) };
+    // realtime factor over the trial: below ~0.9 the machine was contended (re-run before counting)
+    const rtf = (ctl.getState().simTime - sim0) / ((performance.now() - wall0) / 1000);
+    return { ok: ok && !fallen, fallen, t: +t.toFixed(1), rtf: +rtf.toFixed(2), strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), end: p.map((v) => +v.toFixed(2)) };
   }
 
   async function stairs({ dir = 'up', n = 10, terrain = 'sensor', seed = 1, ...opts } = {}) {
@@ -149,6 +152,8 @@
       success: trials.filter((t) => t.ok).length, falls: trials.filter((t) => t.fallen).length, n,
       strikes: trials.reduce((a, t) => a + t.strikes, 0),
       meanFps: +(fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(0),
+      minRtf: Math.min(...trials.map((t) => t.rtf)),
+      contended: trials.filter((t) => t.rtf < 0.9).length,
       trials,
     };
   }
