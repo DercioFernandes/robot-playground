@@ -129,8 +129,9 @@ export class ObservationBuilder {
     for (const t of this.terms) {
       const raw = t.fn(ctx);
       const v = new Array<number>(raw.length);
+      const sc = t.cfg.scale;
       for (let i = 0; i < raw.length; i++) {
-        let x = raw[i] * t.cfg.scale;
+        let x = raw[i] * (typeof sc === 'number' ? sc : sc[i]);
         if (t.cfg.clip) x = Math.min(Math.max(x, t.cfg.clip[0]), t.cfg.clip[1]);
         v[i] = x;
       }
@@ -145,7 +146,11 @@ export class ObservationBuilder {
   }
 
   private pushHistory(t: { buf: number[][] }, v: number[], h: number): number[][] {
-    if (t.buf.length === 0) for (let i = 0; i < h; i++) t.buf.push(v);
+    if (t.buf.length === 0) {
+      const pad = this.cfg.history_init === 'zeros' ? v.map(() => 0) : v;
+      for (let i = 0; i < h - 1; i++) t.buf.push(pad);
+      t.buf.push(v);
+    }
     else {
       t.buf.shift();
       t.buf.push(v);

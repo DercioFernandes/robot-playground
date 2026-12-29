@@ -78,6 +78,11 @@ export interface PolicyConfig {
   stiffness: number[] | null;
   damping: number[] | null;
   observations: ObservationTermConfig[];
+  /**
+   * How a term's history buffer starts after a reset: 'repeat' (default, mjlab) fills it
+   * with the first frame; 'zeros' starts it empty, as legged_gym / rsl_rl CTS policies do.
+   */
+  history_init?: 'repeat' | 'zeros';
   command: { name: string; ranges?: { vx: [number, number]; vy: [number, number]; wz: [number, number] } };
   source?: Record<string, unknown>;
 }
@@ -85,7 +90,8 @@ export interface PolicyConfig {
 export interface ObservationTermConfig {
   /** mjlab term name, e.g. base_ang_vel, projected_gravity, joint_pos, actions, command. */
   name: string;
-  scale: number;
+  /** Scalar, or one factor per element (e.g. legged_gym command scale [2, 2, 0.25]). */
+  scale: number | number[];
   /** mjlab history_length (0 = no history). Flattened oldest -> newest, per term. */
   history: number;
   clip: [number, number] | null;

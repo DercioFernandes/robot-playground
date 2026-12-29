@@ -1,0 +1,52 @@
+{
+  "format": "robot-playground/policy@1",
+  "robot": "go2",
+  "onnx": "go2_rl_gym_moe_cts.onnx",
+  "input_name": "obs",
+  "output_name": "actions",
+  "obs_dim": 225,
+  "action_dim": 12,
+  "control_dt": 0.02,
+  "joint_names": [
+    "FL_hip_joint",
+    "FL_thigh_joint",
+    "FL_calf_joint",
+    "FR_hip_joint",
+    "FR_thigh_joint",
+    "FR_calf_joint",
+    "RL_hip_joint",
+    "RL_thigh_joint",
+    "RL_calf_joint",
+    "RR_hip_joint",
+    "RR_thigh_joint",
+    "RR_calf_joint"
+  ],
+  "default_joint_pos": [0.1, 0.8, -1.5, -0.1, 0.8, -1.5, 0.1, 1.0, -1.5, -0.1, 1.0, -1.5],
+  "action_scale": [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25],
+  "stiffness": [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+  "damping": [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+  "history_init": "zeros",
+  "observations": [
+    { "name": "base_ang_vel", "scale": 0.25, "history": 5, "clip": [-100, 100] },
+    { "name": "projected_gravity", "scale": 1.0, "history": 5, "clip": [-100, 100] },
+    { "name": "velocity_commands", "scale": [2.0, 2.0, 0.25], "history": 5, "clip": [-100, 100] },
+    { "name": "joint_pos_rel", "scale": 1.0, "history": 5, "clip": [-100, 100] },
+    { "name": "joint_vel_rel", "scale": 0.05, "history": 5, "clip": [-100, 100] },
+    { "name": "last_action", "scale": 1.0, "history": 5, "clip": [-100, 100] }
+  ],
+  "command": {
+    "name": "base_velocity",
+    "ranges": {
+      "vx": [-1.5, 1.5],
+      "vy": [-1.0, 1.0],
+      "wz": [-1.5, 1.5]
+    }
+  },
+  "source": {
+    "huggingface": "wty-yy/go2_rl_gym_data",
+    "checkpoint": "go2_moe_cts_137000_0.6713 (Isaac Gym, MoE-CTS student, 8 experts)",
+    "code": "https://github.com/wty-yy/go2_rl_lab/tree/gym (MIT)",
+    "paper": "RoboGauge / MoE-CTS, Xi'an Jiaotong University",
+    "note": "hand-written from the gym branch: legged_gym/envs/go2/go2_config.py, legged_robot_config.py, deploy/deploy_mujoco/configs/go2.yaml and legged_gym/utils/exporter.py (ONNX input = 5-frame history stacked by term, oldest first; zero-initialised at reset). Sim dt 0.005, decimation 4, PD kp 20 kd 0.5, action clip 100, obs clip 100. Training clips calf torque at 35.55 N m; here the MJCF's 45 N m (real Go2) applies."
+  }
+}

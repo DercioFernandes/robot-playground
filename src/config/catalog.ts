@@ -13,6 +13,8 @@ export interface RobotEntry {
   tagline: string;
   /** Policy files under public/sim/policies/. */
   policy: { onnx: string; config: string; label: string };
+  /** Other policies for this robot, picked with `?policy=<key>` (see applyPolicyOverride). */
+  policyAlternatives?: Record<string, { onnx: string; config: string; label: string }>;
   /** Default max speeds for the UI speed slider (m/s and rad/s at 100%). */
   maxSpeed: { vx: number; vy: number; wz: number };
   scenes: string[];
@@ -127,6 +129,14 @@ export const ROBOTS: Record<string, RobotEntry> = {
       config: 'sim/policies/go2/unitree_rl_mjlab_velocity_flat.json',
       label: 'unitree_rl_mjlab velocity (flat)',
     },
+    policyAlternatives: {
+      // Blind stair-capable MoE-CTS (go2_rl_gym, MIT). ?policy=moects
+      moects: {
+        onnx: 'sim/policies/go2/go2_rl_gym_moe_cts.onnx',
+        config: 'sim/policies/go2/go2_rl_gym_moe_cts.json',
+        label: 'MoE-CTS blind rough-terrain',
+      },
+    },
     maxSpeed: { vx: 1.2, vy: 0.6, wz: 1.0 },
     scenes: ['house', 'tokyo_apartment', 'hotel_room', 'conbini', 'factory', 'city_park', 'beach_villa', 'park', 'flat'],
     defaultScene: 'park',
@@ -170,3 +180,19 @@ export const SCENES: Record<string, SceneEntry> = {
   conbini: { id: 'conbini', name: 'Japanese convenience store', description: 'Shelves, drink coolers, register, hot snacks, magazine rack', background: 0x0d1117, mapExtent: 7 },
   beach_villa: { id: 'beach_villa', name: 'Beach villa (fireworks night)', description: 'Two-storey Japanese seaside house on a sandy cove during a summer festival: tatami rooms, kitchen, ofuro bath, futon bedrooms, balcony, beach, yatai stalls and shrine, fireworks over the bay', background: 0x0a1330, mapExtent: 14, mapFollow: true },
 };
+
+/**
+ * `?policy=<key>` swaps every robot that lists `<key>` in policyAlternatives to that
+ * policy for this page load (e.g. `?robot=go2&policy=moects`). Read here, outside the UI,
+ * so tests and demos can pick a policy without a picker.
+ */
+function applyPolicyOverride(): void {
+  if (typeof location === 'undefined') return;
+  const key = new URLSearchParams(location.search).get('policy');
+  if (!key) return;
+  for (const r of Object.values(ROBOTS)) {
+    const alt = r.policyAlternatives?.[key];
+    if (alt) r.policy = alt;
+  }
+}
+applyPolicyOverride();
