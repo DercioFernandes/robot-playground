@@ -812,6 +812,10 @@ def build_house(kaykit=None, models=None) -> None:
     zt = (i + 1) * RISE
     _box(b, "stairs_glass", (STAIR_X0 + 0.015, yy - RUN / 2 + 0.005, zt), (STAIR_X0 + 0.025, yy + RUN / 2 - 0.005, zt + 0.88),
          "glass_balustrade", collide=False, group=2)
+    # the glass is a real barrier: an invisible collider so a robot that drifts toward the
+    # open side meets the balustrade instead of stepping off the flight
+    b.box_minmax(f"{f}_stairglass_col", (STAIR_X0 + 0.012, yy - RUN / 2, zt), (STAIR_X0 + 0.028, yy + RUN / 2, zt + 0.88),
+                 "collider", group=1)
   b.box("stairs_rail", (STAIR_X0 + 0.02, STAIR_Y0 + 0.03, 0.5), (0.025, 0.025, 0.5), "metal_frame", collide=False)
   fp(props, "stairs", f, STAIR_X0, STAIR_Y0, STAIR_X1, STAIR_Y1, 2.8)
 
@@ -1260,7 +1264,7 @@ def build_house(kaykit=None, models=None) -> None:
     door_("driveway", "side_yard_east", (7.1, DY1), type="open"),
     door_("side_yard_east", "back_garden", (7.1, YB), type="open"),
     door_("stairs_bottom", "stairs_top", (-0.03, -2.4), type="stairs", traversable=False,
-          note="Straight flight, 15 risers of 0.2 m. Locomotion policies cannot climb stairs; use the teleport action."),
+          note="Straight flight, 15 risers of 0.2 m. The Go2 MoE-CTS policy climbs it 9/10 at 0.3 m/s (3/10 at 0.5 m/s: the 2 cm tread nosing catches its feet) and descends it 10/10; the G1 policy cannot yet. Still blocked for navigation; use the teleport action."),
     door_("stairs_top", "landing", (STAIR_X0, 0.15), type="open"),
     door_("landing", "bedroom_2", (-3.35, YC0)),
     door_("landing", "bathroom", (-1.9, YC0)),
