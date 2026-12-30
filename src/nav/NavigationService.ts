@@ -13,15 +13,24 @@
  * current scan), marks it in the costmap's obstacle layer and replans; if still
  * stuck it backs up and tries again, then gives up with a reason.
  *
+ * Goals on another floor: the room graph finds the stair flight (only when the
+ * active policy is stair-capable, catalog.ts `stairs`), and the trip becomes legs:
+ * drive to the flight's entry pose, walk the flight (StairTraversal, stairs.ts:
+ * localization held, odometry dead reckoning with scan centring, then the other
+ * floor's saved map), drive on to the goal on the new floor.
+ *
  * This is the "Classical" mode. The Claude agent is a separate way of
  * navigating and does not call this service.
  */
 import type { RobotPerception } from './perception';
 import { Costmap, LETHAL, type CostmapParams } from './costmap';
 import type { OccupancyGrid } from './grid';
-import { RoomGraph, nearestFree, planPath, reachableMask, type Point, type Reachability } from './planner';
+import { NO_STAIRS_REASON, RoomGraph, nearestFree, planPath, reachableMask, type Point, type Reachability } from './planner';
 import { pointInPolygon, type RegionsDoc } from './regions';
+import { planStairs, StairTraversal, type StairPhase, type StairPlan } from './stairs';
+import type { SavedMap } from './mapStore';
 import type { MujocoRobotController } from '../sim/RobotController';
+import { stairSkill } from '../config/catalog';
 
 export type NavState = 'idle' | 'following' | 'turning' | 'blocked' | 'recovering' | 'waiting' | 'arrived' | 'failed' | 'unavailable';
 
@@ -45,6 +54,8 @@ export interface NavStatus {
   /** Remaining path length (m), while driving. */
   remaining?: number;
   message?: string;
+  /** While walking a stair flight (state stays 'following'). */
+  stairs?: { phase: StairPhase; dir: 'up' | 'down'; to: string };
 }
 
 export interface NavParams extends CostmapParams {
@@ -86,12 +97,28 @@ const ACTIVE: NavState[] = ['following', 'turning', 'blocked', 'recovering', 'wa
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** One part of a trip: drive on the current floor's map, or walk a stair flight. */
+type Leg = { kind: 'drive'; goal: NavGoal } | { kind: 'stairs'; plan: StairPlan };
+
 export class ClassicalNavigator implements NavigationService {
   private status: NavStatus = { state: 'idle', goal: null, path: [], route: [] };
   private listeners = new Set<(s: NavStatus) => void>();
   costmap: Costmap | null = null;
   private graph: RoomGraph | null = null;
   private graphDoc: RegionsDoc | null = null;
+  private graphStairs = false;
+  /** What the robot is driving to now (the goal itself, or the stair entry on a multi-floor trip). */
+  private target: NavGoal | null = null;
+  /** Legs still to go after the current one. */
+  private legs: Leg[] = [];
+  /** The stair flight being walked, or null. */
+  stair: StairTraversal | null = null;
+  /** Rooms of the whole multi-floor trip (labels), shown instead of the leg's. */
+  private tripRoute: string[] | null = null;
+  /** Saved maps of other floors (loaded in the background), and their static costmaps. */
+  private floorMaps = new Map<string, SavedMap | null | 'loading'>();
+  private floorCostmaps = new Map<string, { cm: Costmap; masks: Map<string, Uint8Array | null> }>();
+  private floorMapsKey = '';
   private lastScanStamp = -1;
   private lastDepthStamp = -1;
   private pathIdx = 0;
@@ -106,6 +133,7 @@ export class ClassicalNavigator implements NavigationService {
   private deadline = Infinity;
   private turnStart = -1;
   private now = 0;
+  private lastDt = 0.02;
   /** Wall-clock ms of the last plan, for diagnostics. */
   planMs = 0;
   /** Recent navigation events (sim time + text), for debugging. */
@@ -167,14 +195,66 @@ export class ClassicalNavigator implements NavigationService {
     return this.costmap;
   }
 
+  /** Stair skill of the active policy (null: it can't climb). */
+  private skill() {
+    return stairSkill(this.robot()?.robotId);
+  }
+
   private roomGraph(): RoomGraph | null {
     const doc = this.regions();
     if (!doc) return null;
-    if (this.graphDoc !== doc) {
-      this.graph = new RoomGraph(doc);
+    const stairs = !!this.skill();
+    if (this.graphDoc !== doc || this.graphStairs !== stairs) {
+      this.graph = new RoomGraph(doc, stairs);
       this.graphDoc = doc;
+      this.graphStairs = stairs;
     }
     return this.graph;
+  }
+
+  /**
+   * Saved map of another floor (null: none), loading it in the background on first
+   * use (undefined until loaded).
+   */
+  private floorMap(floor: string): SavedMap | null | undefined {
+    const p = this.perception();
+    const key = `${this.regions()?.scene}/${this.robot()?.robotId}`;
+    if (key !== this.floorMapsKey) {
+      this.floorMapsKey = key;
+      this.floorMaps.clear();
+      this.floorCostmaps.clear();
+    }
+    const have = this.floorMaps.get(floor);
+    if (have === undefined && p) {
+      this.floorMaps.set(floor, 'loading');
+      void p.floorMap(floor).then((m) => {
+        if (this.floorMapsKey === key) this.floorMaps.set(floor, m);
+      });
+    }
+    return have === 'loading' ? undefined : have;
+  }
+
+  /**
+   * On another floor's saved map (static layers only): is (x, y) free, and can the
+   * robot get there from the stair exit `from`? undefined while the map loads.
+   */
+  private otherFloorCheck(floor: string, x: number, y: number, from: Point): string | null | undefined {
+    const map = this.floorMap(floor);
+    if (map === undefined) return undefined;
+    if (!map) return 'No saved map for that floor';
+    let entry = this.floorCostmaps.get(floor);
+    if (!entry || entry.cm.grid !== map.grid) {
+      entry = { cm: new Costmap(map.grid, this.params()), masks: new Map() };
+      this.floorCostmaps.set(floor, entry);
+    }
+    const cm = entry.cm;
+    if (!this.onMap(cm, x, y)) return "Not on this robot's map (it wasn't mapped there)";
+    const key = `${from[0].toFixed(2)},${from[1].toFixed(2)}`;
+    if (!entry.masks.has(key)) entry.masks.set(key, reachableMask(cm, from));
+    const mask = entry.masks.get(key);
+    const k = nearestFree(cm, cm.index(x, y), 0.8);
+    if (mask && k >= 0 && !mask[k]) return 'Too tight: no gap on its map wide enough for this robot';
+    return null;
   }
 
   private pose(): { x: number; y: number; theta: number } | null {
@@ -199,11 +279,38 @@ export class ClassicalNavigator implements NavigationService {
       if (blocked) return { ...base, reachable: false, reason: blocked };
       const res = this.checkRegion(r.id, here?.id ?? null, cm);
       if (res.reachable && cm && mask) {
-        const k = nearestFree(cm, cm.index(r.waypoint.x, r.waypoint.y), 0.8);
-        if (k >= 0 && !mask[k]) return { ...base, reachable: false, reason: 'Too tight: no gap on its map wide enough for this robot' };
+        // on another floor: the first stair entry must be reachable on this floor
+        const legs = floor && r.floor !== floor ? this.tripLegs(res.route, floor) : null;
+        const tx = legs?.[0]?.kind === 'stairs' ? legs[0].plan.entry.x : r.waypoint.x;
+        const ty = legs?.[0]?.kind === 'stairs' ? legs[0].plan.entry.y : r.waypoint.y;
+        const k = nearestFree(cm, cm.index(tx, ty), 0.8);
+        if (k >= 0 && !mask[k]) return { ...base, reachable: false, reason: legs ? 'Too tight: no way to the stairs on its map' : 'Too tight: no gap on its map wide enough for this robot' };
       }
       return { ...base, reachable: res.reachable, reason: res.reason };
     });
+  }
+
+  /**
+   * Stair legs of a room route that changes floors (in order), or null if a floor
+   * change has no annotated flight.
+   */
+  private tripLegs(route: string[], startFloor: string): { kind: 'stairs'; plan: StairPlan }[] | null {
+    const graph = this.roomGraph();
+    const doc = this.regions();
+    const skill = this.skill();
+    if (!graph || !doc || !skill) return null;
+    const out: { kind: 'stairs'; plan: StairPlan }[] = [];
+    let floor = startFloor;
+    for (let i = 1; i < route.length; i++) {
+      const a = graph.region(route[i - 1]), b = graph.region(route[i]);
+      if (!a || !b || a.floor === b.floor) continue;
+      const conn = graph.connection(a.id, b.id);
+      const plan = conn ? planStairs(doc, floor, b.floor, skill, conn) : null;
+      if (!plan) return null;
+      out.push({ kind: 'stairs', plan });
+      floor = b.floor;
+    }
+    return out;
   }
 
   private checkRegion(goalId: string, hereId: string | null, cm: Costmap | null): Reachability {
@@ -211,7 +318,18 @@ export class ClassicalNavigator implements NavigationService {
     const region = graph?.region(goalId);
     if (!graph || !region) return { reachable: false, route: [], reason: 'Unknown room' };
     const floor = this.perception()?.floor;
-    if (floor && region.floor !== floor) return { reachable: false, route: [], reason: "Other floor: the walking policy can't climb stairs yet" };
+    if (floor && region.floor !== floor) {
+      if (!this.skill()) return { reachable: false, route: [], reason: NO_STAIRS_REASON };
+      if (!hereId) return { reachable: false, route: [], reason: "Other floor: it can't tell which room it is in" };
+      const r = graph.reach(hereId, goalId);
+      if (!r.reachable) return r;
+      const legs = this.tripLegs(r.route, floor);
+      if (!legs?.length) return { reachable: false, route: [], reason: 'Other floor: the stairs on the way are not on its map' };
+      const last = legs[legs.length - 1].plan;
+      const why = this.otherFloorCheck(region.floor, region.waypoint.x, region.waypoint.y, [last.exit.x, last.exit.y]);
+      if (why) return { reachable: false, route: [], reason: why };
+      return r; // (undefined: that floor's map is still loading; checked again on arrival)
+    }
     if (hereId) {
       const r = graph.reach(hereId, goalId);
       if (!r.reachable) return r;
@@ -241,6 +359,17 @@ export class ClassicalNavigator implements NavigationService {
     const reach = this.checkRegion(regionId, here?.id ?? null, cm);
     if (!reach.reachable) return this.fail(goal, `Can't reach ${region.label}: ${reach.reason}.`);
     const route = reach.route.map((id) => graph.region(id)?.label ?? id);
+    if (floor && region.floor !== floor) {
+      // multi-floor trip: drive to each flight's entry, walk it, then drive to the goal
+      const stairs = this.tripLegs(reach.route, floor) ?? [];
+      const legs: Leg[] = [];
+      for (const s of stairs) {
+        const e = s.plan.entry;
+        legs.push({ kind: 'drive', goal: { label: 'the stairs', x: e.x, y: e.y, yaw: e.yaw } }, s);
+      }
+      legs.push({ kind: 'drive', goal });
+      return this.startTrip(goal, legs, route);
+    }
     return this.start(goal, route);
   }
 
@@ -253,15 +382,25 @@ export class ClassicalNavigator implements NavigationService {
 
   cancel(message = 'Cancelled.'): void {
     if (!this.active && !this.status.goal) return;
+    this.endTrip();
     this.halt();
-    this.set({ state: 'idle', path: [], message, remaining: undefined });
+    this.set({ state: 'idle', path: [], message, remaining: undefined, stairs: undefined });
   }
 
   /** Forget the goal without a message (robot reset / scene change). */
   reset(): void {
+    this.endTrip();
     this.halt();
     this.costmap?.clearLive();
-    this.set({ state: 'idle', goal: null, path: [], route: [], message: undefined, remaining: undefined });
+    this.set({ state: 'idle', goal: null, path: [], route: [], message: undefined, remaining: undefined, stairs: undefined });
+  }
+
+  /** Drop any multi-floor legs and stop a stair traversal (releasing localization). */
+  private endTrip(): void {
+    this.stair?.abort();
+    this.stair = null;
+    this.legs = [];
+    this.tripRoute = null;
   }
 
   private halt(): void {
@@ -271,11 +410,45 @@ export class ClassicalNavigator implements NavigationService {
 
   private fail(goal: NavGoal, message: string, state: NavState = 'failed'): NavStatus {
     if (this.active) this.halt();
-    this.set({ state, goal, path: [], route: [], message, remaining: undefined });
+    this.endTrip();
+    this.set({ state, goal, path: [], route: [], message, remaining: undefined, stairs: undefined });
     return this.status;
   }
 
   private start(goal: NavGoal, route: string[]): NavStatus {
+    this.endTrip();
+    return this.startLeg(goal, goal, route);
+  }
+
+  private startTrip(goal: NavGoal, legs: Leg[], route: string[]): NavStatus {
+    this.endTrip();
+    this.legs = legs.slice(1);
+    this.tripRoute = route;
+    const first = legs[0];
+    if (first.kind !== 'drive') return this.fail(goal, 'Internal: a trip starts with a drive.');
+    this.log(`trip: ${legs.map((l) => (l.kind === 'drive' ? `drive ${l.goal.label}` : `stairs ${l.plan.from}->${l.plan.to}`)).join(', ')}`);
+    return this.startLeg(goal, first.goal, route);
+  }
+
+  /** Next leg of a multi-floor trip, or arrive. */
+  private nextLeg(): void {
+    const goal = this.status.goal!;
+    const leg = this.legs.shift();
+    if (!leg) return;
+    this.halt();
+    if (leg.kind === 'stairs') {
+      const prm = this.params();
+      this.stair = new StairTraversal(leg.plan, { perception: this.perception, robot: this.robot, command: (vx, vy, wz) => this.drive(vx, wz, this.lastDt, prm, vy) }, prm.radius);
+      this.log(`stairs ${leg.plan.dir} to ${leg.plan.to}`);
+      this.set({ state: 'following', path: [], remaining: undefined, message: this.stair.message, stairs: { phase: this.stair.phase, dir: leg.plan.dir, to: leg.plan.to } });
+      return;
+    }
+    this.set({ stairs: undefined });
+    this.startLeg(goal, leg.goal, this.tripRoute ?? []);
+  }
+
+  private startLeg(goal: NavGoal, target: NavGoal, route: string[]): NavStatus {
+    this.target = target;
     this.recoveries = 0;
     this.blockedSince = -1;
     this.recoverUntil = -1;
@@ -296,11 +469,11 @@ export class ClassicalNavigator implements NavigationService {
    * now blocked or the new one is clearly shorter (stops route flip-flopping).
    */
   private replan(keepIfValid = false, why = 'plan'): boolean {
-    const goal = this.status.goal;
+    const goal = this.target;
     const cm = this.ensureCostmap();
     const pose = this.pose();
     if (!goal || !cm || !pose) {
-      this.fail(goal ?? { label: '?', x: 0, y: 0 }, 'Lost the map or the pose estimate.');
+      this.fail(this.status.goal ?? goal ?? { label: '?', x: 0, y: 0 }, 'Lost the map or the pose estimate.');
       return false;
     }
     const t0 = performance.now();
@@ -308,7 +481,7 @@ export class ClassicalNavigator implements NavigationService {
     this.planMs = performance.now() - t0;
     this.lastPlan = this.now;
     if (!res.ok) {
-      this.fail(goal, `No path to ${goal.label}: ${res.reason}.`);
+      this.fail(this.status.goal ?? goal, `No path to ${goal.label}: ${res.reason}.`);
       return false;
     }
     if (keepIfValid && this.status.path.length > 1 && !this.pathBlockedFrom(cm, this.status.path, this.pathIdx)) {
@@ -320,7 +493,7 @@ export class ClassicalNavigator implements NavigationService {
     // progress is measured along the new path from here
     this.bestRemaining = res.length;
     this.progressAt = this.now;
-    this.set({ path: res.path, remaining: res.length, route: this.routeOf(res.path) });
+    this.set({ path: res.path, remaining: res.length, route: this.tripRoute ?? this.routeOf(res.path) });
     return true;
   }
 
@@ -353,19 +526,24 @@ export class ClassicalNavigator implements NavigationService {
    */
   tick(now: number, dt: number): void {
     this.now = now;
+    this.lastDt = dt;
     if (!this.active) return;
+    if (this.stair) {
+      this.tickStairs(now, dt);
+      return;
+    }
     const ctl = this.robot();
     const p = this.perception();
     const cm = this.ensureCostmap();
     const pose = this.pose();
-    const goal = this.status.goal;
+    const goal = this.target;
     if (!ctl || !p || !cm || !pose || !goal) {
-      this.fail(goal ?? { label: '?', x: 0, y: 0 }, this.unavailableReason() ?? 'Lost localization.');
+      this.fail(this.status.goal ?? goal ?? { label: '?', x: 0, y: 0 }, this.unavailableReason() ?? 'Lost localization.');
       return;
     }
     const prm = this.params();
     if (now > this.deadline) {
-      this.fail(goal, `Gave up on ${goal.label}: taking far too long.`);
+      this.fail(this.status.goal ?? goal, `Gave up on ${goal.label}: taking far too long.`);
       return;
     }
 
@@ -530,7 +708,34 @@ export class ClassicalNavigator implements NavigationService {
     if (Math.abs((this.status.remaining ?? 0) - remaining) > 0.05) this.set({ remaining });
   }
 
+  /** Walk the current stair flight; on success go on with the next leg. */
+  private tickStairs(now: number, dt: number): void {
+    const st = this.stair!;
+    const phase = st.tick(now, dt);
+    const goal = this.status.goal!;
+    if (phase === 'failed') {
+      this.log(`stairs failed: ${st.message}`);
+      this.fail(goal, `Stopped on the way to ${goal.label}: ${st.message}`);
+      return;
+    }
+    if (phase === 'done') {
+      this.log(`stairs done (${st.plan.to})`);
+      this.stair = null;
+      this.costmap?.clearLive();
+      this.nextLeg();
+      return;
+    }
+    const s = this.status.stairs;
+    if (!s || s.phase !== phase || this.status.message !== st.message)
+      this.set({ message: st.message, stairs: { phase, dir: st.plan.dir, to: st.plan.to } });
+  }
+
   private arrive(goal: NavGoal, toGoal: number): void {
+    if (this.legs.length) {
+      this.log(`reached ${goal.label} (${toGoal.toFixed(2)} m)`);
+      this.nextLeg();
+      return;
+    }
     this.halt();
     const off = toGoal > 0.35 ? ` (stopped ${toGoal.toFixed(1)} m short)` : '';
     this.log(`arrived ${toGoal.toFixed(2)} m from goal`);
@@ -540,7 +745,7 @@ export class ClassicalNavigator implements NavigationService {
   private startRecovery(pose: { x: number; y: number }, why: string): boolean {
     this.recoveries++;
     if (this.recoveries > MAX_RECOVERIES) {
-      this.fail(this.status.goal!, `Gave up: ${why.toLowerCase()} after ${MAX_RECOVERIES} tries.`);
+      this.fail(this.status.goal ?? this.target!, `Gave up: ${why.toLowerCase()} after ${MAX_RECOVERIES} tries.`);
       return false;
     }
     this.recoverStart = [pose.x, pose.y];
@@ -614,6 +819,7 @@ export function navSummary(s: NavStatus): string {
   const g = s.goal?.label ?? '';
   switch (s.state) {
     case 'following':
+      if (s.stairs) return `${s.message ?? (s.stairs.dir === 'up' ? 'Climbing the stairs' : 'Going down the stairs')} (to ${g})`;
       return `Going to ${g}${s.remaining !== undefined ? ` · ${s.remaining.toFixed(1)} m` : ''}`;
     case 'turning':
       return `At ${g}: turning`;

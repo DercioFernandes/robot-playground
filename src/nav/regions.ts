@@ -38,14 +38,46 @@ export interface Region {
   tags: string[];
 }
 
+export interface StairPose {
+  x: number;
+  y: number;
+  /** Heading (rad, CCW from +x). */
+  yaw: number;
+}
+
+/**
+ * A stair flight, as annotated on the map (like a real deployment's map annotations):
+ * per floor, where a robot lines up to take the flight (entry, on the centre line and
+ * facing it) and where it stops after arriving on that floor (exit).
+ */
+export interface StairFlight {
+  /** Clear width between the side walls / balustrade (m). */
+  width: number;
+  risers: number;
+  /** Riser height and tread depth (m). */
+  rise: number;
+  run: number;
+  /** Floor-to-floor height (m). */
+  height: number;
+  /** Centre line of the flight: first riser (bottom) and top edge (top), world x/y. */
+  flight: { bottom: [number, number]; top: [number, number] };
+  floors: Record<string, { entry: StairPose; exit: StairPose }>;
+}
+
 export interface Connection {
   from: string;
   to: string;
   type: 'door' | 'open' | 'stairs' | 'slope' | 'steps' | (string & {});
   point: [number, number];
+  /**
+   * Passable with any locomotion policy. Stairs stay false; the classical navigator
+   * plans through a connection with `stairs` data when the active policy is
+   * stair-capable (catalog.ts `stairs`).
+   */
   traversable: boolean;
   note?: string;
   via?: string[];
+  stairs?: StairFlight;
 }
 
 export interface RegionsDoc {

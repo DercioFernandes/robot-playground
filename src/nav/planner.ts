@@ -10,7 +10,7 @@
  *     shortened by line-of-sight pruning and resampled for the path follower.
  */
 import { Costmap, LETHAL } from './costmap';
-import { pointInPolygon, type Region, type RegionsDoc } from './regions';
+import { pointInPolygon, type Connection, type Region, type RegionsDoc } from './regions';
 
 export type Point = [number, number];
 
@@ -24,19 +24,35 @@ export interface Reachability {
   reason?: string;
 }
 
+/** Reason shown for rooms on another floor when the active policy can't climb stairs. */
+export const NO_STAIRS_REASON = "Other floor: the walking policy can't climb stairs yet";
+
 export class RoomGraph {
-  private readonly adj = new Map<string, { to: string; traversable: boolean; type: string; note?: string }[]>();
+  private readonly adj = new Map<string, { to: string; traversable: boolean; type: string; note?: string; conn: Connection }[]>();
   private readonly byId = new Map<string, Region>();
 
-  constructor(readonly doc: RegionsDoc) {
+  /**
+   * `canClimbStairs`: the active locomotion policy climbs stairs, so stair connections
+   * that carry flight data (entry/exit poses) are traversable too.
+   */
+  constructor(
+    readonly doc: RegionsDoc,
+    readonly canClimbStairs = false,
+  ) {
     for (const r of doc.regions) {
       this.byId.set(r.id, r);
       this.adj.set(r.id, []);
     }
     for (const c of doc.connections) {
-      this.adj.get(c.from)?.push({ to: c.to, traversable: c.traversable, type: c.type, note: c.note });
-      this.adj.get(c.to)?.push({ to: c.from, traversable: c.traversable, type: c.type, note: c.note });
+      const traversable = c.traversable || (canClimbStairs && c.type === 'stairs' && !!c.stairs);
+      this.adj.get(c.from)?.push({ to: c.to, traversable, type: c.type, note: c.note, conn: c });
+      this.adj.get(c.to)?.push({ to: c.from, traversable, type: c.type, note: c.note, conn: c });
     }
+  }
+
+  /** The connection between two adjacent regions, if any. */
+  connection(a: string, b: string): Connection | undefined {
+    return this.adj.get(a)?.find((e) => e.to === b)?.conn;
   }
 
   region(id: string): Region | undefined {
@@ -79,7 +95,8 @@ export class RoomGraph {
     }
     // Not reachable: say why. A blocked connection on the way is the usual reason.
     const a = this.byId.get(from), b = this.byId.get(to);
-    if (a && b && a.floor !== b.floor) return { reachable: false, route: [], reason: "Other floor: the walking policy can't climb stairs yet" };
+    if (a && b && a.floor !== b.floor)
+      return { reachable: false, route: [], reason: this.canClimbStairs ? 'Other floor: no stairs connect it from here' : NO_STAIRS_REASON };
     return { reachable: false, route: [], reason: 'No passable connection from here' };
   }
 }

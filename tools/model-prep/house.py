@@ -48,6 +48,10 @@ XLV = 0.5  # hall / stair | living ; upstairs void | master
 STAIR_X0, STAIR_X1 = -0.5, XLV - TI  # flight between the hall walkway and the living-room wall
 STAIR_Y0, STEPS, RISE, RUN = -4.15, 14, 0.2, 0.25  # 14 treads + the landing riser = 15 risers
 STAIR_Y1 = STAIR_Y0 + STEPS * RUN  # -0.65: top riser / landing edge
+# regions.json note on the stair connection (results: NOTES.md "Multi-floor navigation")
+STAIR_NOTE = ("Straight flight, 15 risers of 0.2 m, 0.25 m treads with a 2 cm nosing. traversable is false because not every "
+              "locomotion policy can climb it; the classical navigator plans through it when the active policy is stair-capable "
+              "(catalog.ts `stairs`: Go2 MoE-CTS, G1 FPM), using the entry/exit poses in `stairs`.")
 # upper floor plan lines
 YC0, YC1 = STAIR_Y1, 0.95  # landing corridor
 XB3 = -2.0  # bedroom 3 | nook
@@ -1245,6 +1249,24 @@ def build_house(kaykit=None, models=None) -> None:
     reg("walk_in_robe", "Walk-in robe", "f2", rect(XLV, YC1, XRB, YB), (1.95, 2.0), N, ["room", "closet"], (1.9, 3.2)),
     reg("ensuite", "Ensuite", "f2", rect(XRB, YC1, XR, YB), (4.4, 2.0), N, ["room", "bathroom"], (4.4, 3.0)),
   ]
+  def pose(x, y, yaw):
+    return dict(x=round(x, 3), y=round(y, 3), yaw=round(yaw, 4))
+
+  def stair_flight():
+    """Annotated-map data for the classical navigator's stair traversal (src/nav/stairs.ts).
+    Clear width runs from the inner face of the glass balustrade collider to the living-room
+    wall. entry: where a robot on that floor lines up to start the flight (on the centre line,
+    facing it); exit: where it stops after arriving on that floor from the other one."""
+    x0 = STAIR_X0 + 0.028  # inner face of f1_stairglass_col
+    cx = (x0 + STAIR_X1) / 2
+    return dict(
+      width=round(STAIR_X1 - x0, 3), risers=STEPS + 1, rise=RISE, run=RUN, height=F2,
+      flight=dict(bottom=[round(cx, 3), round(STAIR_Y0, 3)], top=[round(cx, 3), round(STAIR_Y1, 3)]),
+      floors={
+        "f1": dict(entry=pose(cx, STAIR_Y0 - 0.6, N), exit=pose(cx, STAIR_Y0 - 0.45, S)),
+        "f2": dict(entry=pose(cx, STAIR_Y1 + 0.5, S), exit=pose(cx, STAIR_Y1 + 0.35, N)),
+      })
+
   door_ = lambda a, b_, p, **kw: dict(**{"from": a, "to": b_}, type=kw.pop("type", "door"), point=[round(p[0], 3), round(p[1], 3)],
                                       traversable=kw.pop("traversable", True), **kw)
   connections = [
@@ -1265,8 +1287,8 @@ def build_house(kaykit=None, models=None) -> None:
     door_("side_yard_west", "back_garden", (-9.0, YB), type="open"),
     door_("driveway", "side_yard_east", (7.1, DY1), type="open"),
     door_("side_yard_east", "back_garden", (7.1, YB), type="open"),
-    door_("stairs_bottom", "stairs_top", (-0.03, -2.4), type="stairs", traversable=False,
-          note="Straight flight, 15 risers of 0.2 m. The Go2 MoE-CTS policy climbs it 9/10 at 0.3 m/s (3/10 at 0.5 m/s: the 2 cm tread nosing catches its feet) and descends it 10/10; the G1 policy cannot yet. Still blocked for navigation; use the teleport action."),
+    door_("stairs_bottom", "stairs_top", (-0.03, -2.4), type="stairs", traversable=False, stairs=stair_flight(),
+          note=STAIR_NOTE),
     door_("stairs_top", "landing", (STAIR_X0, 0.15), type="open"),
     door_("landing", "bedroom_2", (-3.35, YC0)),
     door_("landing", "bathroom", (-1.9, YC0)),

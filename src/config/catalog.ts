@@ -7,14 +7,32 @@ import type { EstimatorConfig } from '../sim/estimation';
 import type { LidarSpec } from '../sim/lidar';
 import type { NavParams } from '../nav/NavigationService';
 
+/**
+ * A locomotion policy that climbs and descends stair flights like the scenes' (about
+ * 0.2 m risers). Classical navigation plans through stair connections only for these,
+ * and walks the flight at these forward speeds (m/s). Measured in NOTES.md.
+ */
+export interface StairSkill {
+  up: number;
+  down: number;
+}
+
+export interface PolicyEntry {
+  onnx: string;
+  config: string;
+  label: string;
+  /** Stair-capable policy (absent: flat ground only, stairs are not planned through). */
+  stairs?: StairSkill;
+}
+
 export interface RobotEntry {
   id: RobotId;
   name: string;
   tagline: string;
   /** Policy files under public/sim/policies/. */
-  policy: { onnx: string; config: string; label: string };
+  policy: PolicyEntry;
   /** Other policies for this robot, picked with `?policy=<key>` (see applyPolicyOverride). */
-  policyAlternatives?: Record<string, { onnx: string; config: string; label: string }>;
+  policyAlternatives?: Record<string, PolicyEntry>;
   /** Default max speeds for the UI speed slider (m/s and rad/s at 100%). */
   maxSpeed: { vx: number; vy: number; wz: number };
   scenes: string[];
@@ -74,11 +92,12 @@ export interface SceneEntry {
  *    elevation map built from the head depth camera. Climbs stairs.
  *  - flat: mjlab flat-ground velocity policy (blind).
  */
-export const G1_POLICIES: Record<string, RobotEntry['policy']> = {
+export const G1_POLICIES: Record<string, PolicyEntry> = {
   fpm: {
     onnx: 'sim/policies/g1/fpm_g1.onnx',
     config: 'sim/policies/g1/fpm_g1.json',
     label: 'Watch Your Step FPM (perceptive)',
+    stairs: { up: 0.5, down: 0.4 },
   },
   flat: {
     onnx: 'sim/policies/g1/mjlab_velocity_flat.onnx',
@@ -101,7 +120,7 @@ function g1Estimator(): EstimatorConfig {
   return { ...base, attitudeKp: 0.3, attitudeAccComp: true, contactFromTorque: true };
 }
 
-function g1Policy(): RobotEntry['policy'] {
+function g1Policy(): PolicyEntry {
   const key = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('policy');
   return G1_POLICIES[key ?? ''] ?? G1_POLICIES[G1_DEFAULT_POLICY];
 }
@@ -170,6 +189,8 @@ export const ROBOTS: Record<string, RobotEntry> = {
       onnx: 'sim/policies/go2/go2_rl_lab_moe_cts_mixed.onnx',
       config: 'sim/policies/go2/go2_rl_lab_moe_cts_mixed.json',
       label: 'MoE-CTS blind rough-terrain',
+      // House flight: 9/10 up at 0.3 m/s (3/10 at 0.5, the tread nosing), 10/10 down.
+      stairs: { up: 0.3, down: 0.4 },
     },
     policyAlternatives: {
       // The previous default: unitree_rl_mjlab flat velocity policy.
@@ -183,6 +204,7 @@ export const ROBOTS: Record<string, RobotEntry> = {
         onnx: 'sim/policies/go2/go2_rl_gym_moe_cts.onnx',
         config: 'sim/policies/go2/go2_rl_gym_moe_cts.json',
         label: 'MoE-CTS blind rough-terrain (gym)',
+        stairs: { up: 0.3, down: 0.4 },
       },
     },
     maxSpeed: { vx: 1.2, vy: 0.6, wz: 1.0 },
@@ -192,7 +214,11 @@ export const ROBOTS: Record<string, RobotEntry> = {
     // xyz (0.32715, -0.00003, 0.04297), rpy 0. Lens FOV is not in the URDF: 90 deg
     // horizontal, 16:9 is an assumption.
     eye: { label: 'Front camera', body: 'base_link', pos: [0.32715, -0.00003, 0.04297], pitch: 0, hfov: 90, aspect: 16 / 9 },
-    estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'], footRadius: 0.022 },
+    // consistencySigma: on stairs the lowest foot is often the one lifting off the lower
+    // step, so stance by height alone read the climb as a third of its height and half its
+    // length. Gating feet that disagree with the IMU fixes the odometry there (NOTES.md
+    // "Multi-floor navigation"). No Go2 policy observes the velocity estimate.
+    estimator: { imuSite: 'imu', feet: ['FL', 'FR', 'RL', 'RR'], footRadius: 0.022, consistencySigma: 0.2, robustGain: true },
     latencyMs: 5,
     // Body 0.70 x 0.31 m; the radius covers the width plus margin (it turns in place to fit doors).
     nav: { radius: 0.25, inflation: 0.7, obstacleRange: 3, obstacleTtl: 20, maxSpeed: 0.8, maxTurn: 1.0, accel: 1.0, lookahead: 0.7, goalTolerance: 0.2 },
@@ -244,3 +270,8 @@ function applyPolicyOverride(): void {
   }
 }
 applyPolicyOverride();
+
+/** The active policy of this robot climbs stairs (null: it doesn't), for navigation. */
+export function stairSkill(robotId: string | undefined): StairSkill | null {
+  return (robotId && ROBOTS[robotId]?.policy.stairs) || null;
+}

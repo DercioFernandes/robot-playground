@@ -46,6 +46,11 @@ export class RobotPerception {
   note: string | null = null;
   private ctx: PerceptionContext | null = null;
   private token = 0;
+  /**
+   * Localization held (stair flight): sweeps don't update the particle filter, so
+   * map <- odometry stays as it was and the pose dead-reckons on odometry.
+   */
+  held = false;
   private listeners = new Set<() => void>();
 
   constructor(
@@ -137,9 +142,51 @@ export class RobotPerception {
     return best.id;
   }
 
+  /** The saved map of a floor of the current scene for this robot (cached), or null. */
+  floorMap(floor: string): Promise<SavedMap | null> {
+    const ctx = this.ctx;
+    return ctx ? loadMap(ctx.scene, ctx.robot, floor) : Promise.resolve(null);
+  }
+
+  /** Floors of the current scene (id, walking height). */
+  get floors(): { id: string; z: number }[] {
+    return this.ctx?.floors ?? [];
+  }
+
+  /** Hold / release localization updates (see `held`). */
+  holdLocalization(on: boolean): void {
+    this.held = on;
+  }
+
+  /**
+   * The robot has walked to another floor (its own evidence: a completed stair flight
+   * and the change in odometry height). Load that floor's saved map and restart the
+   * particle filter around the predicted map pose. Resolves false if there is no map.
+   */
+  async switchFloor(floor: string, pose: Pose2D, sxy = 0.25, st = (6 * Math.PI) / 180): Promise<boolean> {
+    const token = ++this.token;
+    const ctx = this.ctx;
+    if (!ctx) return false;
+    const map = await loadMap(ctx.scene, ctx.robot, floor);
+    if (token !== this.token) return false;
+    if (!map) return false;
+    this.floor = floor;
+    this.saved = map;
+    this.slam = null;
+    this.amcl = new ParticleFilter(map.grid);
+    this.amcl.init(pose, this.odomPose(), sxy, st);
+    this.projector.reset();
+    this.mode = 'localizing';
+    this.held = false;
+    this.note = null;
+    this.emit();
+    return true;
+  }
+
   /** Load this floor's saved map and start the particle filter at the operator pose. */
   async localizeOnSavedMap(): Promise<void> {
     const token = ++this.token;
+    this.held = false;
     this.floor = this.floorFromOdometry();
     const ctx = this.ctx;
     if (!ctx || !this.floor) return;
@@ -189,6 +236,7 @@ export class RobotPerception {
    * odometry has just been re-initialised to it).
    */
   onOperatorPose(): void {
+    this.held = false;
     this.projector.reset();
     this.depthProjector?.reset();
     const p = this.odomPose();
@@ -233,7 +281,7 @@ export class RobotPerception {
       return;
     }
     if (this.mode === 'mapping' && this.slam) this.slam.process(scan);
-    else if (this.mode === 'localizing' && this.amcl) this.amcl.process(scan);
+    else if (this.mode === 'localizing' && this.amcl && !this.held) this.amcl.process(scan);
     this.lastMs = performance.now() - t0;
     this.emit();
   }

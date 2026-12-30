@@ -60,6 +60,10 @@ YENG = -1.65  # engawa front edge
 STEPS, RISE, RUN = 14, F2 / 14, 0.23
 STAIR_Y1 = YC0
 STAIR_Y0 = STAIR_Y1 - (STEPS - 1) * RUN  # 1.51
+# regions.json note on the stair connection (results: NOTES.md "Multi-floor navigation")
+STAIR_NOTE = ("Straight flight, 14 risers of 0.207 m, 0.23 m treads. traversable is false because not every locomotion "
+              "policy can climb it; the classical navigator plans through it when the active policy is stair-capable "
+              "(catalog.ts `stairs`: Go2 MoE-CTS, G1 FPM), using the entry/exit poses in `stairs`.")
 # back band (floor 1)
 XBA, XCH, XWC = -4.5, -2.7, -1.5  # bath | changing | WC | kitchen
 XKD = 2.7  # kitchen | dining (open)
@@ -591,9 +595,10 @@ def build_beach_villa() -> None:
     for d in (-0.06, 0.06):
       v1.box((x + d - 0.045, y - 0.11, 0.01), (x + d + 0.045, y + 0.11, 0.045), "timber")
       v1.box((x + d - 0.004, y - 0.06, 0.045), (x + d + 0.004, y + 0.06, 0.055), "vc", c=["#c23a2a", "#2a4a8a", "#2d6b3a"][i])
-  # umbrella stand
-  b.cyl("f1_furn", (-6.95, 1.1, 0.25), 0.11, 0.25, "ceramic_white", collide=False)
-  col(b, f, -7.07, 0.98, -6.83, 1.22, 0.5)
+  # umbrella stand, beside the doorway in front of the getabako (it used to stand at the foot of
+  # the stairs, (-6.95, 1.1), where it blocked the line-up for the flight)
+  b.cyl("f1_furn", (-5.05, 0.32, 0.25), 0.11, 0.25, "ceramic_white", collide=False)
+  col(b, f, -5.16, 0.21, -4.94, 0.43, 0.5)
   pendant(b, v1, f, -5.4, 2.6, SLAB0, w=0.4, h=0.4, drop=0.35)
 
   # --- ZASHIKI (main tatami room) -------------------------------------------------------------
@@ -913,6 +918,24 @@ def build_beach_villa() -> None:
 
   beach_poly = [[-XB, shore_y(-XB) + 0.8], [-XB, -3.0], [XB, -3.0], [XB, shore_y(XB) + 0.8]]
   beach_poly = [[round(p[0], 2), round(p[1], 2)] for p in beach_poly]
+  def pose(x, y, yaw):
+    return dict(x=round(x, 3), y=round(y, 3), yaw=round(yaw, 4))
+
+  def stair_flight():
+    """Annotated-map data for the classical navigator's stair traversal (src/nav/stairs.ts).
+    Clear width runs from the west wall to the stringer wall. entry: where a robot on that floor
+    lines up to start the flight (on the centre line, facing it); exit: where it stops after
+    arriving on that floor from the other one (short of the corridor wall upstairs)."""
+    x0, x1 = XL + TE, XST - TI
+    cx = (x0 + x1) / 2
+    return dict(
+      width=round(x1 - x0, 3), risers=STEPS, rise=round(RISE, 4), run=RUN, height=F2,
+      flight=dict(bottom=[round(cx, 3), round(STAIR_Y0, 3)], top=[round(cx, 3), STAIR_Y1]),
+      floors={
+        "f1": dict(entry=pose(cx, STAIR_Y0 - 0.5, N), exit=pose(cx, STAIR_Y0 - 0.4, S)),
+        "f2": dict(entry=pose(cx, STAIR_Y1 + 0.55, S), exit=pose(cx, STAIR_Y1 + 0.35, N)),
+      })
+
   regions = [
     reg("genkan", "Genkan (entrance)", "f1", rect(XL, YF, XG, YDOMA), (-5.6, 0.75), N, ["room", "entry"]),
     reg("stairs_bottom", "Stairs (bottom)", "f1", rect(XL, YDOMA, XST, YC0), (-6.75, 1.1), N, ["stairs"]),
@@ -984,8 +1007,8 @@ def build_beach_villa() -> None:
     door_("beach", "east_garden", (9.0, -3.0), type="open"),
     door_("beach", "rocks_west", (-20.0, -6.5), type="open"),
     door_("beach", "rocks_east", (20.0, -6.5), type="open"),
-    door_("stairs_bottom", "stairs_top", (-6.75, 3.0), type="stairs", traversable=False,
-          note="Straight flight, 14 risers of 0.207 m. Locomotion policies cannot climb stairs; use the teleport action."),
+    door_("stairs_bottom", "stairs_top", (-6.75, 3.0), type="stairs", traversable=False, stairs=stair_flight(),
+          note=STAIR_NOTE),
     door_("stairs_top", "corridor_2", (XST, 5.17), type="open"),
     door_("corridor_2", "bedroom_1", (-1.85, YC0), type="sliding_door"),
     door_("corridor_2", "bedroom_2", (2.25, YC0), type="sliding_door"),
