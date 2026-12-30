@@ -184,14 +184,25 @@ Open **Controls**, switch the mode to **Classical**, pick a room and press **Go*
 
 Driving by hand (any key or stick) cancels the goal. The status shows in the Controls panel and on the minimap header (or the collapsed pill on phones), with a Stop button.
 
-**Rooms on the other floor** are reachable when the active locomotion policy can climb stairs: its catalog entry has a `stairs` skill (`src/config/catalog.ts`; the Go2 default MoE-CTS and `?policy=moects_gym`, the G1 with `?policy=fpm`). With any other policy they stay greyed out ("needs stairs"). The trip runs in legs:
+**Rooms on the other floor** are reachable when the active locomotion policy can climb stairs: its catalog entry has a `stairs` skill (`src/config/catalog.ts`; the Go2 default MoE-CTS and `?policy=moects_gym`, the G1 default FPM). With any other policy they stay greyed out ("needs stairs").
+
+**Per-flight limits.** Each `stairs` skill also says which flights the policy handles, per direction (`limits: { up: { minRun, maxRise }, down: {...} }`, shallowest tread and tallest riser), and each flight in `regions.json` carries its geometry (`rise`, `run`, `nosing`, `width`, from the scene generators). A flight outside the range is refused before the robot sets foot on it, with the reason in the room list (e.g. G1 FPM upstairs in the beach villa: "Other floor: the walking policy can't go down these stairs: 23 cm treads, it needs at least 25 cm"). Values and evidence: NOTES.md "Per-flight stair limits".
+
+The trip runs in legs:
 
 1. Drive to the flight's entry pose on this floor (`stairs` block of the stair connection in `regions.json`, an annotated map like a real deployment's).
 2. Walk the flight (`src/nav/stairs.ts`, `StairTraversal`): line up on the centre line with the particle-filter pose, then hold localization and dead-reckon on odometry at the policy's stair speed, with heading hold and centring from the live scan.
 3. When odometry says the flight is ending, keep the stair speed until the body is level and the odometry height has settled, then stop at the exit pose, switch to the other floor's saved map (both floors' maps share the world frame), restart the particle filter at the dead-reckoned pose and turn in place until it converges with a good fit.
 4. Drive on to the room.
 
-No simulator truth is used. `StairTraversal` is a standalone primitive (tick it at the policy rate and forward its command), so other callers can reuse it.
+No simulator truth is used. `StairTraversal` is a standalone primitive (tick it at the policy rate and forward its command); the Claude agent's `take_stairs` tool runs the same class.
+
+**The agent changes floors too.** `list_rooms` lists the stair flights from the current floor (start point and the room it is in, where it arrives, size, `usable` or `why_not`, a one-way warning) and the rooms on the other floors' saved maps. The agent walks to the start point itself and calls `take_stairs` with the floor; the tool lines up, walks the flight, relocalizes on the new floor and returns `new_floor`, `refused`, `not_at_stairs`, `not_lined_up`, `fell`, `lost_localization` or `stuck`. `walk_to` / `walk` / `approach` refuse lines that run onto a flight. Test it without a model or API calls (a scripted agent calls the tool executor, `window.playground.agent.bridge.execute`, like a model's tool_use would):
+
+```sh
+node tools/nav-runner.mjs http://localhost:5177 g1 house - agent '{"low":"study","high":"master_bedroom","n":5}'
+node tools/nav-runner.mjs http://localhost:5177 g1 beach_villa - options '{"at":"bedroom_1"}'   # room list as the picker shows it, from upstairs
+```
 
 **Multi-floor test** (headless real-GPU browser, truth used only to score; one round trip per trial):
 
