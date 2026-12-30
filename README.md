@@ -34,15 +34,20 @@ URL parameters:
 - `?policy=flat|moects_gym` swaps the Go2 off its default MoE-CTS stair policy (old flat policy, or the earlier Isaac Gym MoE-CTS checkpoint). See NOTES.md "Go2 stair policy".
 - Locomotion tests: `node tools/loco-runner.mjs http://localhost:5173 go2 flat - script.json`, where `script.json` is e.g. `[{"fn":"flat"}]` or a `stairs` run (see `tools/loco-eval.js`).
 - `&touch` forces the on-screen joystick on a desktop browser.
-- `&policy=fpm` (G1 only) loads the perceptive stair policy ("Watch Your Step", FPM) instead of the default flat-ground policy. It builds its own elevation map from the head depth camera. See NOTES.md, "FPM policy".
-- `&terrain=truth` (dev server only, with `policy=fpm`): feeds the FPM policy ray-cast ground-truth terrain instead of the depth map. Diagnostic only; production builds ignore it.
+- The G1 runs the perceptive stair policy ("Watch Your Step", FPM) by default. It builds its own elevation map from the head depth camera and climbs the house stairs. `&policy=flat` brings back the mjlab flat-ground policy (it also switches the Go2 to its flat policy). See NOTES.md, "FPM policy" and "Wall guard".
+- `&terrain=truth` (dev server only, with the FPM policy): feeds it ray-cast ground-truth terrain instead of the depth map. Diagnostic only; production builds ignore it.
+
+**Driving by hand slows the robot before it walks into something.** A collision guard (`src/sim/guard.ts`) scales the keyboard / gamepad / joystick speed down as the body nears a wall or furniture in the direction of travel, from the robot's own LiDAR and depth camera, and brings it to a stand about 0.15 m short. Turning and moving away are never limited, and stairs are not treated as obstacles. Classical navigation and the agent bypass it (they have their own obstacle handling). `playground.runtime.commandGuard = 'off'` turns it off from the console.
 
 FPM stair tests (dev server running, one headless real-GPU browser at a time; prints JSON incl. per-trial realtime factor `rtf`):
 
 ```bash
 node tools/fpm-runner.mjs http://localhost:5173 house stairs '{"dir":"up","n":10,"terrain":"sensor"}'
 node tools/fpm-runner.mjs http://localhost:5173 beach_villa stairs '{"dir":"down","n":10,"terrain":"truth"}'
-node tools/fpm-runner.mjs http://localhost:5173 flat flat '{"terrain":"sensor"}'   # add --policy=flat for the default policy
+node tools/fpm-runner.mjs http://localhost:5173 flat flat '{"terrain":"sensor"}'   # add --policy=flat for the mjlab flat policy
+node tools/fpm-runner.mjs http://localhost:5173 house flat '{"manual":true}'        # same segments through the joystick path (guard on)
+node tools/fpm-runner.mjs http://localhost:5173 house wall '{"speeds":[0.5,0.8,1.0],"pose":[-1.5,1.9,1.5708,0]}'  # drive at a wall by hand
+node tools/fpm-runner.mjs http://localhost:5173 house stairs '{"dir":"up","n":10,"guard":true}' --robot=go2 --policy=-  # any robot; '-' = its default policy
 ```
 
 `window.playground` exposes `{ runtime, localization, navigation, agent, regions }` for debugging from the console.
@@ -63,14 +68,14 @@ node tools/fpm-runner.mjs http://localhost:5173 flat flat '{"terrain":"sensor"}'
 ### Verify it works
 
 1. Run `npm run build`. It should exit 0.
-2. Run `npm run dev` and open the page. The G1 should stand in the house hallway. Hold W: it walks, and the Telemetry panel shows actual `vx` tracking the commanded value. Policy should read 50 Hz and Real-time about 100%.
+2. Run `npm run dev` and open the page. The G1 should stand in the house hallway. Hold W: it walks, and the Telemetry panel shows actual `vx` tracking the commanded value. Policy should read 50 Hz and Real-time about 100%. Keep holding W toward the garden glass: it slows and stops about half a metre short instead of walking into it.
 3. Switch to Go2. It loads lazily and keeps the current scene when it supports it. Pick "Park terrain" to walk it on uneven ground.
 4. Optionally run the headless Python reference, which uses the same observation pipeline as the browser:
    ```bash
    cd tools/model-prep && uv sync
    uv run python verify_policy.py --robot g1 --policy ../../public/sim/policies/g1/mjlab_velocity_flat --scene flat
    ```
-   It exits 0 if the robot did not fall and tracked the forward command.
+   It exits 0 if the robot did not fall and tracked the forward command. (This checks the mjlab flat policy; the FPM policy is checked in the browser with `tools/fpm-runner.mjs`.)
 
 ## Deploy to GitHub Pages
 

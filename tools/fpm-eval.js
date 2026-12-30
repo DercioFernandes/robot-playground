@@ -2,6 +2,8 @@
 // server with ?robot=g1&policy=fpm (tools/fpm-runner.mjs does this):
 //   await window.__fpm.stairs({ dir: 'up', n: 10, terrain: 'sensor' })
 //   await window.__fpm.flat()
+//   await window.__fpm.flat({ manual: true })     // commands through onFrame, like the joystick (guard active)
+//   await window.__fpm.wall({ speeds: [0.5, 0.8, 1.0] })  // drive at the spawn's hallway wall by hand
 //
 // The "operator" steering up the flight uses the simulator's true pose (it stands in
 // for a person with a joystick lining the robot up with the stairs). That drives the
@@ -85,7 +87,7 @@
     r.teleport(x, y, z, yaw);
     const sets = geomSets();
     let cmd = [0, 0, 0];
-    let strikes = 0, wasStrike = false, maxTilt = 0;
+    let strikes = 0, wasStrike = false, maxTilt = 0, limited = 0, walking = 0, firstLimit = null;
     const speed = opts.speed ?? 0.5;
     r.autopilot = (_t, dt) => {
       simRun += dt;
@@ -99,6 +101,13 @@
         const vy = Math.max(-0.2, Math.min(0.2, 1.0 * lat));
         ctl.setVelocityCommand(speed, vy, wz);
       } else ctl.setVelocityCommand(0, 0, 0);
+      if (cmd[0] !== 0) {
+        walking++;
+        if (r.guard?.state.limiting && r.guard.state.scale < 0.9) {
+          limited++;
+          firstLimit ??= { pos: p.position.map((v) => +v.toFixed(2)), at: r.guard.state.at?.map((v) => +v.toFixed(2)), free: +r.guard.state.free.toFixed(2) };
+        }
+      }
       const e = edgeContacts(sets);
       if (e > 0 && !wasStrike) strikes++;
       wasStrike = e > 0;
@@ -131,7 +140,7 @@
     const p = ctl.getBasePose().position;
     // realtime factor over the trial: below ~0.9 the machine was contended (re-run before counting)
     const rtf = simRun / ((performance.now() - wall0) / 1000);
-    return { ok: ok && !fallen, fallen, t: +t.toFixed(1), rtf: +rtf.toFixed(2), strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), end: p.map((v) => +v.toFixed(2)) };
+    return { ok: ok && !fallen, fallen, t: +t.toFixed(1), rtf: +rtf.toFixed(2), strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), guardPct: Math.round((100 * limited) / Math.max(1, walking)), firstLimit, end: p.map((v) => +v.toFixed(2)) };
   }
 
   async function stairs({ dir = 'up', n = 10, terrain = 'sensor', seed = 1, ...opts } = {}) {
@@ -142,6 +151,9 @@
     r.onFrame = () => {};
     r.autoResetAfter = 0;
     r.setTerrainMode(terrain);
+    // guard: the manual-driving collision guard also filters this operator's commands
+    const prevGuard = r.commandGuard;
+    if (opts.guard) r.commandGuard = 'always';
     const rand = rng(seed);
     const trials = [];
     const fps = [];
@@ -152,8 +164,9 @@
     r.autopilot = prevAuto;
     r.onFrame = prevFrame;
     r.autoResetAfter = prevReset;
+    r.commandGuard = prevGuard;
     return {
-      scene, dir, terrain, sensors: r.controller.getSensorMode(),
+      scene, dir, terrain, guard: !!opts.guard, sensors: r.controller.getSensorMode(),
       success: trials.filter((t) => t.ok).length, falls: trials.filter((t) => t.fallen).length, n,
       strikes: trials.reduce((a, t) => a + t.strikes, 0),
       meanFps: +(fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(0),
@@ -164,15 +177,16 @@
   }
 
   /** Flat-floor checks: forward, turning, standing, backward (true velocities, base frame). */
-  async function flat({ terrain = 'sensor' } = {}) {
+  async function flat({ terrain = 'sensor', manual = false } = {}) {
     const r = rt(), ctl = r.controller;
-    r.onFrame = () => {};
     r.autoResetAfter = 0;
     r.setTerrainMode(terrain);
     r.reset();
     const wall0 = performance.now(), sim0 = ctl.getState().simTime;
     let cmd = [0, 0, 0];
-    r.autopilot = () => ctl.setVelocityCommand(...cmd);
+    // manual: set the command once per rendered frame, as App.tsx does for the keyboard / joystick
+    r.onFrame = manual ? () => ctl.setVelocityCommand(...cmd) : () => {};
+    r.autopilot = manual ? () => {} : () => ctl.setVelocityCommand(...cmd);
     const segs = [['stand', [0, 0, 0], 4], ['fwd 0.5', [0.5, 0, 0], 4], ['fwd 0.8', [0.8, 0, 0], 4], ['turn 0.8', [0, 0, 0.8], 4], ['arc 0.4/0.5', [0.4, 0, 0.5], 4], ['back -0.5', [-0.5, 0, 0], 4], ['side 0.3', [0, 0.3, 0], 4], ['stop', [0, 0, 0], 4]];
     const out = [];
     for (const [name, c, T] of segs) {
@@ -193,8 +207,68 @@
       if (ctl.isFallen()) break;
     }
     cmd = [0, 0, 0];
-    return { policy: ctl.getPolicyConfig().onnx, sensors: ctl.getSensorMode(), terrain, segs: out, fps: Math.round(r.telemetry.renderFps), rtf: +((ctl.getState().simTime - sim0) / ((performance.now() - wall0) / 1000)).toFixed(2) };
+    return { policy: ctl.getPolicyConfig().onnx, sensors: ctl.getSensorMode(), terrain, manual, segs: out, fps: Math.round(r.telemetry.renderFps), rtf: +((ctl.getState().simTime - sim0) / ((performance.now() - wall0) / 1000)).toFixed(2) };
   }
 
-  window.__fpm = { stairs, flat, STAIRS };
+  /**
+   * Test harness only: true distance (m) from the pelvis to the first thing straight
+   * ahead at chest height (mj_ray, started 0.35 m ahead to clear the robot's own arms).
+   */
+  function wallAhead() {
+    const r = rt(), { mj, model: m, data: d } = r.handles;
+    const p = r.controller.getBasePose();
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+    let best = Infinity;
+    for (const dz of [0.0, 0.3]) {
+      const o = [p.position[0] + 0.35 * c, p.position[1] + 0.35 * s, p.position[2] + dz];
+      const dist = mj.mj_ray(m, d, o, [c, s, 0], [1, 1, 0, 0, 0, 0], true, -1, null, null);
+      if (dist >= 0) best = Math.min(best, 0.35 + dist);
+    }
+    return best;
+  }
+
+  /**
+   * Manual drive into a wall: from the spawn pose (or `pose`), hold `cmd` for `T` s
+   * through onFrame (the joystick path), then stand 2 s. Records falls, the guard's
+   * state and the true distance left to the wall (scoring only).
+   */
+  async function wall({ speeds = [0.5, 0.8, 1.0], dirs = [[1, 0]], T = 8, n = 1, pose = null, guard = 'manual' } = {}) {
+    const r = rt(), ctl = r.controller;
+    const prevFrame = r.onFrame, prevAuto = r.autopilot, prevReset = r.autoResetAfter, prevGuard = r.commandGuard;
+    r.autoResetAfter = 0;
+    r.commandGuard = guard;
+    const out = [];
+    for (const v of speeds) for (const [ux, uy] of dirs) for (let k = 0; k < n; k++) {
+      if (pose) r.teleport(pose[0], pose[1], ctl.getSpawnHeightNear([pose[0], pose[1], (pose[3] ?? 0) + 0.5]), pose[2]);
+      else r.reset();
+      let cmd = [0, 0, 0];
+      let limited = 0, steps = 0, maxTilt = 0;
+      r.onFrame = () => ctl.setVelocityCommand(...cmd);
+      r.autopilot = () => {
+        steps++;
+        if (r.guard?.state.limiting) limited++;
+        const q = ctl.getBasePose().quaternion;
+        maxTilt = Math.max(maxTilt, Math.acos(Math.min(1, 1 - 2 * (q[1] * q[1] + q[2] * q[2]))));
+      };
+      await simWait(1.5);
+      const d0 = wallAhead();
+      cmd = [v * ux, v * uy, 0];
+      await simWait(T);
+      const free = r.guard?.state.free ?? null;
+      cmd = [0, 0, 0];
+      await simWait(2);
+      out.push({
+        v, dir: [ux, uy], fallen: ctl.isFallen(), wallStart: +d0.toFixed(2), wallEnd: +wallAhead().toFixed(2),
+        guardFree: free === null ? null : +free.toFixed(2), limitedPct: Math.round((100 * limited) / Math.max(1, steps)),
+        maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1),
+      });
+    }
+    r.onFrame = prevFrame;
+    r.autopilot = prevAuto;
+    r.autoResetAfter = prevReset;
+    r.commandGuard = prevGuard;
+    return { policy: ctl.getPolicyConfig().onnx, guard, falls: out.filter((o) => o.fallen).length, n: out.length, trials: out };
+  }
+
+  window.__fpm = { stairs, flat, wall, wallAhead, STAIRS };
 })();

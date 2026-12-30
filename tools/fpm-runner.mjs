@@ -1,7 +1,7 @@
 // Run tools/fpm-eval.js in a private real-GPU headless browser (same launch flags as
 // map-runner.mjs) and print the result as JSON.
 //
-//   node tools/fpm-runner.mjs <baseUrl> <scene> <stairs|flat> ['{"dir":"up","n":10,"terrain":"sensor"}'] [--policy=fpm] [--sensor=real|truth]
+//   node tools/fpm-runner.mjs <baseUrl> <scene> <stairs|flat|wall> [json] [--policy=fpm|flat|-] [--robot=g1|go2] [--sensor=real|truth]
 //   node tools/fpm-runner.mjs http://localhost:5176 house stairs '{"dir":"up","n":10}'
 //
 // One browser at a time: it needs the GPU and ~2 GB of RAM.
@@ -31,7 +31,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(`console.error ${m.text().slice(0, 300)}`);
   });
-  await page.goto(`${base}/?robot=g1&scene=${scene}&policy=${flags.policy ?? 'fpm'}`);
+  await page.goto(`${base}/?robot=${flags.robot ?? "g1"}&scene=${scene}${flags.policy === "-" ? "" : `&policy=${flags.policy ?? "fpm"}`}`);
   await page.waitForFunction(() => window.playground?.runtime?.isLoaded, null, { timeout: 300000 });
   await page.waitForTimeout(2000);
   await page.addScriptTag({ url: '/tools/fpm-eval.js' });
