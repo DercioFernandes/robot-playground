@@ -17,13 +17,19 @@
  *    side walls, balustrade and tread ends, and the map annotation gives the
  *    flight's clear width. Constant forward speed (the policy's stair speed),
  *    heading hold, centring by side-step and yaw.
- *  - arrive: once the odometry height has changed by most of the floor-to-floor
- *    height (the robot's own evidence that it is at the far end of the flight),
- *    localization switches to that floor's saved map, restarted around the
- *    predicted pose. Walk on to the exit pose; a scan wall guard stops it short
- *    of anything ahead once the body is level.
- *  - settle: stand, check the height change again, confirm the filter has
- *    converged (turning in place a little if it needs motion to update).
+ *  - arrive: the robot's own evidence says the flight is ending (odometry height
+ *    changed by most of the floor-to-floor height, or by half of it with the
+ *    dead-reckoned distance past the flight's end). Keep the stair speed until
+ *    the body has been level for a moment (off the flight), then slow down and
+ *    stop at the exit pose; a scan wall guard stops it short of anything ahead.
+ *  - settle: localization switches to the new floor's saved map, the particle
+ *    filter restarted around the dead-reckoned pose. Turn in place a little
+ *    (the filter updates only after motion) until it has converged; a poor fit
+ *    far from dead reckoning restarts it once. Odometry height must agree.
+ *
+ * Measured (NOTES.md "Multi-floor navigation"): odometry along-track is good to
+ * ~0.3 m over a flight, height reads 70-95 % of the climb, lateral stays within
+ * ~0.15 m of the centre line.
  */
 import type { MujocoRobotController } from '../sim/RobotController';
 import type { StairSkill } from '../config/catalog';
@@ -89,7 +95,7 @@ export interface StairTrace {
 }
 
 const ALIGN_TIMEOUT = 25; // s
-const SWITCH_AT = 0.8; // of the floor-to-floor height
+const SWITCH_AT = 0.8; // of the floor-to-floor height: the flight is ending
 const LEVEL_COS = 0.985; // ~10 deg: body level enough for the wall guard
 
 export class StairTraversal {
@@ -117,6 +123,9 @@ export class StairTraversal {
   private bestA = -Infinity;
   private progressAt = 0;
   private switching: Promise<boolean> | null = null;
+  private predicted: Pose2D | null = null;
+  private settleStart = -1;
+  private retried = false;
   private switched = false;
   private levelSince = -1;
   private settleUpdates0 = 0;
@@ -260,26 +269,19 @@ export class StairTraversal {
       case 'arrive': {
         const H = this.plan.flight.height;
         const dz = this.dz(ctl);
-        const o = p.odomPose();
-        let pose: Pose2D;
-        if (this.switched) {
-          const est = p.pose();
-          if (!est) return this.fail('Lost localization after the stairs.');
-          pose = est;
-        } else {
-          const dr = compose(this.mapFromOdom!, o);
-          pose = { x: dr.x + this.latCorr * this.n[0], y: dr.y + this.latCorr * this.n[1], theta: dr.theta };
-        }
+        // dead-reckoned map pose: map <- odometry frozen at the entry, plus the scan's lateral fix
+        const dr = compose(this.mapFromOdom!, p.odomPose());
+        const pose = { x: dr.x + this.latCorr * this.n[0], y: dr.y + this.latCorr * this.n[1], theta: dr.theta };
         const c = this.coords(pose);
         a = c.a;
         l = c.l;
-        // Lateral fix from the scan while dead-reckoning: nudge the correction toward it.
-        this.lScan = this.switched ? null : this.scanLateral(c.e);
+        // Lateral fix from the scan: nudge the correction toward it.
+        this.lScan = this.scanLateral(c.e);
         if (this.lScan !== null) {
           const lDr = c.l - this.latCorr;
           this.latCorr += 0.25 * (this.lScan - lDr - this.latCorr);
         }
-        // Progress watchdog (dead-reckoned or localized along-track distance).
+        // Progress watchdog (dead-reckoned along-track distance).
         if (c.a > this.bestA + 0.1) {
           this.bestA = c.a;
           this.progressAt = now;
@@ -287,18 +289,11 @@ export class StairTraversal {
         if (now - this.phaseStart > (this.length / this.plan.speed) * 3 + 15) return this.fail('Taking far too long on the stairs.');
         if (this.phase === 'flight' && c.a > this.length + 1.0 && dz < 0.5 * H) return this.fail("The stairs didn't end where the map says.");
         // At the far end of the flight, by the robot's own evidence: most of the height
-        // done by odometry, or half of it and the dead-reckoned distance says the flight
-        // ends here (leg odometry reads the height short on stairs). Localize on the
-        // other floor's map.
-        if (this.phase === 'flight' && (dz > SWITCH_AT * H || (dz > 0.5 * H && c.a > this.flightEnd - 0.3))) {
+        // done by odometry, or half of it and the dead-reckoned distance past the end of
+        // the flight (leg odometry reads the height short on stairs).
+        if (this.phase === 'flight' && (dz > SWITCH_AT * H || (dz > 0.5 * H && c.a > this.flightEnd))) {
           this.setPhase('arrive', this.plan.dir === 'up' ? 'Reaching the top of the stairs' : 'Reaching the bottom of the stairs');
-          const pred = { ...pose };
-          this.log(`switch at dz ${dz.toFixed(2)}, predicted ${pred.x.toFixed(2)},${pred.y.toFixed(2)} corr ${this.latCorr.toFixed(2)}`);
-          this.switching = p.switchFloor(this.plan.to, pred, 0.2, (5 * Math.PI) / 180);
-          this.switching.then((ok) => {
-            if (ok) this.switched = true;
-            else if (this.active) this.fail(`No saved map for floor ${this.plan.to}.`);
-          });
+          this.log(`end of flight at dz ${dz.toFixed(2)} a ${c.a.toFixed(2)} corr ${this.latCorr.toFixed(2)}`);
         }
         const rem = this.length - c.a;
         // steering: heading hold + centre line (side-step and yaw)
@@ -307,15 +302,26 @@ export class StairTraversal {
         const vy = clamp(1.0 * lat, -0.2, 0.2);
         let vx = this.plan.speed;
         if (this.phase === 'arrive') {
-          vx = Math.min(vx, Math.max(this.plan.minCmd + 0.05, 0.8 * rem));
+          // Off the flight once the body has been level for a moment (a quadruped pitches
+          // on stairs; dead reckoning can put the exit a few tenths early). Until then keep
+          // the stair speed: slowing on the last steps stalls a blind policy there.
           const level = -ctl.sensors.gravity[2] > LEVEL_COS;
           this.levelSince = level ? (this.levelSince < 0 ? now : this.levelSince) : -1;
-          const guard = this.levelSince >= 0 && now - this.levelSince > 0.4 && this.wallAhead();
+          const off = this.levelSince >= 0 && now - this.levelSince > 0.4;
+          if (off) vx = Math.min(vx, Math.max(this.plan.minCmd + 0.05, 0.8 * rem));
+          const guard = off && this.wallAhead();
           // stalled just short of the exit (a doorway jamb, the policy's dead band): close enough
-          const stalled = rem < 0.35 && now - this.progressAt > 3;
-          if (rem <= 0.05 || guard || stalled || c.a > this.length + 0.8) {
-            this.log(`stop: rem ${rem.toFixed(2)}${guard ? ' (wall guard)' : stalled ? ' (stalled)' : ''} dz ${dz.toFixed(2)}`);
-            this.settleUpdates0 = p.amcl?.updates ?? 0;
+          const stalled = off && rem < 0.35 && now - this.progressAt > 3;
+          if ((off && rem <= 0.05) || guard || stalled || c.a > this.length + 0.8) {
+            // Off the flight and standing on the other floor: localize on its saved map,
+            // starting from the dead-reckoned pose.
+            this.log(`stop: rem ${rem.toFixed(2)}${guard ? ' (wall guard)' : stalled ? ' (stalled)' : ''} dz ${dz.toFixed(2)}; map ${this.plan.to} at ${pose.x.toFixed(2)},${pose.y.toFixed(2)}`);
+            this.predicted = pose;
+            this.switching = p.switchFloor(this.plan.to, pose, 0.25, (6 * Math.PI) / 180);
+            this.switching.then((ok) => {
+              if (ok) this.switched = true;
+              else if (this.active) this.fail(`No saved map for floor ${this.plan.to}.`);
+            });
             this.setPhase('settle', 'Checking where it is on this floor');
             cmd = [0, 0, 0];
             break;
@@ -325,31 +331,48 @@ export class StairTraversal {
         break;
       }
       case 'settle': {
+        const t = now - this.phaseStart;
+        if (!this.switched) {
+          if (t > 6) return this.fail(`Couldn't load the map of floor ${this.plan.to}.`);
+          break;
+        }
         const pose = p.pose();
         if (pose) {
           const c = this.coords(pose);
           a = c.a;
           l = c.l;
         }
-        const t = now - this.phaseStart;
-        if (t < 1.0 || !this.switched) {
-          if (t > 6 && !this.switched) return this.fail(`Couldn't load the map of floor ${this.plan.to}.`);
-          break;
+        if (this.settleStart < 0) {
+          this.settleStart = now;
+          this.settleUpdates0 = p.amcl?.updates ?? 0;
         }
+        const ts = now - this.settleStart;
+        if (ts < 0.5) break;
         const dz = this.dz(ctl);
         if (dz < 0.6 * this.plan.flight.height) return this.fail('Odometry says it did not change floors.');
         const amcl = p.amcl;
         const spread = amcl?.spread.xy ?? 1;
-        const converged = !!amcl && spread < 0.1 && amcl.updates - this.settleUpdates0 >= 2;
+        const converged = !!amcl && spread < 0.08 && amcl.updates - this.settleUpdates0 >= 5;
+        const moved = pose && this.predicted ? Math.hypot(pose.x - this.predicted.x, pose.y - this.predicted.y) : 0;
+        if (converged && amcl!.fit < 0.6 && moved > 0.45 && !this.retried) {
+          // A poor fit far from where dead reckoning says it is: likely a wrong lock.
+          // Restart once, tighter, from the dead-reckoned pose.
+          this.retried = true;
+          this.log(`poor fit ${amcl!.fit.toFixed(2)} ${moved.toFixed(2)} m off: restarting the filter`);
+          amcl!.init(this.predicted!, p.odomPose(), 0.15, (4 * Math.PI) / 180);
+          this.settleStart = now;
+          this.settleUpdates0 = amcl!.updates;
+          break;
+        }
         if (converged) {
-          this.log(`localized on ${this.plan.to}: spread ${spread.toFixed(3)} fit ${amcl!.fit.toFixed(2)}`);
+          this.log(`localized on ${this.plan.to}: spread ${spread.toFixed(3)} fit ${amcl!.fit.toFixed(2)}, ${moved.toFixed(2)} m from dead reckoning`);
           this.setPhase('done', `On ${this.plan.to}`);
           break;
         }
-        if (t > 14) return this.fail('Lost localization after the stairs.');
+        if (ts > 14) return this.fail('Lost localization after the stairs.');
         // The filter updates only after motion: turn in place a little, left then right.
-        const k = Math.floor((t - 1.0) / 1.5) % 4;
-        cmd = [0, 0, k === 0 || k === 3 ? 0.4 : -0.4];
+        const k = Math.floor((ts - 0.5) / 1.5) % 4;
+        cmd = [0, 0, (k === 0 || k === 3 ? 1 : -1) * Math.max(0.4, this.plan.minCmd)];
         break;
       }
     }

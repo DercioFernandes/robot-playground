@@ -925,7 +925,8 @@ def build_beach_villa() -> None:
     """Annotated-map data for the classical navigator's stair traversal (src/nav/stairs.ts).
     Clear width runs from the west wall to the stringer wall. entry: where a robot on that floor
     lines up to start the flight (on the centre line, facing it); exit: where it stops after
-    arriving on that floor from the other one (short of the corridor wall upstairs)."""
+    arriving on that floor from the other one. Upstairs that is well clear of the stair head
+    (rail and drop) so the planner has room, and short of the corridor wall."""
     x0, x1 = XL + TE, XST - TI
     cx = (x0 + x1) / 2
     return dict(
@@ -933,7 +934,7 @@ def build_beach_villa() -> None:
       flight=dict(bottom=[round(cx, 3), round(STAIR_Y0, 3)], top=[round(cx, 3), STAIR_Y1]),
       floors={
         "f1": dict(entry=pose(cx, STAIR_Y0 - 0.5, N), exit=pose(cx, STAIR_Y0 - 0.4, S)),
-        "f2": dict(entry=pose(cx, STAIR_Y1 + 0.55, S), exit=pose(cx, STAIR_Y1 + 0.35, N)),
+        "f2": dict(entry=pose(cx, STAIR_Y1 + 0.55, S), exit=pose(cx, STAIR_Y1 + 0.65, N)),
       })
 
   regions = [
