@@ -5,6 +5,15 @@
 //   await window.__fpm.flat({ manual: true })     // commands through onFrame, like the joystick (guard active)
 //   await window.__fpm.wall({ speeds: [0.5, 0.8, 1.0] })  // drive at the spawn's hallway wall by hand
 //
+// Diagnosis options for stairs() (truth is read to score / ablate, never fed to the robot
+// except in the named ablations): timeScale (2 is real time on the RTX 4050), diag (log the
+// foot patches against ray-cast truth at the same cells, velocity / gravity / odometry
+// errors, the last 3 s and the worst patch of failed trials), hideGlass (balustrade
+// colliders invisible to rays, still solid), oraclePose (map built and read with the true
+// IMU pose), map / est / suite (ElevationMap, BaseVelocityEstimator, SensorSuite fields for
+// the batch, e.g. { est: { gate: 0.4 } }). estDiag(): per-step estimator log on a flight
+// with true contacts and foot slip. See NOTES.md "FPM descent investigation".
+//
 // The "operator" steering up the flight uses the simulator's true pose (it stands in
 // for a person with a joystick lining the robot up with the stairs). That drives the
 // velocity command only; the robot itself sees only its sensors, unless terrain is
@@ -298,6 +307,9 @@
     // est (A/B): BaseVelocityEstimator fields for this batch, e.g. { gate: 0 }
     const est = r.controller.sensors?.estimator, prevEst = {};
     if (opts.est && est) for (const [k, v] of Object.entries(opts.est)) { prevEst[k] = est[k]; est[k] = v; }
+    // suite (A/B): SensorSuite fields for this batch, e.g. { accComp: false, kp: 0.3 }
+    const suite = r.controller.sensors, prevSuite = {};
+    if (opts.suite && suite) for (const [k, v] of Object.entries(opts.suite)) { prevSuite[k] = suite[k]; suite[k] = v; }
     if (opts.diag) opts.D = installDiag(r.controller.getPolicyConfig().foothold);
     // oraclePose (diagnosis): the elevation map is built and read with the true IMU pose
     // (odometry and attitude replaced for the map only; the policy keeps its estimates)
@@ -317,12 +329,13 @@
     undoOracle?.();
     if (r.elevation) Object.assign(r.elevation, prevMap);
     if (est) Object.assign(est, prevEst);
+    if (suite) Object.assign(suite, prevSuite);
     for (const [g, grp] of glass) r.handles.model.geom_group[g] = grp;
     if (opts.D) { r.setTerrainMode(terrain); delete opts.D; }
     const ds = trials.filter((t) => t.diag);
     const avg = (f, set) => (set.length ? +(set.reduce((a, t) => a + f(t), 0) / set.length).toFixed(3) : null);
     return {
-      scene, dir, terrain, guard: !!opts.guard, speed: opts.speed ?? 0.5, map: opts.map, est: opts.est, gate: est?.gate, oraclePose: !!opts.oraclePose, hideGlass: !!opts.hideGlass, seed, timeScale: opts.timeScale ?? 1,
+      scene, dir, terrain, guard: !!opts.guard, speed: opts.speed ?? 0.5, map: opts.map, est: opts.est, suite: opts.suite, gate: est?.gate, accComp: suite?.accComp, kp: suite?.kp, oraclePose: !!opts.oraclePose, hideGlass: !!opts.hideGlass, seed, timeScale: opts.timeScale ?? 1,
       diagSummary: ds.length ? {
         okPatchMae: avg((t) => t.diag.patchMae, ds.filter((t) => t.ok)), failPatchMae: avg((t) => t.diag.patchMae, ds.filter((t) => !t.ok)),
         okWorst: avg((t) => t.diag.worstMae, ds.filter((t) => t.ok)), failWorst: avg((t) => t.diag.worstMae, ds.filter((t) => !t.ok)),
@@ -437,9 +450,11 @@
    * velocity estimate and leg-odometry errors, stance weights, torque-estimated loads
    * and CoP, and the true slip of each foot's contact patch (heading frame).
    */
-  async function estDiag({ dir = 'down', terrain = 'truth', seed = 3, n = 1, timeScale = 2, speed = 0.5, est = {} } = {}) {
+  async function estDiag({ dir = 'down', terrain = 'truth', seed = 3, n = 1, timeScale = 2, speed = 0.5, est = {}, suite = {} } = {}) {
     const r = rt(), ctl = r.controller, s = ctl.sensors, { mj, model: m, data: d } = r.handles;
     Object.assign(s.estimator, est);
+    Object.assign(s, suite);
+    const gAdr = mj.mj_name2id(m, mj.mjtObj.mjOBJ_SITE.value, 'imu_in_pelvis');
     const scene = r.scene.id, S = STAIRS[scene][dir], cx = STAIRS[scene].cx;
     const prevAuto = r.autopilot, prevFrame = r.onFrame, prevReset = r.autoResetAfter, prevTs = r.timeScale;
     r.onFrame = () => {}; r.autoResetAfter = 0; r.timeScale = timeScale; r.setTerrainMode(terrain);
@@ -477,6 +492,7 @@
         const tv = d.sensordata.subarray(velAdr, velAdr + 3), ev = s.estimator.v, vl = s.estimator.vLeg;
         row.ve = +(ev[0] - tv[0]).toFixed(3); row.vle = +(vl[0] - tv[0]).toFixed(3); row.vtx = +tv[0].toFixed(3);
         row.vez = +(ev[2] - tv[2]).toFixed(3);
+        { const R = d.site_xmat.subarray(gAdr * 9, gAdr * 9 + 9); row.gex = +(s.gravity[0] + R[6]).toFixed(4); }
         row.w = s.estimator.stance.map((v) => +v.toFixed(2));
         row.fz = s.loads.feet.map((f) => Math.round(f.fz));
         row.cop = s.loads.feet.map((f) => +f.cop[0].toFixed(3));
