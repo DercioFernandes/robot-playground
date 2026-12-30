@@ -557,7 +557,7 @@
    * accelerometer specific force along the estimated "up", torque loads, per-foot
    * leg-odometry forward error and the estimate's forward error. Rows are arrays:
    * [t, c0, c1, fUp, fz0, fz1, ld0, ld1, le0, le1, ve, w0, w1, hold,
-   *  slipAtEstCop0, slipAtTrueCentroid0, copEst0, copTrue0, (same for foot 1), veZ, leZ0, leZ1]
+   *  slipAtEstCop0, slipAtTrueCentroid0, copEst0, copTrue0, (same for foot 1), veZ, leZ0, leZ1, veY, gravity error (deg)]
    */
   async function flightDiag({ dir = 'down', terrain = 'truth', seed = 3, n = 1, timeScale = 2, speed = 0.5, est = {}, suite = {}, trueGravity = false } = {}) {
     const r = rt(), ctl = r.controller, s = ctl.sensors, { mj, model: m, data: d } = r.handles;
@@ -577,6 +577,11 @@
     const origStep = s.step;
     let rows = null;
     const prevFoot = [null, null];
+    const imuSite = mj.mj_name2id(m, mj.mjtObj.mjOBJ_SITE.value, 'imu_in_pelvis');
+    const gravErrDeg = () => {
+      const R = d.site_xmat.subarray(imuSite * 9, imuSite * 9 + 9), g = s.gravity;
+      return (Math.acos(Math.min(1, -R[6] * g[0] - R[7] * g[1] - R[8] * g[2])) * 180) / Math.PI;
+    };
     s.step = function (dt) {
       origStep.call(this, dt);
       if (!rows) return;
@@ -619,7 +624,8 @@
       rows.push([+ctl.getState().simTime.toFixed(3), c[0], c[1], +fUp.toFixed(2), Math.round(L[0].fz), Math.round(L[1].fz), L[0].loaded ? 1 : 0, L[1].loaded ? 1 : 0,
         vf[0] ? +(vf[0][0] - tv[0]).toFixed(3) : 0, vf[1] ? +(vf[1][0] - tv[0]).toFixed(3) : 0, +(e.v[0] - tv[0]).toFixed(3),
         +(e.stance[0] ?? 0).toFixed(2), +(e.stance[1] ?? 0).toFixed(2), e.heldSteps, ...ext,
-        +(e.v[2] - tv[2]).toFixed(3), vf[0] ? +(vf[0][2] - tv[2]).toFixed(3) : 0, vf[1] ? +(vf[1][2] - tv[2]).toFixed(3) : 0]);
+        +(e.v[2] - tv[2]).toFixed(3), vf[0] ? +(vf[0][2] - tv[2]).toFixed(3) : 0, vf[1] ? +(vf[1][2] - tv[2]).toFixed(3) : 0,
+        +(e.v[1] - tv[1]).toFixed(3), +gravErrDeg().toFixed(2)]);
     };
     try {
       for (let k = 0; k < n; k++) {
