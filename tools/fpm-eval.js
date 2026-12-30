@@ -87,7 +87,7 @@
     r.teleport(x, y, z, yaw);
     const sets = geomSets();
     let cmd = [0, 0, 0];
-    let strikes = 0, wasStrike = false, maxTilt = 0;
+    let strikes = 0, wasStrike = false, maxTilt = 0, limited = 0, walking = 0, firstLimit = null;
     const speed = opts.speed ?? 0.5;
     r.autopilot = (_t, dt) => {
       simRun += dt;
@@ -101,6 +101,13 @@
         const vy = Math.max(-0.2, Math.min(0.2, 1.0 * lat));
         ctl.setVelocityCommand(speed, vy, wz);
       } else ctl.setVelocityCommand(0, 0, 0);
+      if (cmd[0] !== 0) {
+        walking++;
+        if (r.guard?.state.limiting && r.guard.state.scale < 0.9) {
+          limited++;
+          firstLimit ??= { pos: p.position.map((v) => +v.toFixed(2)), at: r.guard.state.at?.map((v) => +v.toFixed(2)), free: +r.guard.state.free.toFixed(2) };
+        }
+      }
       const e = edgeContacts(sets);
       if (e > 0 && !wasStrike) strikes++;
       wasStrike = e > 0;
@@ -133,7 +140,7 @@
     const p = ctl.getBasePose().position;
     // realtime factor over the trial: below ~0.9 the machine was contended (re-run before counting)
     const rtf = simRun / ((performance.now() - wall0) / 1000);
-    return { ok: ok && !fallen, fallen, t: +t.toFixed(1), rtf: +rtf.toFixed(2), strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), end: p.map((v) => +v.toFixed(2)) };
+    return { ok: ok && !fallen, fallen, t: +t.toFixed(1), rtf: +rtf.toFixed(2), strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), guardPct: Math.round((100 * limited) / Math.max(1, walking)), firstLimit, end: p.map((v) => +v.toFixed(2)) };
   }
 
   async function stairs({ dir = 'up', n = 10, terrain = 'sensor', seed = 1, ...opts } = {}) {

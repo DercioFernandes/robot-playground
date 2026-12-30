@@ -39,8 +39,10 @@ export interface GuardSpec {
   front: number;
   back: number;
   halfWidth: number;
-  /** Clearance to keep at a stand (m). */
+  /** Clearance to keep at a stand (m), ahead / behind and sideways. Side-stepping is slow and the
+   * operator uses it to line up in narrow places (a stair flight is 0.95 m wide), so its margin is smaller. */
   margin: number;
+  sideMargin: number;
   /** Allowed speed = (free distance - margin) / tau (s): a velocity-dependent stopping distance. */
   tau: number;
   /** A column whose returns span this much vertically (m) is an obstacle. */
@@ -52,10 +54,13 @@ export interface GuardSpec {
 }
 
 export const GUARD_SPECS: Record<string, GuardSpec> = {
-  // Unitree G1: 0.45 m shoulders, feet swing ~0.2 m ahead of the pelvis IMU, 1.32 m tall.
-  g1: { front: 0.2, back: 0.2, halfWidth: 0.22, margin: 0.15, tau: 0.6, minSpan: 0.35, top: 1.5, env: { min: 0.5, deg: 43 } },
+  // Unitree G1: 0.45 m shoulders, feet swing ~0.2 m ahead of the pelvis IMU, 1.32 m tall
+  // (so `top` 1.4: it walks under a stair opening's slab edge with ~0.1 m to spare).
+  g1: { front: 0.2, back: 0.2, halfWidth: 0.22, margin: 0.15, sideMargin: 0.06, tau: 0.6, minSpan: 0.35, top: 1.4, env: { min: 0.5, deg: 43 } },
   // Unitree Go2: body 0.70 x 0.31 m, 0.4 m tall standing; walks under anything higher than ~0.5 m.
-  go2: { front: 0.38, back: 0.36, halfWidth: 0.18, margin: 0.12, tau: 0.5, minSpan: 0.3, top: 0.55 },
+  // minSpan 0.4: climbing onto a step it pitches up ~20 deg fast, and the attitude lag smears a
+  // 0.2 m riser over ~0.33 m in one L1 sweep. A wall still spans floor to `top` (0.55 m).
+  go2: { front: 0.38, back: 0.36, halfWidth: 0.18, margin: 0.12, sideMargin: 0.06, tau: 0.5, minSpan: 0.4, top: 0.55 },
 };
 
 export interface GuardMount {
@@ -154,13 +159,15 @@ export interface GuardState {
   free: number | null;
   /** Obstacle columns currently known (all sensors). */
   obstacles: number;
+  /** The obstacle column that set `free` (robot frame, m), or null. */
+  at: [number, number] | null;
 }
 
 export class CollisionGuard {
   readonly spec: GuardSpec;
   private readonly binners: Binner[] = [];
   private readonly unhook: (() => void)[] = [];
-  state: GuardState = { limiting: false, scale: 1, free: null, obstacles: 0 };
+  state: GuardState = { limiting: false, scale: 1, free: null, obstacles: 0, at: null };
 
   constructor(
     private readonly sensors: SensorSuite,
@@ -200,7 +207,7 @@ export class CollisionGuard {
   /** The operator put the robot somewhere else: forget what was around it. */
   reset(): void {
     for (const b of this.binners) b.reset();
-    this.state = { limiting: false, scale: 1, free: null, obstacles: 0 };
+    this.state = { limiting: false, scale: 1, free: null, obstacles: 0, at: null };
   }
 
   dispose(): void {
@@ -221,7 +228,7 @@ export class CollisionGuard {
     let total = 0;
     for (const b of this.binners) if (this.fresh(b, now)) total += b.obstacles.length / 2;
     if (Math.hypot(vx, vy) < 0.02 || total === 0) {
-      this.state = { limiting: false, scale: 1, free: null, obstacles: total };
+      this.state = { limiting: false, scale: 1, free: null, obstacles: total, at: null };
       return;
     }
     const fx = vx !== 0 && vy !== 0 ? this.limit(vx, 0, now, extraStop) : null;
@@ -230,19 +237,20 @@ export class CollisionGuard {
     // Once an axis is held back it is sliding along that obstacle: the rate of closing
     // in on it is already bounded, so the diagonal lane would only brake it twice.
     const sliding = (fx && fx.scale < 1) || (fy && fy.scale < 1);
-    const f = sliding ? { scale: 1, free: null } : this.limit(ax, ay, now, extraStop);
+    const f = sliding ? { scale: 1, free: null, at: null } : this.limit(ax, ay, now, extraStop);
     cmd[0] = ax * f.scale;
     cmd[1] = ay * f.scale;
     const speed = Math.hypot(vx, vy);
     const scale = Math.hypot(cmd[0], cmd[1]) / speed;
-    const frees = [f.free, fx?.free ?? null, fy?.free ?? null].filter((v): v is number => v !== null);
-    this.state = { limiting: scale < 0.999, scale, free: frees.length ? Math.min(...frees) : null, obstacles: total };
+    let best: { free: number | null; at: [number, number] | null } = { free: null, at: null };
+    for (const r of [f, fx, fy]) if (r && r.free !== null && (best.free === null || r.free < best.free)) best = r;
+    this.state = { limiting: scale < 0.999, scale, free: best.free, obstacles: total, at: best.at };
   }
 
   /** Allowed fraction of the planar command (vx, vy), and the free distance in its lane. */
-  private limit(vx: number, vy: number, now: number, extraStop: number): { scale: number; free: number | null } {
+  private limit(vx: number, vy: number, now: number, extraStop: number): { scale: number; free: number | null; at: [number, number] | null } {
     const speed = Math.hypot(vx, vy);
-    if (speed < 0.02) return { scale: 1, free: null };
+    if (speed < 0.02) return { scale: 1, free: null, at: null };
     const sp = this.spec;
     const ux = vx / speed, uy = vy / speed;
     // Body rectangle seen along / across the direction of travel.
@@ -252,6 +260,7 @@ export class CollisionGuard {
     const o = this.sensors.odom;
     const c = Math.cos(o.yaw), s = Math.sin(o.yaw);
     let free = Infinity;
+    let at: [number, number] | null = null;
     for (const b of this.binners) {
       if (!this.fresh(b, now)) continue;
       const xy = b.obstacles;
@@ -263,11 +272,15 @@ export class CollisionGuard {
         const across = Math.abs(-px * uy + py * ux);
         if (across > half) continue;
         const f = along - reach;
-        if (f < free) free = f;
+        if (f < free) {
+          free = f;
+          at = [px, py];
+        }
       }
     }
-    if (free === Infinity) return { scale: 1, free: null };
-    const allowed = Math.max(0, free - sp.margin - extraStop) / sp.tau;
-    return { scale: Math.min(1, allowed / speed), free };
+    if (free === Infinity) return { scale: 1, free: null, at: null };
+    const margin = Math.abs(ux) * sp.margin + Math.abs(uy) * sp.sideMargin;
+    const allowed = Math.max(0, free - margin - extraStop) / sp.tau;
+    return { scale: Math.min(1, allowed / speed), free, at };
   }
 }
