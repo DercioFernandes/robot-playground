@@ -4,6 +4,11 @@
 //   node tools/nav-runner.mjs <baseUrl> <robot> <scene> <policy|-> tour '["kitchen","study"]' [--timeScale=2]
 //   node tools/nav-runner.mjs <baseUrl> <robot> <scene> <policy|-> stairs '{"pairs":[["study","master_bedroom"]],"n":5}'
 //
+//   node tools/nav-runner.mjs <baseUrl> <robot> <scene> <policy|-> options '{"at":"bedroom_1"}'
+//   node tools/nav-runner.mjs <baseUrl> <robot> <scene> <policy|-> agent '{"low":"kitchen","high":"master_bedroom","n":5}'
+//
+// agent:  tools/agent-stairs-eval.js, the same trips through the Claude agent's tool executor,
+//         driven by a scripted agent (no model, no API calls).
 // tour:   tools/nav-tour.js, single-floor rooms in turn from the spawn pose.
 // stairs: tools/stairs-nav-eval.js, multi-floor trips over the stairs (see that file).
 // Use "-" for the robot's default policy. One browser at a time: it needs the GPU and ~2 GB of RAM.
@@ -59,6 +64,12 @@ try {
   const timeScale = Number(flags.timeScale ?? 2);
   if (what === 'options') {
     // what the room picker would offer: reachability and reasons for every room
+    // optional {"at": "<room id>"}: the operator puts the robot down there first
+    const at = JSON.parse(json)?.at;
+    if (at) {
+      await page.addScriptTag({ url: '/tools/stairs-nav-eval.js' });
+      await page.evaluate((id) => window.__stairsNav.place(window.playground.regions(), id, () => 0.5, 0), at);
+    }
     await page.waitForTimeout(3000); // other floors' maps load in the background on first ask
     res = await page.evaluate(async () => {
       const nav = window.playground.navigation;
@@ -74,6 +85,10 @@ try {
       },
       [JSON.parse(json), timeScale],
     );
+  } else if (what === 'agent') {
+    // the agent's tool executor driven by a scripted agent (no model, no API calls)
+    await page.addScriptTag({ url: '/tools/agent-stairs-eval.js' });
+    res = await page.evaluate(([a, ts]) => window.__agentStairs.run({ timeScale: ts, ...a }), [JSON.parse(json), timeScale]);
   } else {
     await page.addScriptTag({ url: '/tools/stairs-nav-eval.js' });
     res = await page.evaluate(([a, ts]) => window.__stairsNav.run({ timeScale: ts, ...a }), [JSON.parse(json), timeScale]);

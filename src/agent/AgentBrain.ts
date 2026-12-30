@@ -33,7 +33,9 @@ Going to a room: observe, list_rooms, then plan a route through doorways yoursel
 
 Finding a thing ("the nearest chair", "something to sit on"): think about which rooms usually have it and which of those are close, go there, stand at the room's open spot and look; turn about 60-90 degrees and look again to scan the room. When you see it, approach it: bearing from the image ticks, distance from depth_by_bearing at that bearing (depth can hit a door frame or wall in front of the object: if the object looks farther than that, go to the doorway first). You have reached it only when approach returns stopped_in_front and a fresh look shows it right in front of you; otherwise keep going. Never say you are at something on the strength of one picture taken from afar. Say what you saw. If it is not there, try the next likely room.
 
-When a move comes back blocked or stuck: look and observe, then recover (back up, turn, pick another point or another doorway). A doorway you cannot pass may be a closed door: check with look. Give up after a few honest attempts and say why. The robot cannot climb stairs. If it falls, say so and stop.
+When a move comes back blocked or stuck: look and observe, then recover (back up, turn, pick another point or another doorway). A doorway you cannot pass may be a closed door: check with look. Give up after a few honest attempts and say why. If it falls, say so and stop.
+
+Other floors: list_rooms shows the stairs from this floor (start point, the room it is in, whether this robot's walking policy may take them) and the rooms on the other floors. To reach a room upstairs or downstairs: walk to the stairs' start point through doorways as usual, then take_stairs to that floor. After new_floor, call list_rooms again and carry on from there. Never try to walk up or down stairs with walk or walk_to. If take_stairs is refused or the stairs are not usable, tell the user why; heed a one-way warning before going.
 
 Reply in one or two short sentences. Say what you are doing or what you see, not how the tools work.`;
 
@@ -55,8 +57,12 @@ function describe(call: ToolCall, content: unknown, error?: string): string {
       const room = (c?.room as { label?: string } | null)?.label;
       return `observe → ${c?.localized ? `in ${room ?? 'an unlabelled area'}` : 'not localized'}`;
     }
-    case 'list_rooms':
-      return `list_rooms → ${(c?.rooms as unknown[] | undefined)?.length ?? 0} rooms, ${(c?.doorways as unknown[] | undefined)?.length ?? 0} doorways`;
+    case 'list_rooms': {
+      const st = (c?.stairs as unknown[] | undefined)?.length;
+      return `list_rooms → ${(c?.rooms as unknown[] | undefined)?.length ?? 0} rooms, ${(c?.doorways as unknown[] | undefined)?.length ?? 0} doorways${st ? `, ${st} stair flight${st > 1 ? 's' : ''}` : ''}`;
+    }
+    case 'take_stairs':
+      return `take_stairs to ${String(i.floor)} → ${c?.outcome}${c?.detail ? `: ${c.detail}` : ''}`;
     case 'look':
       return 'look → camera frame';
     case 'approach':

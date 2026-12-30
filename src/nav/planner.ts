@@ -11,6 +11,8 @@
  */
 import { Costmap, LETHAL } from './costmap';
 import { pointInPolygon, type Connection, type Region, type RegionsDoc } from './regions';
+import { flightRefusal, stairDirection } from './stairs';
+import type { StairSkill } from '../config/catalog';
 
 export type Point = [number, number];
 
@@ -28,25 +30,39 @@ export interface Reachability {
 export const NO_STAIRS_REASON = "Other floor: the walking policy can't climb stairs yet";
 
 export class RoomGraph {
-  private readonly adj = new Map<string, { to: string; traversable: boolean; type: string; note?: string; conn: Connection }[]>();
+  /** Edges per region; `refused`: a stair flight outside the policy's limits in this direction. */
+  private readonly adj = new Map<string, { to: string; traversable: boolean; type: string; note?: string; conn: Connection; refused?: string }[]>();
   private readonly byId = new Map<string, Region>();
+  readonly canClimbStairs: boolean;
 
   /**
-   * `canClimbStairs`: the active locomotion policy climbs stairs, so stair connections
-   * that carry flight data (entry/exit poses) are traversable too.
+   * `skill`: the active locomotion policy's stair skill (null: it can't climb). Stair
+   * connections that carry flight data (entry/exit poses, geometry) are traversable in
+   * each direction whose flight geometry is inside the skill's limits.
    */
   constructor(
     readonly doc: RegionsDoc,
-    readonly canClimbStairs = false,
+    readonly skill: StairSkill | null = null,
   ) {
+    this.canClimbStairs = !!skill;
     for (const r of doc.regions) {
       this.byId.set(r.id, r);
       this.adj.set(r.id, []);
     }
+    const edge = (c: Connection, a: string, b: string) => {
+      let traversable = c.traversable;
+      let refused: string | undefined;
+      const fa = this.byId.get(a)?.floor, fb = this.byId.get(b)?.floor;
+      const dir = fa && fb ? stairDirection(doc, fa, fb) : null;
+      if (!traversable && skill && c.type === 'stairs' && c.stairs && dir) {
+        refused = flightRefusal(c.stairs, dir, skill) ?? undefined;
+        traversable = !refused;
+      }
+      this.adj.get(a)?.push({ to: b, traversable, type: c.type, note: c.note, conn: c, refused });
+    };
     for (const c of doc.connections) {
-      const traversable = c.traversable || (canClimbStairs && c.type === 'stairs' && !!c.stairs);
-      this.adj.get(c.from)?.push({ to: c.to, traversable, type: c.type, note: c.note, conn: c });
-      this.adj.get(c.to)?.push({ to: c.from, traversable, type: c.type, note: c.note, conn: c });
+      edge(c, c.from, c.to);
+      edge(c, c.to, c.from);
     }
   }
 
@@ -80,9 +96,11 @@ export class RoomGraph {
     if (from === to) return { reachable: true, route: [from] };
     const prev = new Map<string, string>([[from, '']]);
     const queue = [from];
+    let refused: string | undefined;
     while (queue.length) {
       const cur = queue.shift()!;
       for (const e of this.adj.get(cur) ?? []) {
+        if (!e.traversable && e.refused) refused ??= e.refused;
         if (!e.traversable || prev.has(e.to)) continue;
         prev.set(e.to, cur);
         if (e.to === to) {
@@ -96,7 +114,7 @@ export class RoomGraph {
     // Not reachable: say why. A blocked connection on the way is the usual reason.
     const a = this.byId.get(from), b = this.byId.get(to);
     if (a && b && a.floor !== b.floor)
-      return { reachable: false, route: [], reason: this.canClimbStairs ? 'Other floor: no stairs connect it from here' : NO_STAIRS_REASON };
+      return { reachable: false, route: [], reason: !this.canClimbStairs ? NO_STAIRS_REASON : refused ? `Other floor: ${refused}` : 'Other floor: no stairs connect it from here' };
     return { reachable: false, route: [], reason: 'No passable connection from here' };
   }
 }

@@ -1256,11 +1256,13 @@ def build_house(kaykit=None, models=None) -> None:
     """Annotated-map data for the classical navigator's stair traversal (src/nav/stairs.ts).
     Clear width runs from the inner face of the glass balustrade collider to the living-room
     wall. entry: where a robot on that floor lines up to start the flight (on the centre line,
-    facing it); exit: where it stops after arriving on that floor from the other one."""
+    facing it); exit: where it stops after arriving on that floor from the other one.
+    rise / run / nosing are the flight's geometry: navigation compares them with the range
+    each walking policy handles (catalog.ts `stairs.limits`) before sending a robot up or down."""
     x0 = STAIR_X0 + 0.028  # inner face of f1_stairglass_col
     cx = (x0 + STAIR_X1) / 2
     return dict(
-      width=round(STAIR_X1 - x0, 3), risers=STEPS + 1, rise=RISE, run=RUN, height=F2,
+      width=round(STAIR_X1 - x0, 3), risers=STEPS + 1, rise=RISE, run=RUN, nosing=0.02, height=F2,
       flight=dict(bottom=[round(cx, 3), round(STAIR_Y0, 3)], top=[round(cx, 3), round(STAIR_Y1, 3)]),
       floors={
         "f1": dict(entry=pose(cx, STAIR_Y0 - 0.6, N), exit=pose(cx, STAIR_Y0 - 0.45, S)),

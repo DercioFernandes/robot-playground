@@ -6,12 +6,14 @@
  * The agent is its own way of navigating: it reads the robot's sensors, looks
  * through its camera, reads the rooms on its own SLAM map, plans a route through
  * doorways itself, and moves with small motion primitives. It does not call the
- * classical planner (owner decision).
+ * classical planner (owner decision). For another floor it decides itself to go to
+ * the stairs (annotated on the map) and calls take_stairs, a closed-loop primitive
+ * that walks one flight and relocalizes on the new floor's saved map.
  */
 import type { AgentRobot } from './AgentRobot';
 import type { MovePlayer } from '../sim/sonic/MovePlayer';
 import { SONIC_MOVES } from '../sim/sonic/moves';
-import { MAX_WALK_TO_M } from './AgentRobot';
+import { MAX_WALK_TO_M, STAIRS_START_RADIUS_M } from './AgentRobot';
 
 export interface ToolDefinition {
   name: string;
@@ -50,7 +52,7 @@ export const AGENT_TOOLS: ToolDefinition[] = [
   {
     name: 'list_rooms',
     description:
-      "Rooms and doorways on the robot's own map of this floor. Rooms: id, label, tags, open_spot (the most open point in the room, good to stand and look from), area. Doorways: the two rooms, the opening's point and clear width, fits_robot, and approach points about 0.6 m into each room lined up with the opening. The map shows openings as they were when it was built; it cannot tell whether a door is open right now. Plan routes as: approach point on this side -> approach point on the far side -> next room.",
+      "Rooms and doorways on the robot's own map of this floor. Rooms: id, label, tags, open_spot (the most open point in the room, good to stand and look from), area. Doorways: the two rooms, the opening's point and clear width, fits_robot, and approach points about 0.6 m into each room lined up with the opening. The map shows openings as they were when it was built; it cannot tell whether a door is open right now. Plan routes as: approach point on this side -> approach point on the far side -> next room. stairs: flights from this floor (start point and the room it is in, where it arrives, size, usable by this robot's walking policy or why_not). other_floors: rooms on the other floors' maps.",
     input_schema: empty,
   },
   {
@@ -97,6 +99,16 @@ export const AGENT_TOOLS: ToolDefinition[] = [
       type: 'object',
       properties: { degrees: { type: 'number', minimum: -180, maximum: 180 } },
       required: ['degrees'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'take_stairs',
+    description: `Walk the stairs to another floor: line up at the flight's start, walk the flight, then relocalize on that floor's map (about a minute). Stand within ${STAIRS_START_RADIUS_M} m of the start point from list_rooms first. Outcomes: new_floor (call list_rooms again: coordinates and rooms are now that floor's), refused (the walking policy can't take this flight that way; it did not try), not_at_stairs, not_lined_up, fell, lost_localization, stuck.`,
+    input_schema: {
+      type: 'object',
+      properties: { floor: { type: 'string', description: 'The floor to go to, as named in list_rooms (e.g. "Upper floor").' } },
+      required: ['floor'],
       additionalProperties: false,
     },
   },
@@ -148,7 +160,7 @@ export class RobotAgentBridge implements AgentBridge {
       case 'observe':
         return { ok: true, content: b.observe() };
       case 'list_rooms':
-        return { ok: true, content: b.listRooms() };
+        return { ok: true, content: await b.listRooms() };
       case 'look': {
         const r = await b.look();
         if ('error' in r) return { ok: false, content: null, error: r.error };
@@ -176,6 +188,11 @@ export class RobotAgentBridge implements AgentBridge {
         const d = num(i.degrees);
         if (d === null) return { ok: false, content: null, error: 'turn needs numeric degrees.' };
         const r = await b.turn(d);
+        return { ok: r.ok, content: r };
+      }
+      case 'take_stairs': {
+        if (typeof i.floor !== 'string' || !i.floor.trim()) return { ok: false, content: null, error: 'take_stairs needs a floor name.' };
+        const r = await b.takeStairs(i.floor);
         return { ok: r.ok, content: r };
       }
       case 'perform': {

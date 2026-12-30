@@ -57,6 +57,8 @@ export interface StairFlight {
   /** Riser height and tread depth (m). */
   rise: number;
   run: number;
+  /** Tread overhang past the riser below (m), if any. */
+  nosing?: number;
   /** Floor-to-floor height (m). */
   height: number;
   /** Centre line of the flight: first riser (bottom) and top edge (top), world x/y. */

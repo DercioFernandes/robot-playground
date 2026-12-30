@@ -30,7 +30,7 @@ import { pointInPolygon, type RegionsDoc } from './regions';
 import { planStairs, StairTraversal, type StairPhase, type StairPlan } from './stairs';
 import type { SavedMap } from './mapStore';
 import type { MujocoRobotController } from '../sim/RobotController';
-import { stairSkill } from '../config/catalog';
+import { minForward, stairSkill, type StairSkill } from '../config/catalog';
 
 export type NavState = 'idle' | 'following' | 'turning' | 'blocked' | 'recovering' | 'waiting' | 'arrived' | 'failed' | 'unavailable';
 
@@ -106,7 +106,7 @@ export class ClassicalNavigator implements NavigationService {
   costmap: Costmap | null = null;
   private graph: RoomGraph | null = null;
   private graphDoc: RegionsDoc | null = null;
-  private graphStairs = false;
+  private graphStairs: StairSkill | null = null;
   /** What the robot is driving to now (the goal itself, or the stair entry on a multi-floor trip). */
   private target: NavGoal | null = null;
   /** Legs still to go after the current one. */
@@ -203,7 +203,7 @@ export class ClassicalNavigator implements NavigationService {
   private roomGraph(): RoomGraph | null {
     const doc = this.regions();
     if (!doc) return null;
-    const stairs = !!this.skill();
+    const stairs = this.skill();
     if (this.graphDoc !== doc || this.graphStairs !== stairs) {
       this.graph = new RoomGraph(doc, stairs);
       this.graphDoc = doc;
@@ -305,7 +305,7 @@ export class ClassicalNavigator implements NavigationService {
       const a = graph.region(route[i - 1]), b = graph.region(route[i]);
       if (!a || !b || a.floor === b.floor) continue;
       const conn = graph.connection(a.id, b.id);
-      const plan = conn ? planStairs(doc, floor, b.floor, skill, conn) : null;
+      const plan = conn ? planStairs(doc, floor, b.floor, skill, conn, minForward(this.robot()?.robotId)) : null;
       if (!plan) return null;
       out.push({ kind: 'stairs', plan });
       floor = b.floor;

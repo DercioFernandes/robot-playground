@@ -5,7 +5,9 @@
  *
  * It is a primitive: whoever owns the velocity command ticks it at the policy
  * rate and forwards its command. The classical navigator does; the Claude agent
- * layer can too (planStairs + new StairTraversal + tick until done / failed).
+ * layer does too (AgentRobot.takeStairs: planStairs + new StairTraversal + tick until
+ * done / failed). Callers check flightRefusal() first: a flight outside the policy's
+ * limits is never planned.
  *
  * Phases:
  *  - align: on the current floor's map (particle-filter pose), turn to the
@@ -56,6 +58,8 @@ export interface StairPlan {
   speed: number;
   /** Smallest command the policy responds to (m/s, rad/s), for small corrections. */
   minCmd: number;
+  /** Smallest forward command that makes it walk (m/s), for lining up from further back. */
+  minVx: number;
 }
 
 /** The stair flight linking two floors, if the scene annotates one. */
@@ -63,14 +67,41 @@ export function findStairs(doc: RegionsDoc, from: string, to: string): Connectio
   return doc.connections.find((c) => c.type === 'stairs' && c.stairs?.floors[from] && c.stairs.floors[to]) ?? null;
 }
 
+/** Direction of travel from floor `from` to floor `to`, or null if either is unknown or they are level. */
+export function stairDirection(doc: RegionsDoc, from: string, to: string): 'up' | 'down' | null {
+  const za = doc.floors.find((f) => f.id === from)?.z, zb = doc.floors.find((f) => f.id === to)?.z;
+  if (za === undefined || zb === undefined || za === zb) return null;
+  return zb > za ? 'up' : 'down';
+}
+
+const LIMIT_EPS = 0.002; // m: annotations are rounded
+
+/**
+ * Why the active policy must not take this flight in this direction (plain language,
+ * lower case, no full stop), or null if the flight is inside the policy's limits.
+ * Compares the annotated flight geometry with the policy's measured range.
+ */
+export function flightRefusal(flight: StairFlight, dir: 'up' | 'down', skill: StairSkill | null): string | null {
+  if (!skill) return "the walking policy can't climb stairs yet";
+  const lim = skill.limits[dir];
+  const verb = dir === 'up' ? 'climb' : 'go down';
+  const cm = (v: number) => `${Math.round(v * 100)} cm`;
+  if (flight.run < lim.minRun - LIMIT_EPS)
+    return `the walking policy can't ${verb} these stairs: ${cm(flight.run)} treads, it needs at least ${cm(lim.minRun)}`;
+  if (flight.rise > lim.maxRise + LIMIT_EPS)
+    return `the walking policy can't ${verb} these stairs: ${cm(flight.rise)} risers, it handles at most ${cm(lim.maxRise)}`;
+  return null;
+}
+
 /** Plan a traversal of `conn` (or of the flight between the floors) for a stair-capable policy. */
-export function planStairs(doc: RegionsDoc, from: string, to: string, skill: StairSkill, conn = findStairs(doc, from, to)): StairPlan | null {
+export function planStairs(doc: RegionsDoc, from: string, to: string, skill: StairSkill, conn = findStairs(doc, from, to), minVx = skill.minCmd ?? 0.1): StairPlan | null {
   const flight = conn?.stairs;
   const a = flight?.floors[from], b = flight?.floors[to];
   const za = doc.floors.find((f) => f.id === from)?.z, zb = doc.floors.find((f) => f.id === to)?.z;
   if (!conn || !flight || !a || !b || za === undefined || zb === undefined || za === zb) return null;
+  if (flightRefusal(flight, zb > za ? 'up' : 'down', skill)) return null;
   const dir = zb > za ? 'up' : 'down';
-  return { connection: conn, flight, from, to, dir, entry: a.entry, exit: b.exit, speed: dir === 'up' ? skill.up : skill.down, minCmd: skill.minCmd ?? 0.1 };
+  return { connection: conn, flight, from, to, dir, entry: a.entry, exit: b.exit, speed: dir === 'up' ? skill.up : skill.down, minCmd: skill.minCmd ?? 0.1, minVx: Math.max(minVx, skill.minCmd ?? 0.1) };
 }
 
 export type StairPhase = 'align' | 'flight' | 'arrive' | 'settle' | 'done' | 'failed';
@@ -252,11 +283,14 @@ export class StairTraversal {
         l = c.l;
         // Proportional, with a floor on the magnitude outside the tolerance: walking
         // policies ignore very small commands (the G1 FPM stands still below ~0.15 m/s).
-        const lo = this.plan.minCmd;
-        const push = (err: number, tol: number, k: number, hi: number) =>
+        const push = (err: number, tol: number, k: number, hi: number, lo = this.plan.minCmd) =>
           Math.abs(err) <= tol ? 0 : -Math.sign(err) * clamp(k * Math.abs(err), lo, Math.max(lo, hi));
+        // Along the flight, outside the accepted band, push at least the command that makes
+        // the policy walk (the G1 FPM marks time below ~0.25 m/s): the agent's walk_to can
+        // stop ~0.2 m short of the entry.
+        const loA = Math.abs(c.a) > 0.14 ? this.plan.minVx : this.plan.minCmd;
         if (Math.abs(c.e) > 0.25) cmd = [0, 0, clamp(1.5 * c.e, -0.6, 0.6)];
-        else cmd = [push(c.a, 0.1, 1.0, 0.2), push(c.l, 0.035, 1.2, 0.18), -push(c.e, 0.03, 1.5, 0.4)];
+        else cmd = [push(c.a, 0.1, 1.0, 0.2, loA), push(c.l, 0.035, 1.2, 0.18), -push(c.e, 0.03, 1.5, 0.4)];
         const ok = Math.abs(c.a) < 0.15 && Math.abs(c.l) < 0.06 && Math.abs(c.e) < 0.06 && (p.amcl?.spread.xy ?? 1) < 0.15;
         if (!ok) this.alignedSince = -1;
         else if (this.alignedSince < 0) this.alignedSince = now;

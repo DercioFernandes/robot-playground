@@ -8,15 +8,29 @@ import type { LidarSpec } from '../sim/lidar';
 import type { NavParams } from '../nav/NavigationService';
 
 /**
+ * The stair geometry a policy handles in one direction (m). A flight outside it is
+ * refused before the robot sets foot on it (navigation and the agent alike): shallower
+ * treads or taller risers than this were not trained on or failed when measured.
+ */
+export interface StairLimits {
+  /** Shallowest tread (run) it handles. */
+  minRun: number;
+  /** Tallest riser it handles. */
+  maxRise: number;
+}
+
+/**
  * A locomotion policy that climbs and descends stair flights like the scenes' (about
- * 0.2 m risers). Classical navigation plans through stair connections only for these,
- * and walks the flight at these forward speeds (m/s). Measured in NOTES.md.
+ * 0.2 m risers). Classical navigation and the agent use stairs only with these, walk
+ * the flight at these forward speeds (m/s), and only flights inside `limits` for the
+ * direction. Measured in NOTES.md ("Per-flight stair limits").
  */
 export interface StairSkill {
   up: number;
   down: number;
   /** Smallest command it responds to (m/s, rad/s), for lining up at the flight; default 0.1. */
   minCmd?: number;
+  limits: { up: StairLimits; down: StairLimits };
 }
 
 export interface PolicyEntry {
@@ -25,6 +39,12 @@ export interface PolicyEntry {
   label: string;
   /** Stair-capable policy (absent: flat ground only, stairs are not planned through). */
   stairs?: StairSkill;
+  /**
+   * Smallest forward command (m/s) that makes it walk; below it the policy marks time
+   * in place. Slow approaches (the agent's walk_to, lining up at a flight) never
+   * command less. Default 0.25.
+   */
+  minVx?: number;
 }
 
 export interface RobotEntry {
@@ -101,7 +121,13 @@ export const G1_POLICIES: Record<string, PolicyEntry> = {
     onnx: 'sim/policies/g1/fpm_g1.onnx',
     config: 'sim/policies/g1/fpm_g1.json',
     label: 'Watch Your Step FPM (perceptive)',
-    stairs: { up: 0.5, down: 0.4, minCmd: 0.2 },
+    // Trained on 0.25-0.30 m treads. Up: 0.23 m beach treads climb anyway (9/10 nav,
+    // 8/10 stair test); down they fall (1/10 nav, 4/10 stair test), so down keeps the
+    // training range. Risers measured up to 0.207 m.
+    stairs: { up: 0.5, down: 0.4, minCmd: 0.2, limits: { up: { minRun: 0.23, maxRise: 0.21 }, down: { minRun: 0.25, maxRise: 0.21 } } },
+    // Forward dead band, house, 4 s per command: 0.15 and 0.2 m/s move 4-6 cm, 0.25 moves
+    // 0.23-0.39 m, 0.3 moves 0.65-0.71 m.
+    minVx: 0.3,
   },
   flat: {
     onnx: 'sim/policies/g1/mjlab_velocity_flat.onnx',
@@ -194,7 +220,9 @@ export const ROBOTS: Record<string, RobotEntry> = {
       config: 'sim/policies/go2/go2_rl_lab_moe_cts_mixed.json',
       label: 'MoE-CTS blind rough-terrain',
       // House flight: 9/10 up at 0.3 m/s (3/10 at 0.5, the tread nosing), 10/10 down.
-      stairs: { up: 0.3, down: 0.4 },
+      // Trained on 0.05-0.257 m risers; measured 5/5 on 0.23 m risers (dev course) and on
+      // 0.23 m treads (beach villa, 4/5 up and 5/5 down with navigation).
+      stairs: { up: 0.3, down: 0.4, limits: { up: { minRun: 0.23, maxRise: 0.23 }, down: { minRun: 0.23, maxRise: 0.23 } } },
     },
     policyAlternatives: {
       // The previous default: unitree_rl_mjlab flat velocity policy.
@@ -208,7 +236,8 @@ export const ROBOTS: Record<string, RobotEntry> = {
         onnx: 'sim/policies/go2/go2_rl_gym_moe_cts.onnx',
         config: 'sim/policies/go2/go2_rl_gym_moe_cts.json',
         label: 'MoE-CTS blind rough-terrain (gym)',
-        stairs: { up: 0.3, down: 0.4 },
+        // Measured on 0.25-0.27 m treads only (risers to 0.23 m); never run on shallower treads.
+        stairs: { up: 0.3, down: 0.4, limits: { up: { minRun: 0.25, maxRise: 0.23 }, down: { minRun: 0.25, maxRise: 0.23 } } },
       },
     },
     maxSpeed: { vx: 1.2, vy: 0.6, wz: 1.0 },
@@ -274,6 +303,11 @@ function applyPolicyOverride(): void {
   }
 }
 applyPolicyOverride();
+
+/** Smallest forward command that makes the active policy walk (m/s). */
+export function minForward(robotId: string | undefined): number {
+  return (robotId && ROBOTS[robotId]?.policy.minVx) || 0.25;
+}
 
 /** The active policy of this robot climbs stairs (null: it doesn't), for navigation. */
 export function stairSkill(robotId: string | undefined): StairSkill | null {

@@ -1363,6 +1363,7 @@
         "risers": 14,
         "rise": 0.2071,
         "run": 0.23,
+        "nosing": 0.015,
         "height": 2.9,
         "flight": {
           "bottom": [
