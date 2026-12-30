@@ -69,6 +69,15 @@ export class MujocoRobotController implements RobotController {
   private ctx: ObservationContext | null = null;
   private actIds: Int32Array = new Int32Array();
   private readonly command = new Float64Array(3);
+  /** The command as last set; `command` is what the policy gets after `commandFilter`. */
+  private readonly requested = new Float64Array(3);
+  /** Counts setVelocityCommand calls (the runtime tells manual from autopilot commands with it). */
+  commandSeq = 0;
+  /**
+   * Runs at the start of every control step on a copy of the requested command and
+   * may limit it in place (the manual-driving collision guard, src/sim/guard.ts).
+   */
+  commandFilter: ((cmd: Float64Array) => void) | null = null;
   private headingError: number | null = null;
   private spawn: { position: [number, number, number]; yaw: number };
   private readonly freeQposAdr: number;
@@ -282,6 +291,8 @@ export class MujocoRobotController implements RobotController {
     this.command[0] = clamp(vx, r.vx[0], r.vx[1]);
     this.command[1] = clamp(vy, r.vy[0], r.vy[1]);
     this.command[2] = clamp(yawRate, r.wz[0], r.wz[1]);
+    this.requested.set(this.command);
+    this.commandSeq++;
   }
 
   get stoppingDistance(): number {
@@ -330,6 +341,10 @@ export class MujocoRobotController implements RobotController {
   /** Called by the runtime once per control period (before the physics substeps). */
   async controlStep(): Promise<void> {
     if (!this.policy || !this.obs || !this.ctx) return;
+    if (this.commandFilter) {
+      this.command.set(this.requested);
+      this.commandFilter(this.command);
+    }
     if (this.sonic) {
       const t = performance.now();
       const targets = await this.sonic.step(this.sonicState(), this.command, this.headingError);

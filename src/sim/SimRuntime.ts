@@ -15,6 +15,7 @@ import { INDOOR_BAND, OUTDOOR_BAND } from '../nav/scan2d';
 import { getMujoco, loadSceneModel, type MjData, type MjModel, type Mujoco, type SceneManifest } from './mujoco';
 import { MujocoRobotController } from './RobotController';
 import { ElevationMap } from './elevation';
+import { CollisionGuard, GUARD_SPECS } from './guard';
 import { TruthTerrain } from './foothold';
 import type { SonicPilot } from './sonic/SonicPilot';
 import type { RobotId, SimTelemetry } from './types';
@@ -94,6 +95,17 @@ export class SimRuntime {
    * sets the velocity command here, so it keeps pace with time scaling.
    */
   autopilot?: (simTime: number, dt: number) => void;
+  /**
+   * Collision guard on manual driving (src/sim/guard.ts). 'manual' (default): it
+   * filters commands set outside `autopilot` (keyboard / joystick through onFrame);
+   * the navigator and the agent have their own obstacle handling. 'always' also
+   * filters autopilot commands (test harnesses that drive through autopilot but
+   * stand in for a person); 'off' disables it.
+   */
+  commandGuard: 'manual' | 'always' | 'off' = 'manual';
+  guard: CollisionGuard | null = null;
+  /** controller.commandSeq after the last command the autopilot set. */
+  private autoSeq = -1;
 
   /** Initial quality was reduced (touch / small screen): decor builds a lighter version. */
   private lowQuality: boolean;
@@ -159,6 +171,18 @@ export class SimRuntime {
     if (ctl.foothold && ctl.sensors && this.depth && opts.depth) {
       const dBody = mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.depth.body);
       this.elevation = new ElevationMap(ctl.sensors, ctl.foothold.frame, this.depth, { body: dBody, pos: opts.depth.pos, pitch: opts.depth.pitch });
+    }
+    const gspec = GUARD_SPECS[opts.robotId];
+    if (gspec && ctl.sensors && this.lidar && opts.lidar) {
+      const guard = new CollisionGuard(ctl.sensors, gspec);
+      guard.attach(this.lidar, { body: mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.lidar.body), pos: opts.lidar.pos, pitch: opts.lidar.pitch });
+      if (this.depth && opts.depth) guard.attach(this.depth, { body: mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.depth.body), pos: opts.depth.pos, pitch: opts.depth.pitch });
+      this.guard = guard;
+      ctl.commandFilter = (cmd) => {
+        const manual = ctl.commandSeq !== this.autoSeq;
+        if (this.commandGuard === 'always' || (this.commandGuard === 'manual' && manual)) guard.filter(cmd, this.simTime, ctl.stoppingDistance);
+        else guard.state = { ...guard.state, limiting: false, scale: 1 };
+      };
     }
     this.applyTerrainMode();
     for (const fn of this.perceptionListeners) fn();
@@ -244,6 +268,7 @@ export class SimRuntime {
   reset(): void {
     this.controller?.reset();
     this.elevation?.reset();
+    this.guard?.reset();
     this.perception?.onOperatorPose();
     this.perturb = null;
     this.fallenSince = -1;
@@ -254,6 +279,7 @@ export class SimRuntime {
   teleport(x: number, y: number, z: number, yaw: number): void {
     this.controller?.reset({ position: [x, y, z], yaw });
     this.elevation?.reset();
+    this.guard?.reset();
     this.perception?.onOperatorPose();
     this.perturb = null;
     if (this.controller) this.frameRobot(yaw);
@@ -297,7 +323,9 @@ export class SimRuntime {
       if (this.budget > maxSim) this.budget = maxSim; // drop time we can't simulate
       while (this.budget >= dt) {
         if (this.substep % this.decimation === 0) {
+          const seq = controller.commandSeq;
           this.autopilot?.(this.simTime, dt * this.decimation);
+          if (controller.commandSeq !== seq) this.autoSeq = controller.commandSeq;
           await controller.controlStep();
           this.stats.controls++;
           this.stats.inference += controller.lastInferenceMs;
@@ -343,6 +371,9 @@ export class SimRuntime {
     } catch (e) {
       // A sensor fault must not stop the robot: drop the LiDAR, keep simulating.
       console.error('LiDAR disabled:', e);
+      this.guard?.dispose();
+      this.guard = null;
+      if (this.controller) this.controller.commandFilter = null;
       this.perception?.dispose();
       this.perception = null;
       this.lidar.dispose();
@@ -527,6 +558,8 @@ export class SimRuntime {
   }
 
   private disposeModel() {
+    this.guard?.dispose();
+    this.guard = null;
     this.elevation?.dispose();
     this.elevation = null;
     this.perception?.dispose();
