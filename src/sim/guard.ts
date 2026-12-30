@@ -23,10 +23,10 @@
  *    most (treads are wider than the column), so its span is the rise, about
  *    0.2 m. This test needs no floor estimate, so it is not fooled by the feet
  *    standing on different steps.
- *  - envelope (G1 only): a return at body height that is above a 43 deg slope
- *    from the feet (`env`). Catches table tops and counters at torso height
- *    whose front face is too thin for the span test. A stair (38-42 deg) stays
- *    under it with margin.
+ *  - envelope (G1 only): a return at torso height (below 1.15 m) that is above a
+ *    43 deg slope from the feet (`env`). Catches table tops and counters whose
+ *    front face is too thin for the span test. A stair (38-42 deg) stays under it
+ *    with margin.
  * Drops are not this guard's job: returns more than 0.3 m below the feet are
  * ignored, so a descending flight is never blocked.
  */
@@ -49,14 +49,18 @@ export interface GuardSpec {
   minSpan: number;
   /** Ignore returns higher than this above the feet (m): the robot walks under them. */
   top: number;
-  /** Envelope test: returns above env.min + tan(env.deg) * distance (m, above the feet), below `top`. */
-  env?: { min: number; deg: number };
+  /**
+   * Envelope test: returns above env.min + tan(env.deg) * distance and below env.max (m,
+   * above the feet). env.max stays well under the head: walking down a flight the floor
+   * ahead is lower than the feet, so the ceiling over the lower steps looks low from the top.
+   */
+  env?: { min: number; deg: number; max: number };
 }
 
 export const GUARD_SPECS: Record<string, GuardSpec> = {
   // Unitree G1: 0.45 m shoulders, feet swing ~0.2 m ahead of the pelvis IMU, 1.32 m tall
   // (so `top` 1.4: it walks under a stair opening's slab edge with ~0.1 m to spare).
-  g1: { front: 0.2, back: 0.2, halfWidth: 0.22, margin: 0.15, sideMargin: 0.06, tau: 0.6, minSpan: 0.35, top: 1.4, env: { min: 0.5, deg: 43 } },
+  g1: { front: 0.2, back: 0.2, halfWidth: 0.22, margin: 0.15, sideMargin: 0.06, tau: 0.6, minSpan: 0.35, top: 1.4, env: { min: 0.5, deg: 43, max: 1.15 } },
   // Unitree Go2: body 0.70 x 0.31 m, 0.4 m tall standing; walks under anything higher than ~0.5 m.
   // minSpan 0.4: climbing onto a step it pitches up ~20 deg fast, and the attitude lag smears a
   // 0.2 m riser over ~0.33 m in one L1 sweep. A wall still spans floor to `top` (0.55 m).
@@ -73,6 +77,7 @@ const CELL = 0.1;
 const RANGE = 2.5; // only returns this close (m, horizontal) matter
 const DROP = 0.3; // ignore returns this far below the feet (m)
 const STALE = 0.5; // drop a sensor's obstacles this long after its last sweep (s, sim time)
+const MEMORY = 15; // remember obstacle columns this long (s, sim time)
 
 interface Col {
   zmin: number;
@@ -86,7 +91,9 @@ interface Col {
 /** One sensor's returns, binned into odometry-frame columns over a sweep. */
 class Binner {
   private cols = new Map<number, Col>();
-  /** Obstacle columns (mean of their returns, odometry frame), interleaved, from the last finished sweep. */
+  /** Remembered obstacle columns by cell key: odometry-frame position, last seen (sim s). */
+  private memory = new Map<number, { x: number; y: number; t: number; hits: number }>();
+  /** Obstacle columns (mean of their returns, odometry frame), interleaved: the memory after the last sweep. */
   obstacles = new Float32Array(0);
   stamp = -1;
 
@@ -125,26 +132,50 @@ class Binner {
       c.sy += gy;
       if (z < c.zmin) c.zmin = z;
       if (z > c.zmax) c.zmax = z;
-      if (sp.env && h > sp.env.min + tanEnv * d) c.env++;
+      if (sp.env && h > sp.env.min + tanEnv * d && h < sp.env.max) c.env++;
     }
   }
 
+  /**
+   * Close a sweep. Obstacle columns go into a short memory (MEMORY s, odometry frame,
+   * like a local costmap), because the sensors do not see all round: the head D435
+   * looks forward, and the MID-360 sees nothing lower than ~1 m near the robot, so a
+   * chair the robot walked past is invisible once it is behind. A column counts once two
+   * sweeps have called it an obstacle (one-sweep artifacts, e.g. a riser smeared by a fast
+   * pitch, would otherwise stick). It is forgotten when this sensor sees it again and it
+   * is not an obstacle, when it is under the robot's own body (odometry drift), when it
+   * is out of range, or when it gets old.
+   */
   endSweep(stamp: number, valid: boolean): void {
-    const out: number[] = [];
-    if (valid) {
-      for (const c of this.cols.values()) {
+    const mem = this.memory;
+    if (!valid) mem.clear();
+    else {
+      for (const [key, c] of this.cols) {
         if (c.n < 3) continue;
-        if (c.zmax - c.zmin < this.spec.minSpan && c.env < 2) continue;
-        out.push(c.sx / c.n, c.sy / c.n);
+        if (c.zmax - c.zmin >= this.spec.minSpan || c.env >= 2) {
+          const m = mem.get(key);
+          mem.set(key, { x: c.sx / c.n, y: c.sy / c.n, t: stamp, hits: (m?.hits ?? 0) + 1 });
+        } else mem.delete(key);
+      }
+      const o = this.sensors.odom, sp = this.spec;
+      const co = Math.cos(o.yaw), so = Math.sin(o.yaw);
+      for (const [key, m] of mem) {
+        const dx = m.x - o.x, dy = m.y - o.y;
+        const px = co * dx + so * dy, py = -so * dx + co * dy;
+        const inBody = px < sp.front && px > -sp.back && Math.abs(py) < sp.halfWidth;
+        if (inBody || stamp - m.t > MEMORY || Math.hypot(dx, dy) > RANGE + 0.5) mem.delete(key);
       }
     }
     this.cols.clear();
+    const out: number[] = [];
+    for (const m of mem.values()) if (m.hits >= 2) out.push(m.x, m.y);
     this.obstacles = Float32Array.from(out);
     this.stamp = stamp;
   }
 
   reset(): void {
     this.cols.clear();
+    this.memory.clear();
     this.obstacles = new Float32Array(0);
     this.stamp = -1;
   }

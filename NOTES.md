@@ -298,7 +298,7 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 
 - **Stairs:** the G1 policy can't climb them. The Go2 now runs the blind MoE-CTS policy, which climbs the beach villa stairs about 3 times in 4 and the house stairs 7/10 (see "Go2 stair policy" below). Stair connections stay `traversable: false` until the planner handles stairs, and "Teleport to floor" still stands in for them.
   - The park steps (3.5 cm rise) stopped the old Go2 flat policy; not re-tested with MoE-CTS.
-- **Stairs can't be climbed** with the default policies, which are flat-terrain blind policies. The perceptive FPM policy (`?policy=fpm`, G1) climbs the house stairs with the robot's own sensors and depth map: 10/10 up, 8/10 down. See "FPM policy" below; it is not the default yet because it falls when driven into walls.
+- **Stairs:** the G1's default policy is now the perceptive FPM policy. It climbs the house stairs with the robot's own sensors and depth map (30/30 up with the wall guard on) and descends about 55–65% of the time on this branch (see "Wall guard"). `?policy=flat` gives the blind mjlab policy, which can't climb.
   - The house stairs are marked `traversable: false`, and "Teleport to floor" (labelled temporary) stands in for them.
   - The park steps (3.5 cm rise) stop the Go2. The rubble is reduced to 1–2.4 cm slabs, which it handles.
   - Fix: a rough-terrain policy with a height-scan observation term.
@@ -485,7 +485,7 @@ All three walk at 200 sim steps/s and 60 render fps, with MoE-CTS inference at 0
 - House balustrade collider (2026-12-29): the stair flight's glass balustrade had no collider, so a Go2 drifting to the open side stepped off. Added invisible colliders per glass panel (`f1_stairglass_col`, house.py). House up with MoE-CTS (mixed): 9/10 at 0.3 m/s (was 7/10), 3/10 at 0.5 m/s (was 2/10); real-time factor 1.0, no console errors. The tread nosing still trips it at speed, so a navigation stair behaviour should climb at 0.3 m/s. Regenerating the house renumbers auto-named geoms (e.g. `f1_prop_158`).
 ## FPM policy: perceptive G1 stairs (branch `g1-fpm`, 2026-12-29, Phase 1: policy only)
 
-ETH's "Watch Your Step" policy (Heyrman, Li, Dadiotis, Hutter, arXiv:2610.29612; [leggedrobotics/foothold-prediction-model](https://github.com/leggedrobotics/foothold-prediction-model), MIT, commit 284555b, `demo/model_30000.pt`). Load it with `?robot=g1&policy=fpm`. The G1 default is still the mjlab flat policy (reasons under "Open issues"). Phase 1c (2026-12-30) made the shipped real-sensor setup climb the house stairs: 10/10 up, 8/10 down.
+ETH's "Watch Your Step" policy (Heyrman, Li, Dadiotis, Hutter, arXiv:2610.29612; [leggedrobotics/foothold-prediction-model](https://github.com/leggedrobotics/foothold-prediction-model), MIT, commit 284555b, `demo/model_30000.pt`). Since branch `wall-guard` (2026-12-30) it is **the G1 default**; `?policy=flat` brings back the mjlab flat policy (see "Wall guard" below for why it switched). Phase 1c (2026-12-30) made the shipped real-sensor setup climb the house stairs: 10/10 up, 8/10 down.
 
 ### What was built
 - **Export** (`tools/model-prep/fpm_export.py`): actor to `public/sim/policies/g1/fpm_g1.onnx` (201 obs, 29 actions, scale 0.25). The TorchScript foothold model's tensors are read straight from the zip, never executed, and written to `fpm_g1_foot_model.json`. `fpm_g1.json` is the sidecar, with a `foothold` block. Joint order is Isaac Lab BFS order, derived from our MJCF; it matches the authors' map. Gains and armature are the same as mjlab, so no physics changes were needed.
@@ -559,10 +559,7 @@ Flat ground, closed loop, real sensors (measured vx, vy, wz):
 - **Hallway wall case** (house, `flat` segments): FPM fell when the 0.8 m/s segment drove it into a wall (it stalled at 0.04 m/s, then fell). The flat policy stalls there without falling.
 
 ### Open issues
-1. **Should FPM become the G1 default?** Not yet.
-   - For it: it climbs the house stairs up every time and down about 75% of the time, and it tracks flat commands better than the mjlab policy.
-   - Against it: it falls when driven into a wall at 0.8 m/s, which manual WASD driving does all the time.
-   - Make it the default once a wall guard exists (scan-based slow-down for manual driving, or the Phase 2 nav guard). Then push descent reliability further, e.g. a slower descent command, which the tests did not try (fixed at 0.5 m/s).
+1. ~~**Should FPM become the G1 default?**~~ Done on branch `wall-guard`, once the manual-driving collision guard stopped the wall falls (see "Wall guard"). Still open: descent reliability (about 55–65% on this branch, see there), e.g. a slower descent command, which the tests did not try (fixed at 0.5 m/s).
 2. **Beach villa down is 3/10, even with truth terrain.** Its 0.23 m treads are below FPM's training range (0.25–0.30 m), so this is a policy limit, not perception.
 3. The tests steer with the true pose to stay on the stair centre line (test harness, not the robot). The Phase 2 classical stack must do this from localization.
 4. The stairs stay `traversable: false` in regions/metadata. The default policy still can't climb. Phase 2 should make stair edges traversable when the FPM policy is active.
@@ -572,3 +569,69 @@ Flat ground, closed loop, real sensors (measured vx, vy, wz):
 New: `src/sim/foothold.ts`, `src/sim/elevation.ts`, `tools/fpm-eval.js`, `tools/fpm-runner.mjs`, `tools/model-prep/fpm_export.py`, `public/sim/policies/g1/fpm_g1.{onnx,json}`, `fpm_g1_foot_model.json`, `LICENSES/MIT-ETH-Zurich-FPM.txt`.
 New in 1c: `src/sim/contact.ts`.
 Shared sim code (additive): `observations.ts` (`foothold` context field, `getObservationTerm`), `types.ts` (`PolicyConfig.foothold`), `RobotController.ts` (loads the foothold runtime, `setTerrain`), `SimRuntime.ts` (elevation map, terrain mode), `estimation.ts` (opt-in `consistencySigma`, `robustGain`, `attitudeKp/Ki/AccComp`, `contactFromTorque`, optional `contact` input to `step`), `sensors.ts` (configurable Mahony gains, acceleration compensation, optional `FootLoadEstimator`, `feetInImu()`), `catalog.ts` (G1 policy choice, `g1Estimator()`).
+
+## Wall guard: collision guard for manual driving, FPM as G1 default (branch `wall-guard`, 2026-12-30)
+
+**Why.** FPM keeps stepping when it is pushed into a wall and falls; the mjlab flat policy just stalls. Manual (WASD / gamepad / touch) driving pushes into walls all the time, so FPM could not be the default.
+
+**Repro before the guard** (house, real sensors, `?policy=fpm`):
+- The hallway case (`__fpm.flat()` in the house, commands through `autopilot`, which the guard does not touch): **fell 3/3**, always in the 0.8 m/s segment. It walks into the garden glass past the potted plant, stalls at 0.05–0.08 m/s and falls.
+- `__fpm.wall` from the spawn, guard off: 1 fall in 3 (at 1.0 m/s). From a clear lane (`pose [-1.5, 1.9, π/2]`), guard off: 0/6 falls, but body tilt reached 12–28° while it shoved the glass.
+
+### Design (`src/sim/guard.ts`, hooked in `SimRuntime.ts` and `RobotController.ts`)
+- **Only robot sensors and estimates.** It listens to the same LiDAR and depth-camera returns as the 2D scans (sensor frame) and places them with encoder kinematics, the attitude filter, odometry and the stance-foot floor height (`SensorSuite`), like `scan2d.ts`. No simulator truth. `perception.ts` and the nav files are untouched; the guard chains its own `onPoints` / `onSweep` listeners onto the sensors.
+- **Obstacles are tall vertical structure, so stairs stay walkable.** Returns within 2.5 m go into 10 cm columns (odometry frame). A column is an obstacle when:
+  - its returns span ≥ `minSpan` vertically (G1 0.35 m, Go2 0.4 m), counting only returns between 0.3 m below the feet and `top` (G1 1.4 m, Go2 0.55 m). A stair column holds at most one riser (~0.2 m), so flights up or down never trigger it, and the test needs no floor estimate (feet on different steps don't fool it). Drops are ignored, so a descending flight is never blocked;
+  - or (G1 only) ≥ 2 returns sit at torso height (below 1.15 m) above a 43° envelope from the feet (table tops, counters with a thin front). Stairs (38–42°) stay under it.
+- **Short memory (15 s, odometry frame).** The head D435 looks forward and the MID-360 sees nothing below ~1 m near the robot, so without memory a chair the robot walked past is invisible when it backs up. A column enters after 2 sweeps call it an obstacle, and is forgotten when the same sensor sees it again as clear, when it is under the robot's own footprint (odometry drift), beyond 3 m, or after 15 s.
+- **Speed limit.** For the commanded direction, the free distance is the nearest obstacle column inside the lane swept by the body rectangle (G1 0.2 m ahead / behind, 0.22 m half-width; Go2 0.38 / 0.36 / 0.18). Allowed speed = (free − margin) / tau (G1 margin 0.15 m, tau 0.6 s; Go2 0.12 m, 0.5 s), so the stopping distance grows with speed and the robot eases to a stand. The side-step margin is 0.06 m (narrow places, the 0.95 m stair flight). Forward and sideways are limited separately first, so a diagonal push into a wall slides along it; the diagonal lane is checked only when neither axis is held back (corners). Turning is never limited; moving away is never limited. SONIC's coast distance is added to the margin.
+- **Manual only.** `RobotController.commandSeq` counts `setVelocityCommand` calls; `SimRuntime` records the count after each `autopilot` call. A command set outside `autopilot` (App.tsx's `onFrame`: keyboard, gamepad, touch) is filtered at the next control step; Classical nav and the agent set commands inside `autopilot` and bypass it. `runtime.commandGuard = 'manual' | 'always' | 'off'` (tests use `'always'` to put an operator stand-in through it). `runtime.guard.state` has `limiting`, `scale`, `free`, `at` (the obstacle, robot frame). `getVelocityCommand()` now reports the filtered command.
+
+### Results after (real GPU, RTX 4050, headless Chrome, realtime factor 0.93–1.0)
+**Walls, G1 FPM (default path):**
+- Hallway case through the joystick path (`__fpm.flat({ manual: true })`, house): **0 falls in 5 runs** (3 before the final tuning, 2 after). It comes to a stand at the glass in the 0.8 segment (0.00 m/s) instead of falling.
+- `__fpm.wall`, clear lane, 0.5 / 0.8 / 1.0 m/s, 10 s pushing: **0/6 falls** with the final build (0/9 and 0/9 with earlier builds). Stops with the pelvis 0.43–0.52 m from the glass; max tilt 5–9° (12–28° without the guard).
+- From the spawn: 0/9 falls; 4 of the 9 stopped about 1.1 m short because the gait drifts left into the potted plant's lane, which is a real obstacle.
+- Escape check (`fwd` into the glass, then): pushing on at 1.0 → 0 m/s; side-step right 0.95 m in 3 s; diagonal forward-left slides 0.67 m left; turn in place unaffected; backing away 1.5 m.
+- Backing into a dining chair (a scripted 8-segment drive): one fall in 5 page loads before the memory (the robot backed onto the chair, which no sensor could see behind it); after: 0/9, it stops ~0.3 m short of the chair.
+
+**Flat ground, G1** (flat scene, commands through the joystick path, guard on; true vx / wz):
+
+| Command | FPM (default) | mjlab flat (`?policy=flat`) |
+|---|---|---|
+| fwd 0.5 | 0.43 | 0.45 |
+| fwd 0.8 | 0.79 | 0.71 |
+| turn 0.8 rad/s | 0.97 | 0.73 |
+| arc 0.4 / 0.5 | 0.27 / 0.57 | 0.31 / 0.46 |
+| back −0.5 | −0.49 | −0.39 |
+| side 0.3 | 0.29 | 0.16 |
+
+Same numbers as through `autopilot` (phase 1c table): the guard doesn't touch open ground. No falls.
+
+**House stairs, FPM with the guard on the operator's commands** (`guard: true`, 0.5 m/s, n = 10):
+- Up: **10/10, 10/10, 10/10** (seeds 7, 11, 13). The guard limited 0–6% of the time (sideways corrections near the balustrade).
+- Down: 7/10 and 4/10 (seeds 13, 7) with the final build. **Without the guard in the same session: 4/10 and 7/10** (seeds 7, 11). Earlier builds with the guard: 6, 7, 6, 7 /10. So the guard is neutral on the descent.
+- **Descent regression, not from the guard:** phase 1c measured 23/30 (depth map) before `g1-fpm` was merged with the Go2 work. That merge added an invisible collider to the glass balustrade (`d96f8fe`), which the depth camera now sees at the open edge of the flight. With ray-cast truth terrain it still descends 10/10 (seed 7), so the loss is in perception near that edge (likely the balustrade in the foot patches; not confirmed).
+- Two guard false positives found and fixed on the descent: the floor-2 slab edge over the lower steps looked like a torso-height overhang from the top (now the envelope stops at 1.15 m), and the operator's side corrections were braked by the side walls (smaller side margin).
+
+**Go2 (MoE-CTS default), guard on:**
+- Walls, clear lane, 0.5 / 0.8 / 1.2 m/s: 0/6 falls, stops 0.50–0.55 m from the glass (body centre; nose ~0.15 m off), tilt ≤ 11° (20–28° without it). From the spawn without the guard: 1 fall in 6.
+- Flat scene through the joystick path: identical to the autopilot numbers (0.46 / 0.73 / 0.80 / −0.48 / 0.29).
+- House stairs up at 0.3 m/s: 9/10 with the guard vs 8/10 without (seed 7)GO2RESULTS. The first build (minSpan 0.3) stalled it at the first riser in 5/10: climbing onto a step it pitches up ~20° and the attitude lag smears one riser over 0.33 m in a single L1 sweep.
+
+**Other checks with FPM as default** (no `?policy`, real sensors):
+- The default path gets the FPM estimator (`kp 0.3`, acceleration compensation, torque foot loads), the elevation map and the guard.
+- Scene sanity, a scripted manual drive from each spawn (forward, turns, side-step, back-up): no falls in tokyo_apartment, hotel_room, conbini, factory, city_park, beach_villa, flat; the house run fell once (the chair case above, fixed by the memory).
+- Classical nav tour (kitchen → study → living room → entry hall, autopilot, no guard): FPM 4/4 arrived, 0 falls (twice "stopped 0.4 m short"); flat policy 4/4, 0 falls.
+- SONICRESULT
+- `npm run build` exits 0; no console errors in any run.
+
+### Open issues
+1. Descent reliability on this branch (above); look at the balustrade in the elevation map first.
+2. Low obstacles under ~0.35 m span (a footstool, a low box) are not obstacles to the guard, nor are drops; the FPM policy steps onto low things itself, the flat policy may trip.
+3. Backing up is guarded only by memory: something that moved behind the robot since it last saw it is invisible (the real robot has the same blind spot).
+4. Odometry drift on a flight (~0.4 m) moves remembered side walls inward, so sideways commands near the end of a climb are braked a little.
+5. Agent mode with FPM was not re-tested (the agent drives through `autopilot`, so the guard is not involved).
+
+### Files
+New: `src/sim/guard.ts`. Changed: `src/sim/SimRuntime.ts` (guard wiring, manual/autopilot detection, `commandGuard`), `src/sim/RobotController.ts` (`requested` vs filtered `command`, `commandSeq`, `commandFilter`), `src/config/catalog.ts` (G1 default `fpm`), `tools/fpm-eval.js` (`wall()`, `flat({ manual })`, `stairs({ guard })`, `guardPct` / `firstLimit` per trial), `tools/fpm-runner.mjs` (`--robot`, `--policy=-`), README.

@@ -288,10 +288,11 @@ export class MujocoRobotController implements RobotController {
   setVelocityCommand(vx: number, vy: number, yawRate: number, headingError?: number): void {
     this.headingError = headingError ?? null;
     const r = this.getCommandRanges();
-    this.command[0] = clamp(vx, r.vx[0], r.vx[1]);
-    this.command[1] = clamp(vy, r.vy[0], r.vy[1]);
-    this.command[2] = clamp(yawRate, r.wz[0], r.wz[1]);
-    this.requested.set(this.command);
+    this.requested[0] = clamp(vx, r.vx[0], r.vx[1]);
+    this.requested[1] = clamp(vy, r.vy[0], r.vy[1]);
+    this.requested[2] = clamp(yawRate, r.wz[0], r.wz[1]);
+    // With a filter, `command` (what getVelocityCommand reports) is updated at the next control step.
+    if (!this.commandFilter) this.command.set(this.requested);
     this.commandSeq++;
   }
 

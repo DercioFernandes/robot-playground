@@ -69,10 +69,12 @@ export interface SceneEntry {
 /**
  * G1 locomotion policies. `?policy=<key>` in the page URL picks one (read here, at
  * load, so no UI is needed); without it the G1 runs G1_DEFAULT_POLICY.
- *  - fpm: "Watch Your Step" perceptive policy (ETH, MIT): a foothold prediction model
- *    picks where each foot lands next and the policy reads the terrain there from an
- *    elevation map built from the head depth camera. Climbs stairs.
- *  - flat: mjlab flat-ground velocity policy (blind).
+ *  - fpm (default): "Watch Your Step" perceptive policy (ETH, MIT): a foothold
+ *    prediction model picks where each foot lands next and the policy reads the
+ *    terrain there from an elevation map built from the head depth camera. Climbs
+ *    stairs. It keeps stepping when pushed against a wall, so manual driving goes
+ *    through the collision guard (src/sim/guard.ts); see NOTES.md "Wall guard".
+ *  - flat: mjlab flat-ground velocity policy (blind), `?policy=flat`.
  */
 export const G1_POLICIES: Record<string, RobotEntry['policy']> = {
   fpm: {
@@ -86,7 +88,7 @@ export const G1_POLICIES: Record<string, RobotEntry['policy']> = {
     label: 'mjlab velocity (flat)',
   },
 };
-export const G1_DEFAULT_POLICY = 'flat';
+export const G1_DEFAULT_POLICY = 'fpm';
 
 /**
  * G1 estimator options. The FPM gait (heel strike, toe-off, stairs) needs stance
