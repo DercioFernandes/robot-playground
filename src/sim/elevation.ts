@@ -145,6 +145,9 @@ export class ElevationMap implements TerrainHeights {
   erodeAhead = 0;
   private readonly anchorHold = [0, 0];
   anchored = 0;
+  /** Anchor samples rejected by the gate: cell above / below the sole (diagnostics). */
+  anchorRejHi = 0;
+  anchorRejLo = 0;
   private readonly buf = new Float32Array(BUF * 3);
   private nbuf = 0;
   private readonly res = new Float64Array(SAMPLE);
@@ -180,6 +183,7 @@ export class ElevationMap implements TerrainHeights {
     this.footHold[0] = this.footHold[1] = 0;
     this.anchorHold[0] = this.anchorHold[1] = 0;
     this.anchored = 0;
+    this.anchorRejHi = this.anchorRejLo = 0;
     this.footCells = 0;
     this.nbuf = 0;
   }
@@ -395,7 +399,11 @@ export class ElevationMap implements TerrainHeights {
       const cell = this.layerZ(Math.floor(X / RES), Math.floor(Y / RES));
       if (Number.isNaN(cell)) return;
       const r = cell - Z;
-      if (Math.abs(r) > ANCHOR_GATE) return;
+      if (Math.abs(r) > ANCHOR_GATE) {
+        if (r > 0) this.anchorRejHi++;
+        else this.anchorRejLo++;
+        return;
+      }
       this.corr[2] += this.anchorGain * r;
       this.anchored++;
     });
