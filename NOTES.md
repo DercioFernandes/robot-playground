@@ -623,7 +623,7 @@ The Go2 "didn't end where the map says" trial: the robot was held up on the flig
 - **Go2 climbs**: 2 falls in 15 climbs over both scenes, and one "The stairs didn't end where the map says" (held up near the glass balustrade while the leg odometry kept integrating). Both end the trip; neither recovers.
 - **G1 descent dead reckoning** reads the distance ~0.4 m short; the off-the-flight snap corrects it, and the filter lands 0.2–0.8 m from the dead-reckoned pose. It converges, but a map with fewer features at the stair foot would be riskier.
 - **Lining up after a 180° turn next to the drop** (robot put down on the stair head facing away) failed twice for the G1 FPM in the short-trip test; from the rooms it never happened.
-- The agent layer (`src/agent/`) still says the robot can't climb stairs; it can use `StairTraversal` later.
+- ~~The agent layer still says the robot can't climb stairs~~: done, see "Agent stairs" below.
 - Floors in other scenes need a `stairs` block before they get multi-floor trips (only the house and beach villa have stairs).
 
 ## Wall guard: collision guard for manual driving, FPM as G1 default (branch `wall-guard`, 2026-12-30)
@@ -692,3 +692,60 @@ Same numbers as through `autopilot` (phase 1c table): the guard doesn't touch op
 
 ### Files
 New: `src/sim/guard.ts`. Changed: `src/sim/SimRuntime.ts` (guard wiring, manual/autopilot detection, `commandGuard`), `src/sim/RobotController.ts` (`requested` vs filtered `command`, `commandSeq`, `commandFilter`; SONIC joint-order mapping), `src/config/catalog.ts` (G1 default `fpm`), `tools/fpm-eval.js` (`wall()`, `flat({ manual })`, `stairs({ guard })`, `guardPct` / `firstLimit` per trial), `tools/fpm-runner.mjs` (`--robot`, `--policy=-`), README.
+
+## Per-flight stair limits and agent stairs (branch `stairs-nav`, 2026-12-30)
+
+### Per-flight limits
+- **Design.** `StairSkill.limits = { up: { minRun, maxRise }, down: { minRun, maxRise } }` in `catalog.ts`: the shallowest tread and tallest riser the policy handles, per direction. Each flight's `stairs` block in `regions.json` already had `rise`, `run`, `width`, `risers`; the generators now also write `nosing` (house 0.02 m, beach villa 0.015 m; the beach overhang is the visual kumiko finish only). `flightRefusal(flight, dir, skill)` in `stairs.ts` returns the reason or null (2 mm tolerance for rounding). `planStairs` returns null for a refused flight; `RoomGraph` now takes the skill and makes each stair edge traversable per direction, so the room list and goToRegion give the reason: "Other floor: the walking policy can't go down these stairs: 23 cm treads, it needs at least 25 cm". Same prefix as before, so the UI chip still reads "needs stairs" (src/ui is not mine; a GUI session could add a "too steep" chip by matching `can't go down these stairs` / `can't climb these stairs`).
+- **Values:**
+
+| Policy | Up: min tread / max riser | Down | Evidence |
+|---|---|---|---|
+| G1 FPM (default) | 0.23 / 0.21 m | **0.25** / 0.21 m | Trained on 0.25–0.30 m treads. Beach (0.23 m treads, 0.207 m risers) up: 9/10 Classical, 8/10 stair test; down: 1/10 Classical, 4/10 stair test, falls with the robot centred. Risers measured up to 0.207 m. |
+| Go2 MoE-CTS lab (default) | 0.23 / 0.23 m | 0.23 / 0.23 m | Trained on 0.05–0.257 m risers; 5/5 on 0.23 m risers (dev course), beach 0.23 m treads 4/5 up, 5/5 down with navigation. |
+| Go2 MoE-CTS gym | 0.25 / 0.23 m | 0.25 / 0.23 m | Only measured on 0.25–0.27 m treads, so the beach villa flight is refused both ways. |
+
+- **G1 FPM up the beach villa: allowed.** 0.23 m is 2 cm under the training range, and the climbs measured 9/10 and 8/10 (as good as the house descent we already accept). Refusing it would be refusing a measured capability. The catch is that the robot can't come back down that flight, so the agent's `list_rooms` marks it "One way: it could not come back"; Classical just lists the upstairs rooms as reachable and, once upstairs, lists the ground floor as refused with the reason. If the owner prefers no one-way trips, set G1 FPM `limits.up.minRun` to 0.25.
+- **Classical after the change** (final code, real GPU, no console errors): G1 house kitchen ↔ master bedroom, 3 round trips (seed 21): 3/3 up, 2/3 down (1 "Fell on the stairs"), in line with the earlier 10/10 and 8/10. Room options: G1 `?policy=flat` from the master bedroom lists the ground floor as "Other floor: the walking policy can't climb stairs yet" (unchanged); G1 default lists both floors reachable; Go2 default on the beach villa upstairs lists the ground floor reachable.
+- **Checked** (`nav-runner.mjs ... options`, Classical): G1 beach from f1: all 30 rooms reachable; from f2 (`{"at":"bedroom_1"}`): all 22 f1 rooms "Other floor: the walking policy can't go down these stairs: 23 cm treads, it needs at least 25 cm", f2 rooms reachable. No console errors.
+
+### Forward dead band (found on the way)
+- The agent's `walk_to` with the G1 FPM stalled ("stuck", or `take_stairs` "Couldn't line up with the stairs"): FPM marks time below ~0.25 m/s. Measured, house, 4 s per command (true displacement): 0.15 m/s → 0.04 m, 0.2 → 0.06, 0.25 → 0.23–0.39, 0.3 → 0.65–0.71, 0.4 → 1.08–1.24. The agent crept at `MIN_SPEED` 0.25 and the stair line-up pushed along the flight at `minCmd` 0.2.
+- Fix: `PolicyEntry.minVx` (FPM 0.3, default 0.25), `minForward(robotId)`. The agent's walk primitives never command less forward speed; `StairTraversal` align pushes at least `minVx` along the flight when more than 0.14 m off the entry (inside that band, which the Classical drive leg normally delivers, it is unchanged). Classical passes it too.
+
+### Agent stairs
+- **Tool `take_stairs {floor}`** (`AgentBridge.ts`): "Walk the stairs to another floor: line up at the flight's start, walk the flight, then relocalize on that floor's map (about a minute). Stand within 0.8 m of the start point from list_rooms first. Outcomes: new_floor (call list_rooms again: coordinates and rooms are now that floor's), refused (the walking policy can't take this flight that way; it did not try), not_at_stairs, not_lined_up, fell, lost_localization, stuck."
+- **`AgentRobot.takeStairs`** checks localization, resolves the floor by id or label, finds the flight (`findStairs`), refuses with `flightRefusal`, requires the robot within 0.8 m of the entry, then runs a `StairTraversal` (the same class as Classical, not a fork) as a motion primitive: ticked from `AgentRobot.tick`, commands acceleration-limited like the navigator's `drive`. The traversal's own tilt (0.6), progress and time checks replace the primitive's upright check (a Go2 pitches on a flight). Failures map to `fell` / `lost_localization` / `not_lined_up` / `stuck` / `failed`, with where it happened (before the flight / on the stairs / at the top or bottom). Cancelling releases localization (`abort`).
+- **What the agent knows** (only things the robot has): the annotated map (`regions.json` stairs blocks, loaded by the agent for the scene of its labels doc) and the saved SLAM map of each floor with its name pins. `list_rooms` adds `stairs` (to_floor, direction, flight size, start pose and the room it is in, arrives_at, `usable` / `why_not`, one-way `warning`) and `other_floors` (rooms segmented from that floor's saved map: id, label, tags, open_spot). `observe.robot.can_take_stairs` replaces the hard-coded `can_climb_stairs: false`.
+- **Guard:** `walk_to`, `walk` and `approach` refuse a straight line that runs onto a flight's footprint on this floor (`stairs_in_the_way`), so the model can't walk up or down a flight with a plain move.
+- **Prompt:** "The robot cannot climb stairs" is gone; a paragraph says how to change floors (walk to the start point through doorways, take_stairs, list_rooms again; never use walk/walk_to on stairs; report refusals; heed one-way warnings).
+
+### Results: scripted agent through the tool executor (no model, no API calls)
+`tools/agent-stairs-eval.js` via `nav-runner.mjs <base> <robot> <scene> - agent '{...}'`. A scripted agent calls `window.playground.agent.bridge.execute` (the code path a model's tool_use hits) and plans only from tool results: observe → list_rooms → BFS over the listed doorways (walk_to approach points) → walk_to the stairs start → take_stairs → list_rooms → route to the goal room's open spot. Recovery on blocked/stuck: back up 0.3 m, step to the room's open spot, retry. Truth only scores: arrived = in the goal room on the goal floor, no fall. Time scale 2, 240 s sim limit per trip, real GPU (RTX 4050), no console errors.
+
+| Robot / policy | Scene, rooms | Direction | take_stairs | Trips arrived | Falls | Refused | Lost localization | Mean sim time (arrived) |
+|---|---|---|---|---|---|---|---|---|
+| G1 FPM (default) | house, study ↔ master bedroom, 2 batches × 5 (seeds 21, 33) | up | 10/10 new_floor | 10/10 (batch 1 scored by stair outcome, see below) | 0 | 0 | 0 | 77.6 s (batch 2) |
+| | | down | 9/10 new_floor | 9/10 | 1 (on the flight) | 0 | 0 | 55 s |
+| Go2 MoE-CTS (default) | house, study ↔ master bedroom, 5 (seed 21) | up | 5/5 | 5/5 | 0 | 0 | 0 | 68.8 s |
+| | | down | 5/5 | 5/5 | 0 | 0 | 0 | 63.2 s |
+| Go2 MoE-CTS | beach villa, genkan ↔ upstairs corridor, 1 | up | 1/1 | 1/1 | 0 | 0 | 0 | 52.2 s |
+| | | down | 1/1 | 1/1 | 0 | 0 | 0 | 31.0 s |
+| G1 FPM | beach villa, genkan ↔ upstairs corridor, 1 | up | 1/1 | 1/1 (list_rooms showed the one-way warning) | 0 | 0 | 0 | 43.1 s |
+| | | down | **refused** ("The walking policy can't go down these stairs: 23 cm treads, it needs at least 25 cm. The robot did not set foot on the stairs.") | — | 0 | 1 | 0 | — |
+
+- Every post-flight relocalization converged; localization error at the end of a trip 0.01–0.10 m (truth, scoring only).
+- **Beach routing (not stairs):** from the zashiki and to the bedrooms the scripted straight-line routes failed on furniture and doorway points (a "no doorway route" to bedroom_1 on the Go2 f2 map, timeouts at doorway jambs); in those runs `take_stairs` itself went 2/2 up for the Go2 and the G1 descent was refused 2/2. On the G1 f1 map the `stairs_bottom` room reaches onto the flight, so one doorway approach point lay on it and `walk_to` answered `stairs_in_the_way` (the guard working); the eval skips such a point, as a model would.
+
+- **Arrival rule:** in the house master bedroom the open spot sits behind the bench at the foot of the bed (the map misses low furniture), so the last walk_to ends `timeout`/`blocked` about 0.7 m short; the eval counts a trip as arrived when observe puts the robot in the goal room (as a model would judge). G1 batch 1 ran before that rule: its 5 trips up all reached the master bedroom (true position in the room) and are counted by the stair outcome.
+- **Development runs before the final code** (G1 house, kitchen start, not counted above): 2 falls in 3 descents, 2 "Couldn't line up" (the dead band, fixed), and the kitchen island blocked the scripted straight-line routes (so the batches start in the study).
+
+### Open issues
+- **Not tested: how a real model uses the tool** (by design, no API spend). The prompt and descriptions are short; watch the first real runs for walk_to to the start point before take_stairs, and for respecting `usable: false`.
+- Agent `walk_to` can end `timeout` instead of `blocked` in front of low furniture (the bench): the blocked test flickers as the depth camera sees it intermittently. Pre-existing; a model gets `timeout` and has to look.
+- One-way trips (G1 FPM up the beach villa) are allowed; see above.
+- `take_stairs` that fails on the flight leaves the robot standing on the stairs with localization released (same as Classical); there is no recovery primitive.
+- The UI chip for a refused flight still reads "needs stairs".
+
+### Files
+`src/config/catalog.ts` (limits, `minVx`, `minForward`), `src/nav/stairs.ts` (`flightRefusal`, `stairDirection`, `minVx` in the plan and align), `src/nav/planner.ts` (direction-aware `RoomGraph`), `src/nav/NavigationService.ts`, `src/nav/regions.ts` (`nosing`), `src/agent/AgentRobot.ts`, `AgentBridge.ts`, `AgentBrain.ts`, `tools/model-prep/house.py`, `beach_villa.py` (+ regenerated `regions.json`), `tools/agent-stairs-eval.js`, `tools/nav-runner.mjs` (`agent` mode, `options {"at"}`).

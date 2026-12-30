@@ -204,6 +204,8 @@ node tools/nav-runner.mjs http://localhost:5177 g1 house - agent '{"low":"study"
 node tools/nav-runner.mjs http://localhost:5177 g1 beach_villa - options '{"at":"bedroom_1"}'   # room list as the picker shows it, from upstairs
 ```
 
+Scripted-agent results (NOTES.md "Per-flight stair limits and agent stairs"): G1 house `take_stairs` 10/10 up, 9/10 down (1 fall); Go2 house 5/5 and 5/5; beach villa Go2 up and down, G1 up, G1 descent refused.
+
 **Multi-floor test** (headless real-GPU browser, truth used only to score; one round trip per trial):
 
 ```sh

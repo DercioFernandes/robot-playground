@@ -132,6 +132,9 @@
         const to = h.d.between[0] === h.from ? h.d.between[1] : h.d.between[0];
         for (const pt of [h.d.approach[h.from], h.d.approach[to]]) {
           const r = await walkTo(pt);
+          // a doorway point that lies on a stair flight (rooms segmented from the map can reach
+          // onto it): skip it and go on to the next point, as a model would after the refusal
+          if (!r.ok && r.content?.outcome === 'stairs_in_the_way') continue;
           if (!r.ok) return { ok: false, why: `walk_to ${pt} ${r.content?.outcome}` };
         }
       }
