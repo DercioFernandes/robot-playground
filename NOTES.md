@@ -701,7 +701,7 @@ New: `src/sim/guard.ts`. Changed: `src/sim/SimRuntime.ts` (guard wiring, manual/
 
 | Policy | Up: min tread / max riser | Down | Evidence |
 |---|---|---|---|
-| G1 FPM (default) | 0.23 / 0.21 m | **0.25** / 0.21 m | Trained on 0.25–0.30 m treads. Beach (0.23 m treads, 0.207 m risers) up: 9/10 Classical, 8/10 stair test; down: 1/10 Classical, 4/10 stair test, falls with the robot centred. Risers measured up to 0.207 m. |
+| G1 FPM (default) | **0.25** / 0.21 m | **0.25** / 0.21 m | Up limited to 0.25 m too (2026-12-30): the beach climb works (9/10) but the robot could not come back down, so the one-way trip is blocked to keep the demo from stranding the G1 upstairs. Trained on 0.25–0.30 m treads. Beach (0.23 m treads, 0.207 m risers) up: 9/10 Classical, 8/10 stair test; down: 1/10 Classical, 4/10 stair test, falls with the robot centred. Risers measured up to 0.207 m. |
 | Go2 MoE-CTS lab (default) | 0.23 / 0.23 m | 0.23 / 0.23 m | Trained on 0.05–0.257 m risers; 5/5 on 0.23 m risers (dev course), beach 0.23 m treads 4/5 up, 5/5 down with navigation. |
 | Go2 MoE-CTS gym | 0.25 / 0.23 m | 0.25 / 0.23 m | Only measured on 0.25–0.27 m treads, so the beach villa flight is refused both ways. |
 

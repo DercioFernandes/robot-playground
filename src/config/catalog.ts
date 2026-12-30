@@ -124,7 +124,7 @@ export const G1_POLICIES: Record<string, PolicyEntry> = {
     // Trained on 0.25-0.30 m treads. Up: 0.23 m beach treads climb anyway (9/10 nav,
     // 8/10 stair test); down they fall (1/10 nav, 4/10 stair test), so down keeps the
     // training range. Risers measured up to 0.207 m.
-    stairs: { up: 0.5, down: 0.4, minCmd: 0.2, limits: { up: { minRun: 0.23, maxRise: 0.21 }, down: { minRun: 0.25, maxRise: 0.21 } } },
+    stairs: { up: 0.5, down: 0.4, minCmd: 0.2, limits: { up: { minRun: 0.25, maxRise: 0.21 }, down: { minRun: 0.25, maxRise: 0.21 } } },
     // Forward dead band, house, 4 s per command: 0.15 and 0.2 m/s move 4-6 cm, 0.25 moves
     // 0.23-0.39 m, 0.3 moves 0.65-0.71 m.
     minVx: 0.3,
