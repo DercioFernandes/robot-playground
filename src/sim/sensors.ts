@@ -24,7 +24,8 @@
  * comparison runs only.
  */
 import type { MjData, MjModel, Mujoco } from './mujoco';
-import { BaseVelocityEstimator, cross, type EstimatorConfig, type FootKinematics, type V3 } from './estimation';
+import { FootLoadEstimator } from './contact';
+import { BaseVelocityEstimator, cross, type ContactInput, type EstimatorConfig, type FootKinematics, type V3 } from './estimation';
 
 export interface SensorNoise {
   /** Gyro white noise, std per sample (rad/s). */
@@ -116,9 +117,20 @@ export class SensorSuite {
   /** Foot kinematics (IMU frame) from the last step, and the foot contact radius. */
   private lastFeet: FootKinematics[] = [];
   private readonly footRadius: number;
-  /** Mahony gains. */
-  private readonly kp = 1.0;
-  private readonly ki = 0.03;
+  /** Mahony gains (EstimatorConfig attitudeKp / attitudeKi; public for tuning scripts). */
+  kp = 1.0;
+  ki = 0.03;
+  /** Subtract the estimated body acceleration from the accelerometer before using it as "up". */
+  accComp = false;
+  /** Foot loads from motor torques (EstimatorConfig.contactFromTorque), else null. */
+  readonly loads: FootLoadEstimator | null = null;
+  /** Use the foot loads for stance (tuning scripts can turn it off). */
+  useLoads = true;
+  /** Stance weight = load^loadPower (sharper than linear: a lightly loaded, landing or
+   * lifting foot moves and should count little). */
+  loadPower = 1;
+  private readonly accLin = new Float64Array(3);
+  private readonly vPrev = new Float64Array(3);
 
   constructor(
     private readonly mj: Mujoco,
@@ -136,6 +148,9 @@ export class SensorSuite {
     this.freeQ = freeQposAdr;
     this.estimator = new BaseVelocityEstimator(estimator);
     this.footRadius = estimator.footRadius ?? 0;
+    this.kp = estimator.attitudeKp ?? 1.0;
+    this.ki = estimator.attitudeKi ?? 0.03;
+    this.accComp = !!estimator.attitudeAccComp;
     const id = (type: number, n: string, what: string) => {
       const i = mj.mj_name2id(model, type, n);
       if (i < 0) throw new Error(`Sensors: ${what} "${n}" not in model`);
@@ -158,6 +173,12 @@ export class SensorSuite {
     for (let j = 0; j < model.njnt; j++) {
       if ((jType[j] === 2 || jType[j] === 3) && rootOf[jBody[j]] === rootBody) this.joints.push({ qadr: qadr[j], vadr: vadr[j] });
     }
+    if (estimator.contactFromTorque) {
+      let freeV = -1;
+      for (let j = 0; j < model.njnt; j++) if ((model.jnt_qposadr as Int32Array)[j] === freeQposAdr) freeV = vadr[j];
+      const cc = typeof estimator.contactFromTorque === 'object' ? estimator.contactFromTorque : {};
+      this.loads = new FootLoadEstimator(mj, model, data, this.footSites, freeQposAdr, freeV, this.randn, cc);
+    }
     this.encQ = new Float64Array(model.nq);
     this.encV = new Float64Array(model.nv);
     this.scratch = new mj.MjData(model);
@@ -165,6 +186,7 @@ export class SensorSuite {
   }
 
   dispose(): void {
+    this.loads?.dispose();
     this.scratch.delete();
   }
 
@@ -186,9 +208,12 @@ export class SensorSuite {
     this.gyroBias = [r() * n.gyroBias, r() * n.gyroBias, r() * n.gyroBias];
     this.accelBias = [r() * n.accelBias, r() * n.accelBias, r() * n.accelBias];
     this.biasEst = [0, 0, 0];
+    this.accLin.fill(0);
+    this.vPrev.fill(0);
     // The robot powers on standing upright; the filter refines roll/pitch from there.
     this.attitude.splice(0, 4, 1, 0, 0, 0);
     this.estimator.reset();
+    this.loads?.reset();
     this.readEncoders();
     this.gravity.set([0, 0, -1]);
   }
@@ -236,7 +261,19 @@ export class SensorSuite {
 
   /** Mahony attitude update from gyro + accelerometer. */
   private updateAttitude(dt: number): void {
-    const a = this.accel;
+    let a: ArrayLike<number> = this.accel;
+    if (this.accComp) {
+      // Body acceleration in the IMU frame from the velocity estimate: dv/dt + omega x v
+      // (low-passed; the derivative of the estimate is noisy). Specific force minus it is -g.
+      const v = this.estimator.v, om = this.gyro;
+      const wxv = cross([om[0], om[1], om[2]], [v[0], v[1], v[2]]);
+      for (let i = 0; i < 3; i++) {
+        const al = (v[i] - this.vPrev[i]) / dt + wxv[i];
+        this.accLin[i] += 0.1 * (al - this.accLin[i]);
+        this.vPrev[i] = v[i];
+      }
+      a = [this.accel[0] - this.accLin[0], this.accel[1] - this.accLin[1], this.accel[2] - this.accLin[2]];
+    }
     const an = Math.hypot(a[0], a[1], a[2]);
     // "Up" predicted by the current attitude, in the IMU frame: R^T [0,0,1].
     const [w, x, y, z] = this.attitude;
@@ -277,7 +314,13 @@ export class SensorSuite {
     else this.gravity.set(this.trueGravity());
     const g: V3 = [this.gravity[0], this.gravity[1], this.gravity[2]];
     this.lastFeet = this.legKinematics();
-    this.estimator.step(dt, [this.gyro[0], this.gyro[1], this.gyro[2]], [this.accel[0], this.accel[1], this.accel[2]], g, this.lastFeet);
+    let contact: ContactInput | null = null;
+    if (this.loads && this.useLoads && real) {
+      this.loads.update(dt, this.attitude, this.gyro, this.encQ, this.encV, null);
+      const pw = this.loadPower;
+      contact = { w: this.loads.feet.map((f) => (f.loaded ? Math.max(f.fz, 1) ** pw : 0)), c: this.loads.feet.map((f) => f.cop) };
+    }
+    this.estimator.step(dt, [this.gyro[0], this.gyro[1], this.gyro[2]], [this.accel[0], this.accel[1], this.accel[2]], g, this.lastFeet, contact);
     this.integrateOdometry(dt);
   }
 
@@ -390,6 +433,11 @@ export class SensorSuite {
       wsum += w;
     });
     return wsum > 0.5 ? z / wsum : lowest === Infinity ? 0 : lowest;
+  }
+
+  /** Foot sites relative to the IMU from encoder kinematics (last IMU step). */
+  feetInImu(): readonly FootKinematics[] {
+    return this.lastFeet;
   }
 
   /** Attitude estimate applied to a vector in the IMU frame (for odometry). */

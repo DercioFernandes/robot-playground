@@ -698,7 +698,7 @@
     <geom name="ceil1_593" type="plane" pos="-0.030 2.475 2.797" size="0.470 3.125 0.5" euler="3.1416 0 0" material="paint_white" group="2" contype="0" conaffinity="0"/>
     <geom name="ceil1_594" type="plane" pos="-0.030 -5.500 2.797" size="0.470 0.100 0.5" euler="3.1416 0 0" material="paint_white" group="2" contype="0" conaffinity="0"/>
     <geom name="ceil1_595" type="plane" pos="3.270 0.000 2.797" size="2.830 5.600 0.5" euler="3.1416 0 0" material="paint_white" group="2" contype="0" conaffinity="0"/>
-    <geom name="f2_soffit_596" type="box" pos="-0.030 -3.025 2.795" size="0.470 2.375 0.005" material="cabinet_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_soffit_596" type="box" pos="-0.030 -4.400 2.795" size="0.470 1.000 0.005" material="cabinet_white" group="0" contype="0" conaffinity="0"/>
     <geom name="f2_finish_597" type="box" pos="-4.280 -3.055 3.002" size="1.620 2.345 0.002" material="carpet_bed" group="0" contype="0" conaffinity="0"/>
     <geom name="f2_finish_598" type="box" pos="-5.080 0.150 3.002" size="0.820 0.740 0.002" material="carpet_bed" group="0" contype="0" conaffinity="0"/>
     <geom name="f2_finish_599" type="box" pos="-3.980 3.205 3.002" size="1.920 2.195 0.002" material="carpet_bed" group="0" contype="0" conaffinity="0"/>

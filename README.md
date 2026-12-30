@@ -34,6 +34,16 @@ URL parameters:
 - `?policy=flat|moects_gym` swaps the Go2 off its default MoE-CTS stair policy (old flat policy, or the earlier Isaac Gym MoE-CTS checkpoint). See NOTES.md "Go2 stair policy".
 - Locomotion tests: `node tools/loco-runner.mjs http://localhost:5173 go2 flat - script.json`, where `script.json` is e.g. `[{"fn":"flat"}]` or a `stairs` run (see `tools/loco-eval.js`).
 - `&touch` forces the on-screen joystick on a desktop browser.
+- `&policy=fpm` (G1 only) loads the perceptive stair policy ("Watch Your Step", FPM) instead of the default flat-ground policy. It builds its own elevation map from the head depth camera. See NOTES.md, "FPM policy".
+- `&terrain=truth` (dev server only, with `policy=fpm`): feeds the FPM policy ray-cast ground-truth terrain instead of the depth map. Diagnostic only; production builds ignore it.
+
+FPM stair tests (dev server running, one headless real-GPU browser at a time; prints JSON incl. per-trial realtime factor `rtf`):
+
+```bash
+node tools/fpm-runner.mjs http://localhost:5173 house stairs '{"dir":"up","n":10,"terrain":"sensor"}'
+node tools/fpm-runner.mjs http://localhost:5173 beach_villa stairs '{"dir":"down","n":10,"terrain":"truth"}'
+node tools/fpm-runner.mjs http://localhost:5173 flat flat '{"terrain":"sensor"}'   # add --policy=flat for the default policy
+```
 
 `window.playground` exposes `{ runtime, localization, navigation, agent, regions }` for debugging from the console.
 

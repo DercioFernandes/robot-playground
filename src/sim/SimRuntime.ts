@@ -14,6 +14,8 @@ import { RobotPerception } from '../nav/perception';
 import { INDOOR_BAND, OUTDOOR_BAND } from '../nav/scan2d';
 import { getMujoco, loadSceneModel, type MjData, type MjModel, type Mujoco, type SceneManifest } from './mujoco';
 import { MujocoRobotController } from './RobotController';
+import { ElevationMap } from './elevation';
+import { TruthTerrain } from './foothold';
 import type { SonicPilot } from './sonic/SonicPilot';
 import type { RobotId, SimTelemetry } from './types';
 
@@ -65,6 +67,15 @@ export class SimRuntime {
   lidar: Lidar | null = null;
   /** Onboard depth camera (null if none). */
   depth: Lidar | null = null;
+  /** Elevation map from the depth camera, for perceptive policies (null otherwise). */
+  elevation: ElevationMap | null = null;
+  /**
+   * Where a perceptive policy's terrain heights come from: 'sensor' (the elevation
+   * map, the default) or 'truth' (ray casts against the scene; dev diagnosis only,
+   * `?terrain=truth` on the dev server or setTerrainMode('truth') from a test script).
+   */
+  terrainMode: 'sensor' | 'truth' =
+    import.meta.env.DEV && new URLSearchParams(location.search).get('terrain') === 'truth' ? 'truth' : 'sensor';
   /** LiDAR mapping / localization pipeline (null without LiDAR + sensors). */
   perception: RobotPerception | null = null;
   private perceptionListeners = new Set<() => void>();
@@ -145,6 +156,11 @@ export class SimRuntime {
         this.perception.attachDepth(this.depth, { body: dBody, pos: opts.depth.pos, pitch: opts.depth.pitch });
       } else this.perception.useLidarForObstacles({ body, pos: opts.lidar.pos, pitch: opts.lidar.pitch });
     }
+    if (ctl.foothold && ctl.sensors && this.depth && opts.depth) {
+      const dBody = mj.mj_name2id(this.model, mj.mjtObj.mjOBJ_BODY.value, opts.depth.body);
+      this.elevation = new ElevationMap(ctl.sensors, ctl.foothold.frame, this.depth, { body: dBody, pos: opts.depth.pos, pitch: opts.depth.pitch });
+    }
+    this.applyTerrainMode();
     for (const fn of this.perceptionListeners) fn();
     this.simTime = 0;
     this.decimation = Math.max(1, Math.round(ctl.getPolicyConfig()!.control_dt / this.model.opt.timestep));
@@ -212,8 +228,22 @@ export class SimRuntime {
     return this.paused;
   }
 
+  /** Choose the terrain source of a perceptive policy (see terrainMode). */
+  setTerrainMode(mode: 'sensor' | 'truth'): void {
+    this.terrainMode = mode;
+    this.applyTerrainMode();
+  }
+
+  private applyTerrainMode(): void {
+    const ctl = this.controller;
+    if (!ctl?.foothold || !this.mj || !this.model || !this.data) return;
+    if (this.terrainMode === 'truth') ctl.setTerrain(new TruthTerrain(this.mj, this.model, this.data, ctl.foothold.frame.body));
+    else ctl.setTerrain(this.elevation);
+  }
+
   reset(): void {
     this.controller?.reset();
+    this.elevation?.reset();
     this.perception?.onOperatorPose();
     this.perturb = null;
     this.fallenSince = -1;
@@ -223,6 +253,7 @@ export class SimRuntime {
   /** Teleport the robot (used by the temporary "teleport to floor" UI). */
   teleport(x: number, y: number, z: number, yaw: number): void {
     this.controller?.reset({ position: [x, y, z], yaw });
+    this.elevation?.reset();
     this.perception?.onOperatorPose();
     this.perturb = null;
     if (this.controller) this.frameRobot(yaw);
@@ -496,6 +527,8 @@ export class SimRuntime {
   }
 
   private disposeModel() {
+    this.elevation?.dispose();
+    this.elevation = null;
     this.perception?.dispose();
     this.perception = null;
     this.lidar?.dispose();

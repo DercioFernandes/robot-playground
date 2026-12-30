@@ -5,6 +5,8 @@
  * agent layers can consume it without touching MuJoCo or ONNX objects.
  */
 
+import type { FootholdConfig } from './foothold';
+
 /** Robot ids that ship with the site. Add new ones in src/config/catalog.ts. */
 export type RobotId = 'g1' | 'go2' | (string & {});
 
@@ -85,6 +87,8 @@ export interface PolicyConfig {
   history_init?: 'repeat' | 'zeros';
   command: { name: string; ranges?: { vx: [number, number]; vy: [number, number]; wz: [number, number] } };
   source?: Record<string, unknown>;
+  /** Perceptive policies: foothold prediction model + terrain patches (src/sim/foothold.ts). */
+  foothold?: FootholdConfig;
 }
 
 export interface ObservationTermConfig {

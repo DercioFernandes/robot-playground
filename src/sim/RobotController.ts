@@ -10,6 +10,7 @@
 import { ObservationBuilder, rotateInverse, type ObservationContext } from './observations';
 import type { MjData, MjModel, Mujoco } from './mujoco';
 import { OnnxPolicy } from './policy';
+import { loadFootholdRuntime, type FootholdRuntime, type TerrainHeights } from './foothold';
 import type { EstimatorConfig } from './estimation';
 import { SensorSuite, type SensorMode } from './sensors';
 import { ARMATURE, DAMPING, EFFORT, STIFFNESS, type SonicState } from './sonic/core';
@@ -77,6 +78,8 @@ export class MujocoRobotController implements RobotController {
   private readonly homeKey: number;
   private fallen = false;
   lastInferenceMs = 0;
+  /** Foothold prediction + terrain patches, for perceptive policies (null otherwise). */
+  foothold: FootholdRuntime | null = null;
   /** When set, GEAR-SONIC drives the joints instead of the loaded policy. */
   private sonic: SonicPilot | null = null;
   private policyMotors: MotorParams | null = null;
@@ -173,6 +176,12 @@ export class MujocoRobotController implements RobotController {
         bias[a * NB + 2] = -cfg.damping![i];
       });
     }
+    // Perceptive policy: FPM weights sit next to the policy JSON.
+    const foothold = cfg.foothold
+      ? await loadFootholdRuntime(cfg.foothold, new URL(onnxUrl, location.href).href, mj, model, this.data, this.rootBody, this.sensors)
+      : null;
+    this.foothold?.setTerrain(null);
+    this.foothold = foothold;
     this.policy?.dispose();
     this.policy = policy;
     this.obs = new ObservationBuilder(cfg);
@@ -190,7 +199,13 @@ export class MujocoRobotController implements RobotController {
       sensorAdr: this.sensorAdr,
     };
     this.ctx.sensors = this.sensors ?? undefined;
+    this.ctx.foothold = foothold ?? undefined;
     this.reset();
+  }
+
+  /** Terrain heights for a perceptive policy (no-op for blind ones); null = assume flat floor. */
+  setTerrain(t: TerrainHeights | null): void {
+    this.foothold?.setTerrain(t);
   }
 
   /** Switch between GEAR-SONIC and the loaded policy, with the motor model each was trained on. */

@@ -348,7 +348,7 @@
     <geom name="f2_floor_278" type="box" pos="-7.200 5.438 2.790" size="0.075 3.637 0.110" material="light_oak_floor" group="0"/>
     <geom name="f2_floor_279" type="box" pos="0.463 5.438 2.790" size="6.812 3.637 0.110" material="light_oak_floor" group="0"/>
     <geom name="f2_floor_280" type="box" pos="-6.737 6.787 2.790" size="0.388 2.287 0.110" material="light_oak_floor" group="0"/>
-    <geom name="f2_floor_281" type="box" pos="-4.037 3.163 2.907" size="3.087 1.288 0.003" material="tatami" group="0" contype="0" conaffinity="0"/>
+    <geom name="f2_floor_281" type="box" pos="-3.600 3.163 2.907" size="2.650 1.288 0.003" material="tatami" group="0" contype="0" conaffinity="0"/>
     <geom name="f2_floor_282" type="box" pos="2.238 3.163 2.907" size="3.087 1.288 0.003" material="tatami" group="0" contype="0" conaffinity="0"/>
     <geom name="f2_floor_283" type="box" pos="-4.487 7.412 2.907" size="2.638 1.513 0.003" material="tatami" group="0" contype="0" conaffinity="0"/>
     <geom name="f2_floor_284" type="box" pos="2.688 7.412 2.907" size="2.638 1.513 0.003" material="tatami" group="0" contype="0" conaffinity="0"/>
