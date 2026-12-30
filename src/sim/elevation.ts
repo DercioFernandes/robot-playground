@@ -72,7 +72,7 @@ const FOOT_FLAT = Math.cos((6 * Math.PI) / 180);
 const SOLE_X = [-0.07, -0.035, 0, 0.035, 0.07];
 const SOLE_Y = [-0.02, 0, 0.02];
 /** Height anchoring gain per control step and outlier gate (m). */
-const ANCHOR_GAIN = 0.1;
+const ANCHOR_GAIN = 0.3;
 const ANCHOR_GATE = 0.15;
 
 export class ElevationMap implements TerrainHeights {
@@ -118,6 +118,9 @@ export class ElevationMap implements TerrainHeights {
   footCells = 0;
   /** Height anchoring to the stance feet (see anchorToFeet). */
   anchorZ = true;
+  anchorGain = ANCHOR_GAIN;
+  /** Erosion radius in cells. */
+  erodeR = 1;
   private readonly anchorHold = [0, 0];
   anchored = 0;
   private readonly buf = new Float32Array(BUF * 3);
@@ -365,7 +368,7 @@ export class ElevationMap implements TerrainHeights {
       if (Number.isNaN(cell)) return;
       const r = cell - Z;
       if (Math.abs(r) > ANCHOR_GATE) return;
-      this.corr[2] += ANCHOR_GAIN * r;
+      this.corr[2] += this.anchorGain * r;
       this.anchored++;
     });
   }
@@ -427,8 +430,9 @@ export class ElevationMap implements TerrainHeights {
       // Lowest known value of the 3x3 block: shrinks raised areas by a cell, so a
       // step's nosing never looks further out than it is (going down, a foot
       // planned on an over-wide tread lands on air).
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
+      const e = this.erodeR;
+      for (let dy = -e; dy <= e; dy++)
+        for (let dx = -e; dx <= e; dx++) {
           const v = this.layerZ(ix + dx, iy + dy);
           if (v < z) z = v;
         }

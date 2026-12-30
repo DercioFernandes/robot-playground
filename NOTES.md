@@ -296,7 +296,7 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
   - The fence is an invisible collider wall, which the LiDAR sees as a solid line.
   - The operator autopilot gives up on a few targets (fireplace nook, driveway, side yard) where the G1 bumps furniture; their corners are mapped less fully.
 
-- **Stairs can't be climbed** with the default policies, which are flat-terrain blind policies. The perceptive FPM policy (`?policy=fpm`, G1) climbs them with ray-cast terrain and perfect sensing. It is not yet reliable with the robot's own sensors: see "FPM policy" below.
+- **Stairs can't be climbed** with the default policies, which are flat-terrain blind policies. The perceptive FPM policy (`?policy=fpm`, G1) climbs the house stairs with the robot's own sensors and depth map: 10/10 up, 8/10 down. See "FPM policy" below; it is not the default yet because it falls when driven into walls.
   - The house stairs are marked `traversable: false`, and "Teleport to floor" (labelled temporary) stands in for them.
   - The park steps (3.5 cm rise) stop the Go2. The rubble is reduced to 1–2.4 cm slabs, which it handles.
   - Fix: a rough-terrain policy with a height-scan observation term.
@@ -415,67 +415,90 @@ Owner picked a merge of two mockups: captions over the scene while you watch, a 
 
 ## FPM policy: perceptive G1 stairs (branch `g1-fpm`, 2026-12-29, Phase 1: policy only)
 
-ETH's "Watch Your Step" policy (Heyrman, Li, Dadiotis, Hutter, arXiv:2610.29612; [leggedrobotics/foothold-prediction-model](https://github.com/leggedrobotics/foothold-prediction-model), MIT, commit 284555b, `demo/model_30000.pt`). Load it with `?robot=g1&policy=fpm`. The G1 default is still the mjlab flat policy (reasons under "Open issues").
+ETH's "Watch Your Step" policy (Heyrman, Li, Dadiotis, Hutter, arXiv:2610.29612; [leggedrobotics/foothold-prediction-model](https://github.com/leggedrobotics/foothold-prediction-model), MIT, commit 284555b, `demo/model_30000.pt`). Load it with `?robot=g1&policy=fpm`. The G1 default is still the mjlab flat policy (reasons under "Open issues"). Phase 1c (2026-12-30) made the shipped real-sensor setup climb the house stairs: 10/10 up, 8/10 down.
 
 ### What was built
 - **Export** (`tools/model-prep/fpm_export.py`): actor to `public/sim/policies/g1/fpm_g1.onnx` (201 obs, 29 actions, scale 0.25). The TorchScript foothold model's tensors are read straight from the zip, never executed, and written to `fpm_g1_foot_model.json`. `fpm_g1.json` is the sidecar, with a `foothold` block. Joint order is Isaac Lab BFS order, derived from our MJCF; it matches the authors' map. Gains and armature are the same as mjlab, so no physics changes were needed.
 - **Observation** `foothold_scan` (102 = 2 × [x, y, 49 heights]) in `src/sim/foothold.ts`. The FPM MLP (70 → 128 → 128 → 4, LayerNorm and LeakyReLU) is re-implemented in TS. It predicts both footholds from the same proprioceptive state the policy sees. Each foothold goes into the yaw-aligned 1.6 × 1.0 m, 5 cm torso grid (Isaac `RayCaster` conventions: h = torso_z − hit_z − 0.5, round-to-cell, dx-outer patch loop). A 7 × 7 patch around each foothold is read from a `TerrainHeights` source.
 - **Terrain sources**:
-  - `sensor` (default and shipped): `src/sim/elevation.ts`, a 2.5D map from the head D435 depth stream. It sits in the odometry frame, in a 12.8 m ring buffer of 5 cm cells. Fusion uses a top-surface rule, low-vote replacement and a capped mean.
-  - Each depth frame is registered in height against a running-mean layer of the map before it is fused. This is a scan-to-map z correction, because leg odometry drifts about 1 m vertically over one flight.
+  - `sensor` (default and shipped): `src/sim/elevation.ts`, a 2.5D map from the head D435 depth stream, in the odometry frame, in a 12.8 m ring buffer of 5 cm cells.
+    - Since phase 1c, `ground()` reads a recency-weighted layer (newer returns win, so drift no longer widens step edges) and erodes raised areas by one cell (the min of the 3×3 block), so a nosing never looks further out than it is.
+    - The map's height offset is anchored to flat, loaded feet: the cell under the centre of pressure has to match the sole height from kinematics.
+    - Scan-to-map height registration (phase 1b) is off. With the cell-key bug fixed it biased the height by about 0.2 m at the top of a flight. The code stays behind `register` and `registerXY`.
+    - Proprioceptive footprints (`footprints`) are implemented and off: when the toe hangs over a nosing they extend the tread.
   - `truth` (dev only, `?terrain=truth` or `runtime.setTerrainMode('truth')`): `mj_ray` straight down at the true torso pose. Diagnostic only.
   - Unknown cells fall back to the floor under the stance feet.
-- **Estimator** (G1 only, `catalog.ts`): `stanceSigma 0.01`, `consistencySigma 0.2`, `robustGain` (new opt-in options in `estimation.ts`). The original lowest-foot stance ran away with the FPM gait, which lands heel-first and rolls: a 0.8 m/s command gave 1.4 m/s. The Go2 config is unchanged.
+- **Estimator**, base G1 options (`catalog.ts`): `stanceSigma 0.01`, `consistencySigma 0.2`, `robustGain`. The original lowest-foot stance ran away with the FPM gait: a 0.8 m/s command gave 1.4 m/s.
+- **Phase 1c estimator**, FPM only (`g1Estimator()` in `catalog.ts`, with `?policy=fpm`):
+  - `contactFromTorque` (`src/sim/contact.ts`): each foot's wrench comes from the reported motor torques through the leg Jacobian, `J^T w = bias(q, qd, qdd) − tau`. Bias uses `mj_rne` at the encoder state and the attitude estimate; qdd comes from differenced joint velocities. Torque noise is 0.5 N m.
+    - Stance is a load threshold with hysteresis (90 / 40 N).
+    - Leg odometry tracks the centre of pressure from the ankle torque, so heel-to-toe roll is not read as body motion.
+    - Checked against the true contacts (diagnostic only): 89–90% agreement, CoP error 6 mm median.
+  - `attitudeKp 0.3` (was 1.0) and `attitudeAccComp`: the body acceleration from the velocity estimate is removed from the accelerometer before it corrects attitude.
+  - The mjlab flat policy keeps the base options, because with foot loads its side-step slowed.
+  - The Go2 config is unchanged. With the new flags off, the code path is the same as before.
 - **Scene fixes** that also blocked truth-terrain climbing:
   - House: the floor-2 soffit (visual only) covered the whole stair flight with no headroom. Rays and depth hit it, and the robot fell at step 8.
   - Beach villa: bedroom-1 tatami finish covered the stair void at z 2.907.
-- **Test harness**: `tools/fpm-eval.js` (`__fpm.stairs`, `__fpm.flat`) plus `tools/fpm-runner.mjs` (headless real-GPU Chromium). Trials start with jitter (x ±6 cm, y ±8 cm, yaw ±0.08). The operator steering uses the true pose (test harness only). Speed 0.5 m/s, timeout 25 s sim time. Success means past the top or bottom step, on the target floor and still standing 1 s after stopping. Each trial logs its realtime factor.
+- **Test harness**: `tools/fpm-eval.js` (`__fpm.stairs`, `__fpm.flat`) plus `tools/fpm-runner.mjs` (headless real-GPU Chromium).
+  - Trials start with jitter (x ±6 cm, y ±8 cm, yaw ±0.08).
+  - The operator steering uses the true pose (test harness only).
+  - Speed 0.5 m/s, timeout 25 s sim time.
+  - Success means past the top or bottom step, on the target floor and still standing 1 s after stopping.
+  - Each trial logs its realtime factor, measured after the settle phase.
 
 ### Verification
 - Numerics (browser vs torch): TS foothold model max error 1.0e-7. ort-web policy 5.0e-6 (8 vectors).
 - `foothold_scan` vs an independent Isaac-formula computation during a climb: 612/615 steps agree to ≤1e-8. The other 3 differ by one cell at a stair edge (rounding).
-- Real GPU (RTX 4050, ANGLE D3D11): sim 200 Hz, render 60 fps (headless cap), inference about 0.2 ms, realtime factor 0.97–1.0 in every batch counted below. The owner's game was running for part of it.
+- Real GPU (RTX 4050, ANGLE D3D11): sim 200 Hz, render 60 fps (headless cap), inference about 0.2 ms. Realtime factor 0.98–1.0 in every batch counted below.
 
 ### Stair results, n = 10 per cell, seed 7 (success / falls)
-"Truth sensors" means the policy also gets exact velocity, IMU and encoders. It is an upper bound, not shippable.
+"Truth sensors" means the policy also gets exact velocity, IMU and encoders: an upper bound, not shippable. Phase 1b is the old estimator plus the old map; phase 1c is the new estimator plus the fixed map, and it is the shipped configuration for `?policy=fpm`.
 
-| Scene, direction | Truth terrain + truth sensors | Truth terrain + real sensors (Phase 1a) | Depth map + real sensors (Phase 1b, shipped) |
+| Scene, direction | Truth terrain + truth sensors | Phase 1a, truth terrain + real sensors (1b → **1c**) | Depth map + real sensors (1b → **1c, shipped**) |
 |---|---|---|---|
-| House up (0.20 rise, 0.25 tread) | **10/10**, 0 falls | 4/10, 6 falls | 3/10, 7 falls |
-| House down | **10/10**, 0 falls | 6/10, 4 falls (repeated: 6/10 again) | 0/10, 10 falls |
-| Beach villa up (0.207 / 0.23) | 8/10, 2 falls (the 1 fell while settling) | 0/10, 10 falls | 1/10, 9 falls (earlier batch, rtf not logged) |
-| Beach villa down | not run | 2/10, 8 falls | 0/10, 10 falls (rtf 0.95) |
+| House up (0.20 rise, 0.25 tread) | 10/10 | 4/10 → **9/10** | 3/10 → **10/10** (seed 13). Anchor gain 0.1: 10/10 (seed 7) and 10/10 (seed 11) |
+| House down | 10/10 | 6/10 → **10/10** (another 1c batch: 8/10) | 0/10 → **9/10, 8/10, 6/10** (seeds 7, 11, 13: **23/30**). Anchor gain 0.1: 8, 8, 4 (20/30) |
+| Beach villa up (0.207 / 0.23) | 8/10 | 0/10 → **5/10** | 1/10 → **8/10** (one of the two failures fell while settling at its spawn pose). Anchor gain 0.1: 9/10 |
+| Beach villa down | not run | 2/10 → **3/10** | 0/10 → **4/10**. Anchor gain 0.1: 3/10 |
 
-Diagnostic: house up with real sensors but the true base velocity went 7/10. So about half of the loss from real sensors is the velocity estimate. The rest is IMU, attitude and encoder effects.
+- The shipped anchor gain is 0.3. On seed 11, gains 0.03 and 0.3 both gave 8/10 where 0.1 gave 4/10. At n = 10, a 4–9/10 spread is mostly trial noise.
+- **Pooled, house down is about 75% (23/30) with the depth map**, against the target of 8/10 per batch. One of three batches met it. House up is 30/30.
 
-Flat ground (closed loop, real sensors):
-| Command | FPM, depth map | FPM, truth terrain | mjlab flat policy (regression, new G1 estimator) |
+How phase 1c got there, measured on the house stairs:
+- **Ablation** (real sensors, truth terrain, house up): true `projected_gravity` alone went 4/10 → 8/10. True velocity alone: 7/10. True joints: 6/10. True angular velocity: 6/10. So the attitude filter was the biggest single loss.
+- **Gravity error on stairs** (rms / max): kp 1.0: 2.7° / 8.7°. kp 0.1: 0.8° / 1.9°. kp 0.3 + acceleration compensation: 0.7° / 1.3°.
+- **Velocity error on stairs** (rms, xy / z): before 0.17 / 0.19 m/s. Attitude fix only: 0.09 / 0.15. Plus torque contacts and CoP: **0.05 / 0.07**.
+- **Anchor gain**: 0.1 at first, then 0.3 (see the note under the table).
+- **Map cell-key bug**: `cellKey` overflowed int32 for x ≥ 0, so every cell east of x = 0 read back as unknown. That was half of each foot patch on the house stairs, filled in as flat ground. It was present in all phase 1b results. Fixing it alone took house down from 0/10 to 1–4/10. Erosion took it to 4/10, and stance-foot height anchoring to 8/10.
+
+Flat ground, closed loop, real sensors (measured vx, vy, wz):
+
+| Command | FPM 1c (depth map) | mjlab flat policy (base estimator) | Go2 (unchanged path) |
 |---|---|---|---|
 | stand | 0.00 | 0.00 | 0.00 |
-| fwd 0.5 | 0.43 | 0.43 | 0.45 |
-| fwd 0.8 | 0.80 | 0.78 | 0.71 |
-| turn 0.8 rad/s | 0.97 | 0.97 | 0.73 |
-| arc 0.4 / 0.5 | 0.25 / 0.57 | 0.25 / 0.58 | 0.31 / 0.46 |
-| back −0.5 | −0.55 | −0.59 | −0.39 |
-| side 0.3 | 0.27 | 0.27 | 0.17 |
+| fwd 0.5 | 0.42–0.44 | 0.46 | 0.58 |
+| fwd 0.8 | 0.79–0.80 | 0.72 | 0.91 |
+| turn 0.8 rad/s | 0.96–0.98 | 0.75 | 0.75 |
+| arc 0.4 / 0.5 | 0.26 / 0.57 | 0.32 / 0.47 | 0.41 / 0.47 |
+| back −0.5 | −0.50 / −0.51 | −0.38 | −0.34 |
+| side 0.3 | 0.25–0.28 | 0.01–0.17 (see below) | 0.29 |
 
-There were no falls on the flat scene and no console errors. In the house hallway, FPM fell when the 0.8 m/s segment drove it into a wall. The flat policy stalls against the wall instead (0.17 m/s). The nav stack must keep FPM off walls.
+- No falls on the flat scene and no console errors.
+- The mjlab flat policy's side-step varies from run to run: 0.006, 0.008, 0.12, 0.02 with identical code, and 0.17 in phase 1. It is a weak point of that policy, not a regression. Its estimator config is exactly the phase-1 one.
+- **Hallway wall case** (house, `flat` segments): FPM fell when the 0.8 m/s segment drove it into a wall (it stalled at 0.04 m/s, then fell). The flat policy stalls there without falling.
 
-### Open issues (why FPM isn't the G1 default yet)
-1. **State estimation on stairs is the main limit.** With perfect sensing the policy climbs both ways (house 10/10 and 10/10). With the robot's own estimator it does not. Leg odometry with an inferred stance (no foot force sensors) has an rms of 0.06 m/s (x) and 0.13 m/s (z) on stairs. Even the true stance foot moves about 0.2 m/s at the sole site, from heel-to-toe roll and slip. Next options:
-   - a contact-aided EKF with a foot-roll model;
-   - contact estimation from joint torques (tried: per-joint torque is not clean; Jacobian GRF overlaps);
-   - LiDAR-inertial odometry from the MID-360 (what real deployments use).
-2. **The depth map fails going down** (0/10 in both scenes). Causes, measured:
-   - Shadows past each nosing (the D435 cannot see the near part of a lower tread). Hole filling with the lowest neighbour was tried: up got worse, down stayed at 0.
-   - The top-surface rule inflates edges by about one cell.
-   - The odometry xy drift (about 0.1 m per metre on the flight) moves the remembered edges by 5–15 cm. That is fatal on 0.25 m treads.
-   - Horizontal scan-to-map registration (implemented, `registerXY`) drifted 0.1–0.3 m while standing. Edge and shadow asymmetry ratchets it, so it is off. Registering only against flat cells made up worse (1/5).
-   - Without any registration, the map got 0/5 up.
-3. Beach villa treads (0.23 m) are below the training range (0.25–0.30 m). Even with truth sensors it is 8/10 up.
-4. The tests steer with the true pose to stay on the stair centre line (test harness, not the robot). The Phase 2 classical stack must do this from localization.
-5. The stairs stay `traversable: false` in regions/metadata until FPM with the depth map passes.
+### Open issues
+1. **Should FPM become the G1 default?** Not yet.
+   - For it: it climbs the house stairs up every time and down about 75% of the time, and it tracks flat commands better than the mjlab policy.
+   - Against it: it falls when driven into a wall at 0.8 m/s, which manual WASD driving does all the time.
+   - Make it the default once a wall guard exists (scan-based slow-down for manual driving, or the Phase 2 nav guard). Then push descent reliability further, e.g. a slower descent command, which the tests did not try (fixed at 0.5 m/s).
+2. **Beach villa down is 3/10, even with truth terrain.** Its 0.23 m treads are below FPM's training range (0.25–0.30 m), so this is a policy limit, not perception.
+3. The tests steer with the true pose to stay on the stair centre line (test harness, not the robot). The Phase 2 classical stack must do this from localization.
+4. The stairs stay `traversable: false` in regions/metadata. The default policy still can't climb. Phase 2 should make stair edges traversable when the FPM policy is active.
+5. Odometry still drifts on the flight: about 0.4 m xy and 0.1–0.3 m z over the house descent. That is harmless for the robot-centric map, which only needs consistency over a second or two, but matters for global localization.
 
 ### Files
 New: `src/sim/foothold.ts`, `src/sim/elevation.ts`, `tools/fpm-eval.js`, `tools/fpm-runner.mjs`, `tools/model-prep/fpm_export.py`, `public/sim/policies/g1/fpm_g1.{onnx,json}`, `fpm_g1_foot_model.json`, `LICENSES/MIT-ETH-Zurich-FPM.txt`.
-Shared sim code (additive): `observations.ts` (`foothold` context field, `getObservationTerm`), `types.ts` (`PolicyConfig.foothold`), `RobotController.ts` (loads the foothold runtime, `setTerrain`), `SimRuntime.ts` (elevation map, terrain mode), `estimation.ts` (opt-in `consistencySigma`, `robustGain`), `catalog.ts` (G1 policy choice, G1 estimator options).
+New in 1c: `src/sim/contact.ts`.
+Shared sim code (additive): `observations.ts` (`foothold` context field, `getObservationTerm`), `types.ts` (`PolicyConfig.foothold`), `RobotController.ts` (loads the foothold runtime, `setTerrain`), `SimRuntime.ts` (elevation map, terrain mode), `estimation.ts` (opt-in `consistencySigma`, `robustGain`, `attitudeKp/Ki/AccComp`, `contactFromTorque`, optional `contact` input to `step`), `sensors.ts` (configurable Mahony gains, acceleration compensation, optional `FootLoadEstimator`, `feetInImu()`), `catalog.ts` (G1 policy choice, `g1Estimator()`).

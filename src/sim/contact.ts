@@ -16,7 +16,7 @@
  * Inputs are sensor readings only: reported motor torques (with noise),
  * encoders, gyro and the attitude filter. Nothing reads contact state.
  */
-import type { MjData, MjModel, Mujoco } from '@mujoco/mujoco';
+import type { MjData, MjModel, Mujoco } from './mujoco';
 
 export interface FootLoad {
   /** Vertical ground force on the foot (N, up positive), low-passed. */
