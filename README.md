@@ -172,12 +172,29 @@ For the upper floor, put the robot upstairs with **Teleport to floor** first. Th
 
 Open **Controls**, switch the mode to **Classical**, pick a room and press **Go**, or tap a spot on the minimap. The stack (`src/nav/costmap.ts`, `planner.ts`, `NavigationService.ts`) uses only what the robot believes: its localized pose, its saved map and its live scans.
 
-1. **Room graph** (`regions.json` connections) decides which rooms are reachable at all. Stairs, other floors and unmapped rooms show up greyed out under "Can't reach from here" with a short reason. A flood fill over the costmap marks rooms whose doorway is too narrow for the robot as "too tight".
+1. **Room graph** (`regions.json` connections) decides which rooms are reachable at all. Other floors (unless the policy climbs stairs, see below) and unmapped rooms show up greyed out under "Can't reach from here" with a short reason. A flood fill over the costmap marks rooms whose doorway is too narrow for the robot as "too tight".
 2. **Costmap** (ROS costmap_2d style): the static layer comes from the saved map (unknown cells are lethal), plus one live obstacle layer per sensor (LiDAR, and on the G1 a head D435-style depth camera that sees low furniture and stair drop-offs). Each layer clears only its own marks; a cell blocks after 2 hits and expires after 20 s. Inflation uses each robot's `nav` radius from `catalog.ts`.
 3. **Grid A\*** on the costmap, with line-of-sight smoothing. It replans every second (keeping the current path unless the new one is clearly shorter) and at once when the path ahead gets blocked.
 4. **Pure-pursuit follower** at the 50 Hz policy rate, through `SimRuntime.autopilot`, outputs `setVelocityCommand`. It slows near obstacles, turns in place in tight spots, side-steps away from close obstacles (scan-based guard), backs up when stuck, and waits while the robot is down.
 
 Driving by hand (any key or stick) cancels the goal. The status shows in the Controls panel and on the minimap header (or the collapsed pill on phones), with a Stop button.
+
+**Rooms on the other floor** are reachable when the active locomotion policy can climb stairs: its catalog entry has a `stairs` skill (`src/config/catalog.ts`; the Go2 default MoE-CTS and `?policy=moects_gym`, the G1 with `?policy=fpm`). With any other policy they stay greyed out ("needs stairs"). The trip runs in legs:
+
+1. Drive to the flight's entry pose on this floor (`stairs` block of the stair connection in `regions.json`, an annotated map like a real deployment's).
+2. Walk the flight (`src/nav/stairs.ts`, `StairTraversal`): line up on the centre line with the particle-filter pose, then hold localization and dead-reckon on odometry at the policy's stair speed, with heading hold and centring from the live scan.
+3. When odometry says most of the height is done, switch to the other floor's saved map (both floors' maps share the world frame), restart the particle filter at the predicted pose, stop at the exit pose and check it converged.
+4. Drive on to the room.
+
+No simulator truth is used. `StairTraversal` is a standalone primitive (tick it at the policy rate and forward its command), so other callers can reuse it.
+
+**Multi-floor test** (headless real-GPU browser, truth used only to score; one round trip per trial):
+
+```sh
+node tools/nav-runner.mjs http://localhost:5177 go2 house - stairs '{"low":"kitchen","high":"master_bedroom","n":10,"timeScale":2}'
+node tools/nav-runner.mjs http://localhost:5177 g1 house fpm stairs '{"low":"kitchen","high":"master_bedroom","n":10}'
+node tools/nav-runner.mjs http://localhost:5177 go2 house - tour '["kitchen","study","living_room"]'
+```
 
 **Tour test** (dev console, truth used only to score):
 

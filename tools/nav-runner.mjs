@@ -57,7 +57,16 @@ try {
   });
   console.log(JSON.stringify(info));
   const timeScale = Number(flags.timeScale ?? 2);
-  if (what === 'tour') {
+  if (what === 'options') {
+    // what the room picker would offer: reachability and reasons for every room
+    await page.waitForTimeout(3000); // other floors' maps load in the background on first ask
+    res = await page.evaluate(async () => {
+      const nav = window.playground.navigation;
+      nav.regionOptions();
+      await new Promise((r) => setTimeout(r, 1500));
+      return { floor: window.playground.runtime.perception?.floor, options: nav.regionOptions() };
+    });
+  } else if (what === 'tour') {
     res = await page.evaluate(
       async ([goals, ts]) => {
         const { tour } = await import('/tools/nav-tour.js');

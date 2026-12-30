@@ -1358,7 +1358,50 @@
         3.0
       ],
       "traversable": false,
-      "note": "Straight flight, 14 risers of 0.207 m. The Go2 MoE-CTS policy climbs it about 3 times in 4 (17/23 at 0.5 m/s) and descends it 10/10; the G1 policy cannot. Still blocked for navigation until the planner handles stairs; use the teleport action."
+      "stairs": {
+        "width": 0.775,
+        "risers": 14,
+        "rise": 0.2071,
+        "run": 0.23,
+        "height": 2.9,
+        "flight": {
+          "bottom": [
+            -6.737,
+            1.51
+          ],
+          "top": [
+            -6.737,
+            4.5
+          ]
+        },
+        "floors": {
+          "f1": {
+            "entry": {
+              "x": -6.737,
+              "y": 1.01,
+              "yaw": 1.5708
+            },
+            "exit": {
+              "x": -6.737,
+              "y": 1.11,
+              "yaw": -1.5708
+            }
+          },
+          "f2": {
+            "entry": {
+              "x": -6.737,
+              "y": 5.05,
+              "yaw": -1.5708
+            },
+            "exit": {
+              "x": -6.737,
+              "y": 4.85,
+              "yaw": 1.5708
+            }
+          }
+        }
+      },
+      "note": "Straight flight, 14 risers of 0.207 m, 0.23 m treads. traversable is false because not every locomotion policy can climb it; the classical navigator plans through it when the active policy is stair-capable (catalog.ts `stairs`: Go2 MoE-CTS, G1 FPM), using the entry/exit poses in `stairs`."
     },
     {
       "from": "stairs_top",

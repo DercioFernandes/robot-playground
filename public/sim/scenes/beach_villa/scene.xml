@@ -224,8 +224,8 @@
     <geom name="f1_prop_154" type="box" pos="-4.730 0.713 0.450" size="0.180 0.537 0.450" material="collider" group="1"/>
     <geom name="f1_furn_155" type="cylinder" pos="-4.730 0.750 0.980" size="0.070 0.080" material="ceramic_white" group="0" contype="0" conaffinity="0"/>
     <geom name="f1_furn_156" type="box" pos="-4.550 0.100 1.006" size="0.700 0.020 0.994" material="wood_dark_furn" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_furn_157" type="cylinder" pos="-6.950 1.100 0.250" size="0.110 0.250" material="ceramic_white" group="0" contype="0" conaffinity="0"/>
-    <geom name="f1_prop_158" type="box" pos="-6.950 1.100 0.250" size="0.120 0.120 0.250" material="collider" group="1"/>
+    <geom name="f1_furn_157" type="cylinder" pos="-5.050 0.320 0.250" size="0.110 0.250" material="ceramic_white" group="0" contype="0" conaffinity="0"/>
+    <geom name="f1_prop_158" type="box" pos="-5.050 0.320 0.250" size="0.110 0.110 0.250" material="collider" group="1"/>
     <geom name="f1_furn_159" type="box" pos="-5.400 2.600 2.130" size="0.200 0.200 0.200" material="light_washi" group="2" contype="0" conaffinity="0"/>
     <geom name="f1_furn_160" type="box" pos="-3.550 4.140 0.070" size="0.900 0.310 0.070" material="light_oak_hinoki" group="0" contype="0" conaffinity="0"/>
     <geom name="f1_prop_161" type="box" pos="-3.550 4.110 0.075" size="0.900 0.340 0.075" material="collider" group="1"/>
