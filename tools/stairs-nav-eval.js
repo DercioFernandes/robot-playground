@@ -88,6 +88,10 @@
           out.stairs = { dir: st.plan.dir, phases: [] };
         }
         const t = ctl.sensors.trueImuPose();
+        if (st && st.phase === 'align' && opts.trace) {
+          const last = st.trace[st.trace.length - 1];
+          if (last) (out.alignTrace ??= []).push([+last.t.toFixed(1), +last.a.toFixed(3), +last.l.toFixed(3), +(r.perception?.pose()?.theta ?? 0).toFixed(3), last.cmd.map((v) => +v.toFixed(2))]);
+        }
         if (st && (st.phase === 'flight' || st.phase === 'arrive')) {
           // true lateral offset from the flight's centre line vs. the robot's belief
           const e = st.plan.entry;

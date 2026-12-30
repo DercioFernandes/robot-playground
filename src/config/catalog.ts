@@ -15,6 +15,8 @@ import type { NavParams } from '../nav/NavigationService';
 export interface StairSkill {
   up: number;
   down: number;
+  /** Smallest command it responds to (m/s, rad/s), for lining up at the flight; default 0.1. */
+  minCmd?: number;
 }
 
 export interface PolicyEntry {
@@ -97,7 +99,7 @@ export const G1_POLICIES: Record<string, PolicyEntry> = {
     onnx: 'sim/policies/g1/fpm_g1.onnx',
     config: 'sim/policies/g1/fpm_g1.json',
     label: 'Watch Your Step FPM (perceptive)',
-    stairs: { up: 0.5, down: 0.4 },
+    stairs: { up: 0.5, down: 0.4, minCmd: 0.2 },
   },
   flat: {
     onnx: 'sim/policies/g1/mjlab_velocity_flat.onnx',

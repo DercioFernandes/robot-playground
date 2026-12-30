@@ -47,6 +47,8 @@ export interface StairPlan {
   exit: StairPose;
   /** Forward speed on the flight (m/s). */
   speed: number;
+  /** Smallest command the policy responds to (m/s, rad/s), for small corrections. */
+  minCmd: number;
 }
 
 /** The stair flight linking two floors, if the scene annotates one. */
@@ -61,7 +63,7 @@ export function planStairs(doc: RegionsDoc, from: string, to: string, skill: Sta
   const za = doc.floors.find((f) => f.id === from)?.z, zb = doc.floors.find((f) => f.id === to)?.z;
   if (!conn || !flight || !a || !b || za === undefined || zb === undefined || za === zb) return null;
   const dir = zb > za ? 'up' : 'down';
-  return { connection: conn, flight, from, to, dir, entry: a.entry, exit: b.exit, speed: dir === 'up' ? skill.up : skill.down };
+  return { connection: conn, flight, from, to, dir, entry: a.entry, exit: b.exit, speed: dir === 'up' ? skill.up : skill.down, minCmd: skill.minCmd ?? 0.1 };
 }
 
 export type StairPhase = 'align' | 'flight' | 'arrive' | 'settle' | 'done' | 'failed';
@@ -230,9 +232,14 @@ export class StairTraversal {
         const c = this.coords(pose);
         a = c.a;
         l = c.l;
+        // Proportional, with a floor on the magnitude outside the tolerance: walking
+        // policies ignore very small commands (the G1 FPM stands still below ~0.15 m/s).
+        const lo = this.plan.minCmd;
+        const push = (err: number, tol: number, k: number, hi: number) =>
+          Math.abs(err) <= tol ? 0 : -Math.sign(err) * clamp(k * Math.abs(err), lo, Math.max(lo, hi));
         if (Math.abs(c.e) > 0.25) cmd = [0, 0, clamp(1.5 * c.e, -0.6, 0.6)];
-        else cmd = [clamp(-1.0 * c.a, -0.2, 0.2), clamp(-1.2 * c.l, -0.15, 0.15), clamp(1.5 * c.e, -0.4, 0.4)];
-        const ok = Math.abs(c.a) < 0.12 && Math.abs(c.l) < 0.05 && Math.abs(c.e) < 0.05 && (p.amcl?.spread.xy ?? 1) < 0.15;
+        else cmd = [push(c.a, 0.1, 1.0, 0.2), push(c.l, 0.035, 1.2, 0.18), -push(c.e, 0.03, 1.5, 0.4)];
+        const ok = Math.abs(c.a) < 0.15 && Math.abs(c.l) < 0.06 && Math.abs(c.e) < 0.06 && (p.amcl?.spread.xy ?? 1) < 0.15;
         if (!ok) this.alignedSince = -1;
         else if (this.alignedSince < 0) this.alignedSince = now;
         if (ok && now - this.alignedSince > 0.6) {
@@ -300,12 +307,14 @@ export class StairTraversal {
         const vy = clamp(1.0 * lat, -0.2, 0.2);
         let vx = this.plan.speed;
         if (this.phase === 'arrive') {
-          vx = Math.min(vx, Math.max(0.15, 0.8 * rem));
+          vx = Math.min(vx, Math.max(this.plan.minCmd + 0.05, 0.8 * rem));
           const level = -ctl.sensors.gravity[2] > LEVEL_COS;
           this.levelSince = level ? (this.levelSince < 0 ? now : this.levelSince) : -1;
           const guard = this.levelSince >= 0 && now - this.levelSince > 0.4 && this.wallAhead();
-          if (rem <= 0.03 || guard || c.a > this.length + 0.8) {
-            this.log(`stop: rem ${rem.toFixed(2)}${guard ? ' (wall guard)' : ''} dz ${dz.toFixed(2)}`);
+          // stalled just short of the exit (a doorway jamb, the policy's dead band): close enough
+          const stalled = rem < 0.35 && now - this.progressAt > 3;
+          if (rem <= 0.05 || guard || stalled || c.a > this.length + 0.8) {
+            this.log(`stop: rem ${rem.toFixed(2)}${guard ? ' (wall guard)' : stalled ? ' (stalled)' : ''} dz ${dz.toFixed(2)}`);
             this.settleUpdates0 = p.amcl?.updates ?? 0;
             this.setPhase('settle', 'Checking where it is on this floor');
             cmd = [0, 0, 0];
