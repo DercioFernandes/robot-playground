@@ -286,7 +286,7 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
   - Not on the saved maps: `front_terrace` (Go2 f2, SLAM drifted there), `bedroom_2` (G1 f2, operator trapped), side yard (G1 f1). They show as "not mapped".
   - Go2 reaches the butler's pantry via the kitchen: its door from the dining side is drawn closed in the wall line.
   - No global relocalization: if the robot falls down the stairwell, localization does not recover without a reset.
-  - The classical stack doesn't handle stairs (blocked in the room graph).
+  - ~~The classical stack doesn't handle stairs.~~ It does since 2026-12-30 for stair-capable policies; see "Multi-floor navigation".
 
 - **Navigation limits (milestone 2):**
   - No loop closure, so maps bend about 0.4 m across the house yards.
@@ -296,10 +296,10 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
   - The fence is an invisible collider wall, which the LiDAR sees as a solid line.
   - The operator autopilot gives up on a few targets (fireplace nook, driveway, side yard) where the G1 bumps furniture; their corners are mapped less fully.
 
-- **Stairs:** the G1 policy can't climb them. The Go2 now runs the blind MoE-CTS policy, which climbs the beach villa stairs about 3 times in 4 and the house stairs 7/10 (see "Go2 stair policy" below). Stair connections stay `traversable: false` until the planner handles stairs, and "Teleport to floor" still stands in for them.
+- **Stairs:** the G1 policy can't climb them. The Go2 now runs the blind MoE-CTS policy, which climbs the beach villa stairs about 3 times in 4 and the house stairs 7/10 (see "Go2 stair policy" below). Stair connections stay `traversable: false` (not every policy climbs); Classical navigation plans through them for stair-capable policies ("Multi-floor navigation"). "Teleport to floor" is still offered for the others.
   - The park steps (3.5 cm rise) stopped the old Go2 flat policy; not re-tested with MoE-CTS.
 - **Stairs can't be climbed** with the default policies, which are flat-terrain blind policies. The perceptive FPM policy (`?policy=fpm`, G1) climbs the house stairs with the robot's own sensors and depth map: 10/10 up, 8/10 down. See "FPM policy" below; it is not the default yet because it falls when driven into walls.
-  - The house stairs are marked `traversable: false`, and "Teleport to floor" (labelled temporary) stands in for them.
+  - The stairs are marked `traversable: false`; the navigator overrides that for policies with a `stairs` skill. "Teleport to floor" (labelled temporary) stands in for the others.
   - The park steps (3.5 cm rise) stop the Go2. The rubble is reduced to 1–2.4 cm slabs, which it handles.
   - Fix: a rough-terrain policy with a height-scan observation term.
 - **The G1 rough policy isn't used:** it needs a height scan, which needs a ray-cast observation term.
@@ -337,7 +337,7 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
      - The Claude agent is a **separate, agentic way of navigating**, not a caller of the classical planner. Do **not** wire agent tools into the classical stack.
      - Agent mode needs only the robot interface: camera feed, LiDAR sweeps, IMU and odometry estimates, and `setVelocityCommand`. No ground truth.
      - The owner builds the agent. The `go_to` entry in the `AGENT_TOOLS` stub (`src/agent/AgentBridge.ts`) assumes the classical planner; leave it for the owner to replace.
-   - Stairs stay blocked; no teleporting.
+   - Stairs: done for stair-capable policies (2026-12-30, "Multi-floor navigation"); the agent layer does not use them yet.
 2. **Stair-capable locomotion:** add a `height_scan` observation term using `mj_ray` on a grid, and train or borrow a rough-terrain G1/Go2 policy. Then set the stair connections to traversable.
 3. **AgentBridge:** an LLM tool-use loop over `AGENT_TOOLS` and a chat panel, calling Claude through `src/agent/transport.ts` → `proxy/` (the key stays in the Worker; $10/month workspace cap). Setup in `docs/AGENT_PROXY.md`.
 4. **Drop in SuperMimic:** run `policy_config.py`, register any new observation terms, and add a `set_style` switch.
@@ -475,8 +475,7 @@ All three walk at 200 sim steps/s and 60 render fps, with MoE-CTS inference at 0
   - Real stairs usually have nosing, so this is a genuine limit of a blind policy. A height-scan or depth policy would be the real fix.
   - Scene files belong to the scenes branch; nothing was changed there except the `regions.json` notes.
 - **Classical navigation:**
-  - Stair connections are still `traversable: false`.
-  - To climb, nav needs: align at the stair foot, then a slow constant forward command with heading hold (0.3–0.5 m/s), and know when the floor has changed (z from odometry or the attitude estimate).
+  - Done 2026-12-30: see "Multi-floor navigation" (align at the entry, 0.3 m/s up / 0.4 m/s down with heading hold, floor change from odometry).
   - The follower's speeds and stop behaviour were tuned on the old policy and are not re-checked with MoE-CTS.
 - **Agent mode** with MoE-CTS is not tested.
 - **Not done:** the latency tolerance check (training covered 0–20 ms; the catalog uses 5 ms) and the park steps re-test.
@@ -564,8 +563,8 @@ Flat ground, closed loop, real sensors (measured vx, vy, wz):
    - Against it: it falls when driven into a wall at 0.8 m/s, which manual WASD driving does all the time.
    - Make it the default once a wall guard exists (scan-based slow-down for manual driving, or the Phase 2 nav guard). Then push descent reliability further, e.g. a slower descent command, which the tests did not try (fixed at 0.5 m/s).
 2. **Beach villa down is 3/10, even with truth terrain.** Its 0.23 m treads are below FPM's training range (0.25–0.30 m), so this is a policy limit, not perception.
-3. The tests steer with the true pose to stay on the stair centre line (test harness, not the robot). The Phase 2 classical stack must do this from localization.
-4. The stairs stay `traversable: false` in regions/metadata. The default policy still can't climb. Phase 2 should make stair edges traversable when the FPM policy is active.
+3. The tests steer with the true pose to stay on the stair centre line (test harness, not the robot). The classical stack now does it from the robot's own estimates ("Multi-floor navigation").
+4. Done: the navigator plans through stair connections when the active policy has a `stairs` skill (FPM does); `traversable` stays false in regions.json for the others.
 5. Odometry still drifts on the flight: about 0.4 m xy and 0.1–0.3 m z over the house descent. That is harmless for the robot-centric map, which only needs consistency over a second or two, but matters for global localization.
 
 ### Files

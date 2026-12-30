@@ -153,11 +153,16 @@
     return out;
   }
 
-  async function run({ low, high, n = 5, seed = 7, limit = 150, jitter = 0.15, first = 'low', timeScale = 1, shots = false, tag, trace = false, est } = {}) {
+  async function run({ low, high, n = 5, seed = 7, limit = 150, jitter = 0.15, first = 'low', timeScale = 1, shots = false, tag, trace = false, est, skill } = {}) {
     const r = rt();
+    const q = new URLSearchParams(location.search);
     // dev experiments only: override velocity-estimator fields (private at compile time)
     if (est) Object.assign(r.controller.sensors.estimator, est);
-    const q = new URLSearchParams(location.search);
+    // dev experiments only: override the policy's stair skill (speeds) for this page
+    if (skill) {
+      const cat = await import('/src/config/catalog.ts');
+      Object.assign(cat.ROBOTS[q.get('robot')].policy.stairs, skill);
+    }
     const doc = pg().regions();
     if (!doc) throw new Error('no regions');
     r.timeScale = timeScale;
