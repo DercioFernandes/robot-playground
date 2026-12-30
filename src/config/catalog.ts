@@ -121,7 +121,9 @@ export const G1_DEFAULT_POLICY = 'fpm';
 function g1Estimator(): EstimatorConfig {
   const base: EstimatorConfig = { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'], stanceSigma: 0.01, consistencySigma: 0.2, robustGain: true };
   if (g1Policy() !== G1_POLICIES.fpm) return base;
-  return { ...base, attitudeKp: 0.3, attitudeAccComp: true, contactFromTorque: true };
+  // stanceGate: stair descents have short flight phases where the torque-based load still
+  // reads a lifting foot as loaded; leg odometry then lagged ~0.1 m/s (NOTES.md "FPM policy", descent).
+  return { ...base, attitudeKp: 0.3, attitudeAccComp: true, contactFromTorque: true, stanceGate: 0.4 };
 }
 
 function g1Policy(): PolicyEntry {

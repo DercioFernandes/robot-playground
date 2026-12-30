@@ -74,6 +74,112 @@
     return n;
   }
 
+
+  // --- Diagnostics (test harness only: reads the simulator's truth to score) ---------
+
+  /** Ray-cast truth heights relative to the true torso, like TruthTerrain (dev only). */
+  function truthHeights(body) {
+    const { mj, model: m, data: d } = rt().handles;
+    let px = 0, py = 0, pz = 0, c = 1, s = 0;
+    return {
+      begin() {
+        const xp = d.xpos, xm = d.xmat;
+        px = xp[body * 3]; py = xp[body * 3 + 1]; pz = xp[body * 3 + 2];
+        const yaw = Math.atan2(xm[body * 9 + 3], xm[body * 9]);
+        c = Math.cos(yaw); s = Math.sin(yaw);
+      },
+      ground(x, y) {
+        const wx = px + c * x - s * y, wy = py + s * x + c * y, z0 = pz + 0.3;
+        const dd = mj.mj_ray(m, d, [wx, wy, z0], [0, 0, -1], [1, 1, 0, 0, 0, 0], true, -1, null, null);
+        return dd >= 0 ? z0 - dd - pz : NaN;
+      },
+      world(x, y) { return [px + c * x - s * y, py + s * x + c * y]; },
+    };
+  }
+
+  /**
+   * Wrap the robot's terrain source: the policy still gets the map's heights, and the
+   * truth heights at the same scanner-frame cells are recorded alongside (diagnosis only).
+   */
+  function installDiag(cfg) {
+    const ctl = rt().controller, fh = ctl.foothold;
+    const base = fh.terrain;
+    const truth = truthHeights(fh.frame.body);
+    const n = cfg.patch * cfg.patch;
+    const rec = new Float64Array(2 * n);
+    const cells = new Float64Array(4 * n);
+    let k = 0;
+    const w = {
+      kind: base.kind,
+      begin() { base.begin(); truth.begin(); k = 0; },
+      ground(x, y) {
+        const v = base.ground(x, y);
+        if (k < 2 * n) {
+          const [wx, wy] = truth.world(x, y);
+          cells[2 * k] = wx; cells[2 * k + 1] = wy;
+          rec[k++] = -truth.ground(x, y) - cfg.offset;
+        }
+        return v;
+      },
+      reset() { base.reset(); },
+    };
+    ctl.setTerrain(w);
+    return { rec, cells, n, base };
+  }
+
+  /** Per-control-step diagnostics: patch error per foot, estimate errors. */
+  function diagStep(D) {
+    const r = rt(), ctl = r.controller, s = ctl.sensors, { mj, model: m, data: d } = r.handles;
+    const fh = ctl.foothold, n = D.n;
+    const out = { t: +ctl.getState().simTime.toFixed(2) };
+    const p = ctl.getBasePose();
+    out.pos = p.position.map((v) => +v.toFixed(3));
+    for (let f = 0; f < 2; f++) {
+      let sa = 0, ss = 0, mx = 0, c3 = 0, c3n = 0;
+      for (let i = 0; i < n; i++) {
+        const e = fh.patch[f * n + i] - D.rec[f * n + i]; // + = map says lower ground than truth
+        if (!Number.isFinite(e)) continue;
+        sa += Math.abs(e); ss += e;
+        if (Math.abs(e) > Math.abs(mx)) mx = e;
+        const dx = Math.floor(i / 7) - 3, dy = (i % 7) - 3;
+        if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) { c3 += e; c3n++; }
+      }
+      out[f ? 'R' : 'L'] = { mae: +(sa / n).toFixed(3), mean: +(ss / n).toFixed(3), max: +mx.toFixed(3), c3: +(c3 / c3n).toFixed(3), fx: +fh.pred[2 * f].toFixed(2), fy: +fh.pred[2 * f + 1].toFixed(2) };
+    }
+    // velocity estimate vs truth (IMU frame), gravity error (deg)
+    D.velAdr ??= m.sensor_adr[mj.mj_name2id(m, mj.mjtObj.mjOBJ_SENSOR.value, 'imu_lin_vel')];
+    D.imuSite ??= mj.mj_name2id(m, mj.mjtObj.mjOBJ_SITE.value, 'imu_in_pelvis') >= 0 ? mj.mj_name2id(m, mj.mjtObj.mjOBJ_SITE.value, 'imu_in_pelvis') : mj.mj_name2id(m, mj.mjtObj.mjOBJ_SITE.value, 'imu');
+    const ev = s.linVel(), tv = d.sensordata.subarray(D.velAdr, D.velAdr + 3);
+    out.ve = [0, 1, 2].map((i) => +(ev[i] - tv[i]).toFixed(3));
+    // odometry (+ map correction) minus the true IMU position, world axes
+    const tp = s.trueImuPose(), el = r.elevation;
+    out.oe = [+(s.odom.x + (el?.corr[0] ?? 0) - tp.x).toFixed(3), +(s.odom.y + (el?.corr[1] ?? 0) - tp.y).toFixed(3), +(s.odom.z + (el?.corr[2] ?? 0) - tp.z).toFixed(3)];
+    if (D.imuSite >= 0) {
+      const R = d.site_xmat.subarray(D.imuSite * 9, D.imuSite * 9 + 9);
+      const tg = [-R[6], -R[7], -R[8]], g = s.gravity;
+      out.ge = +((Math.acos(Math.min(1, tg[0] * g[0] + tg[1] * g[1] + tg[2] * g[2])) * 180) / Math.PI).toFixed(2);
+    }
+    return out;
+  }
+
+  function oraclePose() {
+    const r = rt(), s = r.controller.sensors, { mj, model: m, data: d } = r.handles;
+    const site = mj.mj_name2id(m, mj.mjtObj.mjOBJ_SITE.value, 'imu_in_pelvis');
+    const rot = s.imuToOdomRotation, odom = s.odom;
+    s.imuToOdomRotation = () => Array.from(d.site_xmat.subarray(site * 9, site * 9 + 9));
+    const P = (i) => d.site_xpos[site * 3 + i];
+    s.odom = { get x() { return P(0); }, set x(_) {}, get y() { return P(1); }, set y(_) {}, get z() { return P(2); }, set z(_) {},
+      get yaw() { return Math.atan2(d.site_xmat[site * 9 + 3], d.site_xmat[site * 9]); }, set yaw(_) {} };
+    return () => { s.imuToOdomRotation = rot; s.odom = odom; };
+  }
+
+  /** Copy of the two 7x7 patches (map, truth) for the failure dump. */
+  function patchDump(D) {
+    const fh = rt().controller.foothold, n = D.n;
+    const rows = (a, off) => Array.from({ length: 7 }, (_, i) => Array.from({ length: 7 }, (_, j) => +a[off + i * 7 + j].toFixed(2)));
+    return { L: { map: rows(fh.patch, 0), truth: rows(D.rec, 0) }, R: { map: rows(fh.patch, n), truth: rows(D.rec, n) }, cellL0: [+D.cells[0].toFixed(2), +D.cells[1].toFixed(2)], cellR0: [+D.cells[2 * n].toFixed(2), +D.cells[2 * n + 1].toFixed(2)] };
+  }
+
   /** One trial: place, settle, walk the flight with operator steering. */
   async function trial(scene, dir, opts, rand) {
     const r = rt(), ctl = r.controller;
@@ -89,8 +195,23 @@
     let cmd = [0, 0, 0];
     let strikes = 0, wasStrike = false, maxTilt = 0, limited = 0, walking = 0, firstLimit = null;
     const speed = opts.speed ?? 0.5;
+    const D = opts.D;
+    const hist = [];
+    let worst = null, worstE = 0, sumAbs = 0, cnt = 0, sumVe = 0, sumGe = 0, sumMean = 0;
+    const veSum = [0, 0, 0];
     r.autopilot = (_t, dt) => {
       simRun += dt;
+      if (D && cmd[0] !== 0) {
+        const o = diagStep(D);
+        hist.push(o);
+        if (hist.length > 150) hist.shift();
+        const e = Math.max(o.L.mae, o.R.mae);
+        sumAbs += (o.L.mae + o.R.mae) / 2; cnt++;
+        sumVe += o.ve[0] ** 2 + o.ve[1] ** 2; sumGe += (o.ge ?? 0) ** 2;
+        sumMean += (o.L.mean + o.R.mean) / 2;
+        for (let i = 0; i < 3; i++) veSum[i] += o.ve[i];
+        if (!ctl.isFallen() && e > worstE) { worstE = e; worst = { at: o, patches: patchDump(D) }; }
+      }
       const p = ctl.getBasePose();
       if (cmd[0] !== 0) {
         // operator: hold the heading, stay on the centre line
@@ -140,7 +261,16 @@
     const p = ctl.getBasePose().position;
     // realtime factor over the trial: below ~0.9 the machine was contended (re-run before counting)
     const rtf = simRun / ((performance.now() - wall0) / 1000);
-    return { ok: ok && !fallen, fallen, t: +t.toFixed(1), rtf: +rtf.toFixed(2), strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), guardPct: Math.round((100 * limited) / Math.max(1, walking)), firstLimit, end: p.map((v) => +v.toFixed(2)) };
+    let diag;
+    if (D) {
+      diag = { patchMae: +(sumAbs / Math.max(1, cnt)).toFixed(3), veRms: +Math.sqrt(sumVe / Math.max(1, cnt)).toFixed(3), geRms: +Math.sqrt(sumGe / Math.max(1, cnt)).toFixed(2), veMean: veSum.map((v) => +(v / Math.max(1, cnt)).toFixed(3)), patchMean: +(sumMean / Math.max(1, cnt)).toFixed(3), worstMae: +worstE.toFixed(3) };
+      if (!(ok && !fallen) || opts.dumpAll) {
+        // last 2.5 s every 0.1 s, plus the worst patch moment
+        diag.tail = hist.filter((_, i) => (hist.length - 1 - i) % 5 === 0);
+        diag.worst = worst;
+      }
+    }
+    return { ok: ok && !fallen, fallen, t: +t.toFixed(1), rtf: +(rtf / (r.timeScale || 1)).toFixed(2), diag, strikes, maxTiltDeg: +((maxTilt * 180) / Math.PI).toFixed(1), guardPct: Math.round((100 * limited) / Math.max(1, walking)), firstLimit, end: p.map((v) => +v.toFixed(2)) };
   }
 
   async function stairs({ dir = 'up', n = 10, terrain = 'sensor', seed = 1, ...opts } = {}) {
@@ -154,6 +284,24 @@
     // guard: the manual-driving collision guard also filters this operator's commands
     const prevGuard = r.commandGuard;
     if (opts.guard) r.commandGuard = 'always';
+    const prevTs = r.timeScale;
+    if (opts.timeScale) r.timeScale = opts.timeScale;
+    // hideGlass (diagnosis): the balustrade colliders still stop the body but no ray sees them
+    const glass = [];
+    if (opts.hideGlass) {
+      const { mj, model: m } = r.handles;
+      for (let g = 0; g < m.ngeom; g++) if (/stairglass_col/.test(mj.mj_id2name(m, mj.mjtObj.mjOBJ_GEOM.value, g) ?? '')) { glass.push([g, m.geom_group[g]]); m.geom_group[g] = 3; }
+    }
+    // map (diagnosis / tuning): ElevationMap fields for this batch, e.g. { register: true }
+    const prevMap = {};
+    if (opts.map && r.elevation) for (const [k, v] of Object.entries(opts.map)) { prevMap[k] = r.elevation[k]; r.elevation[k] = v; }
+    // est (A/B): BaseVelocityEstimator fields for this batch, e.g. { gate: 0 }
+    const est = r.controller.sensors?.estimator, prevEst = {};
+    if (opts.est && est) for (const [k, v] of Object.entries(opts.est)) { prevEst[k] = est[k]; est[k] = v; }
+    if (opts.diag) opts.D = installDiag(r.controller.getPolicyConfig().foothold);
+    // oraclePose (diagnosis): the elevation map is built and read with the true IMU pose
+    // (odometry and attitude replaced for the map only; the policy keeps its estimates)
+    const undoOracle = opts.oraclePose ? oraclePose() : null;
     const rand = rng(seed);
     const trials = [];
     const fps = [];
@@ -165,8 +313,21 @@
     r.onFrame = prevFrame;
     r.autoResetAfter = prevReset;
     r.commandGuard = prevGuard;
+    r.timeScale = prevTs;
+    undoOracle?.();
+    if (r.elevation) Object.assign(r.elevation, prevMap);
+    if (est) Object.assign(est, prevEst);
+    for (const [g, grp] of glass) r.handles.model.geom_group[g] = grp;
+    if (opts.D) { r.setTerrainMode(terrain); delete opts.D; }
+    const ds = trials.filter((t) => t.diag);
+    const avg = (f, set) => (set.length ? +(set.reduce((a, t) => a + f(t), 0) / set.length).toFixed(3) : null);
     return {
-      scene, dir, terrain, guard: !!opts.guard, sensors: r.controller.getSensorMode(),
+      scene, dir, terrain, guard: !!opts.guard, speed: opts.speed ?? 0.5, map: opts.map, est: opts.est, gate: est?.gate, oraclePose: !!opts.oraclePose, hideGlass: !!opts.hideGlass, seed, timeScale: opts.timeScale ?? 1,
+      diagSummary: ds.length ? {
+        okPatchMae: avg((t) => t.diag.patchMae, ds.filter((t) => t.ok)), failPatchMae: avg((t) => t.diag.patchMae, ds.filter((t) => !t.ok)),
+        okWorst: avg((t) => t.diag.worstMae, ds.filter((t) => t.ok)), failWorst: avg((t) => t.diag.worstMae, ds.filter((t) => !t.ok)),
+        okVe: avg((t) => t.diag.veRms, ds.filter((t) => t.ok)), failVe: avg((t) => t.diag.veRms, ds.filter((t) => !t.ok)),
+      } : undefined, sensors: r.controller.getSensorMode(),
       success: trials.filter((t) => t.ok).length, falls: trials.filter((t) => t.fallen).length, n,
       strikes: trials.reduce((a, t) => a + t.strikes, 0),
       meanFps: +(fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(0),
@@ -270,5 +431,89 @@
     return { policy: ctl.getPolicyConfig().onnx, guard, falls: out.filter((o) => o.fallen).length, n: out.length, trials: out };
   }
 
-  window.__fpm = { stairs, flat, wall, wallAhead, STAIRS };
+
+  /**
+   * Estimator diagnosis on a descent (truth only to score): per control step the
+   * velocity estimate and leg-odometry errors, stance weights, torque-estimated loads
+   * and CoP, and the true slip of each foot's contact patch (heading frame).
+   */
+  async function estDiag({ dir = 'down', terrain = 'truth', seed = 3, n = 1, timeScale = 2, speed = 0.5, est = {} } = {}) {
+    const r = rt(), ctl = r.controller, s = ctl.sensors, { mj, model: m, data: d } = r.handles;
+    Object.assign(s.estimator, est);
+    const scene = r.scene.id, S = STAIRS[scene][dir], cx = STAIRS[scene].cx;
+    const prevAuto = r.autopilot, prevFrame = r.onFrame, prevReset = r.autoResetAfter, prevTs = r.timeScale;
+    r.onFrame = () => {}; r.autoResetAfter = 0; r.timeScale = timeScale; r.setTerrainMode(terrain);
+    const ankles = ['left_ankle_roll_link', 'right_ankle_roll_link'].map((nm) => mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY.value, nm));
+    const velAdr = m.sensor_adr[mj.mj_name2id(m, mj.mjtObj.mjOBJ_SENSOR.value, 'imu_lin_vel')];
+    const rand = rng(seed);
+    const runs = [];
+    for (let k = 0; k < n; k++) {
+      const x = cx + (rand() - 0.5) * 0.12, y = S.y + (rand() - 0.5) * 0.16, yaw = S.yaw + (rand() - 0.5) * 0.16;
+      r.teleport(x, y, ctl.getSpawnHeightNear([x, y, S.floor + 0.5]), yaw);
+      let go = false;
+      const rows = [];
+      let prevLoc = [null, null];
+      r.autopilot = () => {
+        const p = ctl.getBasePose();
+        if (go) {
+          const eYaw = wrap(S.yaw - p.yaw), sgn = Math.sin(S.yaw) > 0 ? 1 : -1, lat = -sgn * (cx - p.position[0]);
+          ctl.setVelocityCommand(speed, Math.max(-0.2, Math.min(0.2, lat)), Math.max(-0.6, Math.min(0.6, 1.5 * eYaw + 1.2 * lat)));
+        } else ctl.setVelocityCommand(0, 0, 0);
+        // true contact centroid per foot (world) -> foot-local; slip from last step's material point
+        const sum = [[0, 0, 0, 0], [0, 0, 0, 0]];
+        const list = d.contact;
+        try {
+          for (let i = 0; i < d.ncon; i++) {
+            const c = list.get(i);
+            for (let f = 0; f < 2; f++) {
+              if (m.geom_bodyid[c.geom1] === ankles[f] || m.geom_bodyid[c.geom2] === ankles[f]) {
+                sum[f][0] += c.pos[0]; sum[f][1] += c.pos[1]; sum[f][2] += c.pos[2]; sum[f][3]++;
+              }
+            }
+          }
+        } finally { list.delete?.(); }
+        const ch = Math.cos(p.yaw), sh = Math.sin(p.yaw);
+        const row = { t: +ctl.getState().simTime.toFixed(3), y: +p.position[1].toFixed(3), go };
+        const tv = d.sensordata.subarray(velAdr, velAdr + 3), ev = s.estimator.v, vl = s.estimator.vLeg;
+        row.ve = +(ev[0] - tv[0]).toFixed(3); row.vle = +(vl[0] - tv[0]).toFixed(3); row.vtx = +tv[0].toFixed(3);
+        row.vez = +(ev[2] - tv[2]).toFixed(3);
+        row.w = s.estimator.stance.map((v) => +v.toFixed(2));
+        row.fz = s.loads.feet.map((f) => Math.round(f.fz));
+        row.cop = s.loads.feet.map((f) => +f.cop[0].toFixed(3));
+        row.slip = [0, 1].map((f) => {
+          const b = ankles[f], xp = d.xpos.subarray(b * 3, b * 3 + 3), R = d.xmat.subarray(b * 9, b * 9 + 9);
+          let out = null;
+          if (prevLoc[f]) {
+            const L = prevLoc[f].loc;
+            const wx = xp[0] + R[0] * L[0] + R[1] * L[1] + R[2] * L[2], wy = xp[1] + R[3] * L[0] + R[4] * L[1] + R[5] * L[2];
+            const dt = row.t - prevLoc[f].t;
+            const vx = (wx - prevLoc[f].w[0]) / dt, vy = (wy - prevLoc[f].w[1]) / dt;
+            out = +(ch * vx + sh * vy).toFixed(3); // forward slip (heading frame)
+          }
+          if (sum[f][3] > 0) {
+            const c = [sum[f][0] / sum[f][3] - xp[0], sum[f][1] / sum[f][3] - xp[1], sum[f][2] / sum[f][3] - xp[2]];
+            const loc = [R[0] * c[0] + R[3] * c[1] + R[6] * c[2], R[1] * c[0] + R[4] * c[1] + R[7] * c[2], R[2] * c[0] + R[5] * c[1] + R[8] * c[2]];
+            prevLoc[f] = { loc, w: [sum[f][0] / sum[f][3], sum[f][1] / sum[f][3]], t: row.t };
+          } else prevLoc[f] = null;
+          return out;
+        });
+        row.nc = [sum[0][3], sum[1][3]];
+        rows.push(row);
+      };
+      await simWait(1.5);
+      go = true;
+      const t0 = ctl.getState().simTime;
+      while (!ctl.isFallen() && ctl.getState().simTime - t0 < 14) {
+        const pz = ctl.getBasePose().position;
+        if (Math.sin(S.yaw) * (pz[1] - S.goalY) > 0.3) break;
+        await simWait(0.1);
+      }
+      go = false;
+      runs.push({ fallen: ctl.isFallen(), rows: rows.filter((q) => q.go) });
+    }
+    r.autopilot = prevAuto; r.onFrame = prevFrame; r.autoResetAfter = prevReset; r.timeScale = prevTs; r.setTerrainMode('sensor');
+    return runs;
+  }
+
+  window.__fpm = { stairs, flat, wall, wallAhead, estDiag, STAIRS };
 })();

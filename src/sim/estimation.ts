@@ -57,6 +57,17 @@ export interface EstimatorConfig {
    * (so heel-to-toe roll is not read as body motion).
    */
   contactFromTorque?: boolean | ContactConfig;
+  /**
+   * With foot loads: hard stance gate (m/s, 0 = off). A loaded foot is a velocity
+   * reference only if its leg-odometry velocity is within this of the IMU prediction.
+   * When no foot passes, the IMU prediction runs alone (a flight phase), for at most
+   * `stanceGateHold` s; after that every loaded foot counts again, so a drifted
+   * estimate recovers. Needed on stair descents: the torque-based load lags lift-off
+   * by 20-60 ms, and in the short flight phases (~20% of a descent) leg odometry then
+   * followed a swinging foot, 0.6-1.2 m/s off, and the estimate lagged ~0.1 m/s.
+   */
+  stanceGate?: number;
+  stanceGateHold?: number;
 }
 
 /** Per-foot contact from joint torques: stance weight (any scale) and contact point in the foot frame. */
@@ -94,6 +105,12 @@ export class BaseVelocityEstimator {
   readonly vLeg = new Float64Array(3);
   /** Stance weight per foot from the last step (sums to 1). */
   stance: number[] = [];
+  /** Hard stance gate (m/s, 0 = off) and its longest hold (s), see EstimatorConfig. */
+  gate: number;
+  private readonly maxHold: number;
+  private held = 0;
+  /** IMU samples run on the IMU prediction alone since the last reset (diagnostics). */
+  heldSteps = 0;
 
   constructor(cfg: EstimatorConfig) {
     this.sigma = cfg.stanceSigma ?? 0.002;
@@ -101,10 +118,14 @@ export class BaseVelocityEstimator {
     this.radius = cfg.footRadius ?? 0;
     this.consistency = cfg.consistencySigma ?? 0;
     this.robust = !!cfg.robustGain && this.consistency > 0;
+    this.gate = cfg.stanceGate ?? 0;
+    this.maxHold = cfg.stanceGateHold ?? 0.3;
   }
 
   /** Robot was reset: it starts standing still. */
   reset(): void {
+    this.heldSteps = 0;
+    this.held = 0;
     this.v.fill(0);
     this.vLeg.fill(0);
     this.prev = null;
@@ -159,9 +180,25 @@ export class BaseVelocityEstimator {
       });
       // Stance: lowest feet along gravity; with gating, also feet that agree with the IMU.
       const c2 = 2 * this.consistency * this.consistency;
-      const loadSum = contact ? contact.w.reduce((a, b) => a + Math.max(0, b), 0) : 0;
+      let cw = contact?.w;
+      if (contact && this.gate > 0) {
+        const g2 = this.gate * this.gate;
+        const ok = vFoot.map((e, k) => contact.w[k] > 0 && (e[0] - this.v[0]) ** 2 + (e[1] - this.v[1]) ** 2 + (e[2] - this.v[2]) ** 2 < g2);
+        if (ok.some(Boolean)) {
+          this.held = 0;
+          cw = contact.w.map((x, k) => (ok[k] ? x : 0));
+        } else if (this.held < this.maxHold) {
+          // flight phase (or a foot slipping): no velocity reference this sample
+          this.held += dt;
+          this.heldSteps++;
+          this.stance = feet.map(() => 0);
+          this.prev = feet.map((f) => ({ p: [f.p[0], f.p[1], f.p[2]] as V3, R: Array.from(f.R) }));
+          return;
+        }
+      }
+      const loadSum = cw ? cw.reduce((a, b) => a + Math.max(0, b), 0) : 0;
       const logW = depth.map((d, k) => {
-        let lw = loadSum > 0 ? Math.log(Math.max(0, contact!.w[k]) / loadSum + 1e-6) : (d - dMax) / this.sigma;
+        let lw = loadSum > 0 ? Math.log(Math.max(0, cw![k]) / loadSum + 1e-6) : (d - dMax) / this.sigma;
         if (c2 > 0) {
           const e = vFoot[k];
           lw -= ((e[0] - this.v[0]) ** 2 + (e[1] - this.v[1]) ** 2 + (e[2] - this.v[2]) ** 2) / c2;
