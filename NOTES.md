@@ -558,11 +558,63 @@ Flat ground, closed loop, real sensors (measured vx, vy, wz):
 - **Hallway wall case** (house, `flat` segments): FPM fell when the 0.8 m/s segment drove it into a wall (it stalled at 0.04 m/s, then fell). The flat policy stalls there without falling.
 
 ### Open issues
-1. ~~**Should FPM become the G1 default?**~~ Done on branch `wall-guard`, once the manual-driving collision guard stopped the wall falls (see "Wall guard"). Still open: descent reliability (about 55–65% on this branch, see there), e.g. a slower descent command, which the tests did not try (fixed at 0.5 m/s).
+1. ~~**Should FPM become the G1 default?**~~ Done on branch `wall-guard`, once the manual-driving collision guard stopped the wall falls (see "Wall guard"). Still open: descent reliability, now measured at **71% (57/80)**; cause found, not fixed (see "FPM descent investigation" below).
 2. **Beach villa down is 3/10, even with truth terrain.** Its 0.23 m treads are below FPM's training range (0.25–0.30 m), so this is a policy limit, not perception.
 3. The tests steer with the true pose to stay on the stair centre line (test harness, not the robot). The classical stack now does it from the robot's own estimates ("Multi-floor navigation").
 4. Done: the navigator plans through stair connections when the active policy has a `stairs` skill (FPM does); `traversable` stays false in regions.json for the others.
 5. Odometry still drifts on the flight: about 0.4 m xy and 0.1–0.3 m z over the house descent. That is harmless for the robot-centric map, which only needs consistency over a second or two, but matters for global localization.
+
+### FPM descent investigation (branch `fpm-descent`, 2026-12-30)
+
+**Result: cause found, no fix shipped.** The shipped code path is unchanged; the descent rate stays about 71%. Two fix attempts on the cause did not move the success rate (one also cost ascents), so work stopped there per the brief.
+
+Setup: `__fpm.stairs` on the house flight, 0.5 m/s, real sensors, n = 20 per batch, seeds 7 / 11 / 13, time scale 2 (realtime factor 0.95–1.0 in every batch), no console errors. Brackets are 95% Wilson intervals.
+
+| House descent condition | Success |
+|---|---|
+| Shipped (depth map + real sensors), pooled over 4 batches | **57/80 = 71% [61, 80]** (seed 7: 12 and 16, seed 11: 13, seed 13: 16, out of 20 each) |
+| Truth terrain (ray cast) | 20/20 [84, 100] |
+| Map built and read with the true IMU pose (`oraclePose`; the policy keeps its own velocity estimate) | **19/20 [76, 99]** |
+| Balustrade colliders invisible to rays, still solid (`hideGlass`) | 12/20 [39, 78] |
+| Command 0.4 m/s / 0.3 m/s | 9/20 [26, 66] / 17/20 [64, 95] |
+
+**Causal chain**: hypothesis (c), the state estimate on descent, is the root, and it reaches the policy through (d), the foothold patches. From the `diag` and `estDiag` logs (truth only for scoring):
+1. Going down, the FPM gait has short flight phases: no foot touches anything in **~20% of control steps** (60–160 ms each, while dropping to the next tread).
+2. The torque-based foot load (`contact.ts`) lags lift-off by 20–60 ms and reads 40–290 N on a foot in the air. Passing the IMU base acceleration into the torque balance did not remove it (tried, reverted); the lag comes from the leg's own fast acceleration at lift-off.
+3. So leg odometry follows a swinging foot in those steps: that leg velocity is 0.6–1.2 m/s off, which is 85% of the estimator's forward bias. With a foot truly in contact the leg estimate is within 0.02 m/s.
+4. The velocity estimate reads **0.05–0.27 m/s slow** on the flight (`veMean`). The bias is worst in the trials where the robot walks fast (descent in 5–9 s instead of 11–14 s). Those are the trials that fail, likely a feedback loop: the policy sees itself slower than commanded, speeds up and gets more flight phases. Odometry lags 0.3–0.7 m along the flight by the bottom.
+5. The elevation map is built in the odometry frame. A cell seen 0.5–1.5 s before a foot lands on it is read back shifted uphill by the drift in between. On a 0.2 / 0.25 m staircase that looks like the ground being **0.1–0.2 m higher than it is** (failing trials: whole-patch bias of −0.1 to −0.2 m before the fall; successful ones: about −0.01 m). The policy then misjudges the drop and falls.
+
+Map with the true pose (above) removes the patch bias (mean absolute patch error 0.049 → 0.025 m) and nearly every fall, so the remaining gap is odometry drift, not map representation.
+
+**Hypotheses rejected:**
+- *(a) Balustrade collider seen by the depth camera*: hiding it from every ray (it still stops the body) gave 12/20, the same as the shipped setup. Patch errors near the glass side were not elevated. With the robot centred, the glass sits 0.35 m from the right foot's patch centre, outside it.
+- *(b) Map edges and occlusion looking down the flight*: with the true pose the same map code (recency layer, erosion, hole fill) gives 19/20 and half the patch error. The edge handling is good enough; the pose fed to it is not.
+- *(e) Command speed*: 0.3 m/s gave 17/20 and 0.4 gave 9/20, against 0.5 at 12–16/20 in the same session. No monotonic trend at this n. Slower walking does mean fewer flight phases. The navigator's descent speed (`stairs.down` 0.4 in `catalog.ts`) belongs to the `stairs-nav` work and was not changed.
+
+**Fixes tried (none shipped):**
+1. **Hard stance gate** (`EstimatorConfig.stanceGate`, `estimation.ts`): a loaded foot counts as a velocity reference only if its leg velocity is within 0.4 m/s of the IMU prediction. With none, the IMU runs alone for up to 0.3 s. Velocity rms on the flight went 0.13 → 0.10 m/s and the forward bias 0.08 → 0.05 m/s (`estDiag`). Descent 47/60 = 78% [66, 87] against 71% [61, 80]: not significant. Ascent got worse, **12/20 against 19/20** (seed 13): stepping up also has phases where the loaded foot disagrees with the IMU. **Off by default** (gate 0 is the old code path); kept as an opt-in for further work (`est: { gate: 0.4 }` in the eval).
+2. **Scan-to-map registration with a horizontal search** (existing `register` / `registerXY`), with the gate: 10/20, worse.
+- Also tried and rejected in `estDiag`:
+  - "Ballistic" hold (keep the horizontal velocity while no foot is a reference): bias −0.15 m/s, and one fall even with truth terrain.
+  - Attitude acceleration compensation off: the descent attitude bias of about 1° went away, but descent fell to 19/40 = 48%, because a noisier attitude tilts the depth map.
+  - The base acceleration in the torque balance: no change in the phantom loads.
+
+**Next steps** (in order of expected value):
+- Contact detection that catches lift-off: a kinematic swing check (foot velocity relative to the body, foot height over the last stance), or gait phase from the policy's own output. Apply it to *flight* only, not to every disagreement (fix 1's ascent loss).
+- LiDAR-inertial odometry from the MID-360 (the real G1 does this with FAST-LIO) to bound drift on the flight.
+- A descent speed hint of 0.3 m/s for the stair skill (owner of `stairs-nav`), re-measured at n ≥ 40.
+
+**Other checks on the final code** (shipped path unchanged):
+- House ascent, seed 13: 19/20.
+- Beach villa descent, seed 7, for information: 4/10 (3/10 with the gate).
+- Flat ground, G1 FPM: 0.43 / 0.78 / turn 0.97 / arc 0.26, 0.57 / back −0.50 / side 0.24. G1 default (FPM) the same. Go2 MoE-CTS: 0.46 / 0.73 / 0.79 / 0.32, 0.52 / −0.48 / 0.29. Same as the tables above, no falls.
+- `npm run build` exits 0.
+
+**Harness** (`tools/fpm-eval.js`, all diagnosis only):
+- `stairs({ diag, hideGlass, oraclePose, timeScale, map, est, suite })`.
+- `estDiag({ terrain, n, est, suite })`.
+- Both are documented in the file header. `diag` wraps the terrain source so the policy still gets the map, and records the ray-cast truth at the same cells.
 
 ### Files
 New: `src/sim/foothold.ts`, `src/sim/elevation.ts`, `tools/fpm-eval.js`, `tools/fpm-runner.mjs`, `tools/model-prep/fpm_export.py`, `public/sim/policies/g1/fpm_g1.{onnx,json}`, `fpm_g1_foot_model.json`, `LICENSES/MIT-ETH-Zurich-FPM.txt`.
