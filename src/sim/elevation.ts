@@ -63,6 +63,17 @@ const GAIN = 0.5;
 const MEAN_N = 30;
 const MEAN_MIN = 3;
 const REG_RANGE = 2.5;
+/** Recency layer gain per return. */
+const RECENT_A = 0.2;
+/** Footprints: minimum load (N), steady control steps, max sole tilt (cos), sole samples (foot frame, m). */
+const FOOT_LOAD = 100;
+const FOOT_HOLD = 3;
+const FOOT_FLAT = Math.cos((6 * Math.PI) / 180);
+const SOLE_X = [-0.07, -0.035, 0, 0.035, 0.07];
+const SOLE_Y = [-0.02, 0, 0.02];
+/** Height anchoring gain per control step and outlier gate (m). */
+const ANCHOR_GAIN = 0.1;
+const ANCHOR_GATE = 0.15;
 
 export class ElevationMap implements TerrainHeights {
   readonly kind = 'sensor';
@@ -73,6 +84,9 @@ export class ElevationMap implements TerrainHeights {
   /** Plain running mean of every return per cell, for registration only. */
   private readonly zm = new Float32Array(N * N);
   private readonly nm = new Uint8Array(N * N);
+  /** Recency-weighted height (exponential average per return): newer views win, so
+   * odometry drift does not grow step edges the way the top-surface rule does. */
+  private readonly zr = new Float32Array(N * N);
   // scanner pose in the odometry frame (set by begin())
   private px = 0;
   private py = 0;
@@ -86,7 +100,9 @@ export class ElevationMap implements TerrainHeights {
   /** Registrations applied since the last reset (diagnostics). */
   registered = 0;
   /** Set false to fuse raw odometry (diagnostics). */
-  register = true;
+  register = false;
+  /** Erode raised areas by one cell in ground() (see there). */
+  erode = true;
   /** Also search horizontal offsets (false: height correction only). */
   registerXY = false;
   /** Fill small holes with the lowest known neighbour (true) or their mean (false). */
@@ -94,7 +110,16 @@ export class ElevationMap implements TerrainHeights {
   /** Register only against locally flat cells (corner spread below this, m; Infinity: all). */
   flatOnly = Infinity;
   /** Layer read by ground(): top-surface rule ('max') or plain running mean ('mean'). */
-  layer: 'max' | 'mean' = 'max';
+  layer: 'max' | 'mean' | 'recent' = 'recent';
+  /** Write the soles of flat, loaded feet into the map (proprioceptive terrain memory). */
+  footprints = false;
+  private readonly footHold = [0, 0];
+  /** Footprint cells written since the last reset (diagnostics). */
+  footCells = 0;
+  /** Height anchoring to the stance feet (see anchorToFeet). */
+  anchorZ = true;
+  private readonly anchorHold = [0, 0];
+  anchored = 0;
   private readonly buf = new Float32Array(BUF * 3);
   private nbuf = 0;
   private readonly res = new Float64Array(SAMPLE);
@@ -126,12 +151,18 @@ export class ElevationMap implements TerrainHeights {
     this.fused = 0;
     this.corr.fill(0);
     this.registered = 0;
+    this.footHold[0] = this.footHold[1] = 0;
+    this.anchorHold[0] = this.anchorHold[1] = 0;
+    this.anchored = 0;
+    this.footCells = 0;
     this.nbuf = 0;
   }
 
   private static cellKey(ix: number, iy: number): number {
-    // global cell id; the ring index is (ix mod N, iy mod N)
-    return ((ix + 32768) & 0xffff) * 65536 + ((iy + 32768) & 0xffff);
+    // Global cell id, as a signed 32-bit int so it survives the Int32Array round trip
+    // (the earlier "* 65536" form overflowed for ix >= 0: every cell east of x = 0
+    // read back as unknown). The ring index is (ix mod N, iy mod N).
+    return (((ix + 32768) & 0xffff) << 16) | ((iy + 32768) & 0xffff);
   }
 
   private static ring(ix: number, iy: number): number {
@@ -256,8 +287,10 @@ export class ElevationMap implements TerrainHeights {
       this.low[r] = 0;
       this.zm[r] = z;
       this.nm[r] = 1;
+      this.zr[r] = z;
       return;
     }
+    this.zr[r] += RECENT_A * (z - this.zr[r]);
     const nm = Math.min(this.nm[r] + 1, MEAN_N);
     this.nm[r] = nm;
     this.zm[r] += (z - this.zm[r]) / nm;
@@ -299,6 +332,79 @@ export class ElevationMap implements TerrainHeights {
     const yaw = Math.atan2(cy, cx);
     this.c = Math.cos(yaw);
     this.s = Math.sin(yaw);
+    if (this.footprints) this.writeFootprints(A);
+    if (this.anchorZ) this.anchorToFeet(A);
+  }
+
+  /**
+   * Height anchoring: a flat, loaded foot stands on the cell under its centre of
+   * pressure, and its sole height relative to the torso is known from encoder
+   * kinematics. Odometry drifts vertically on stairs; pull the map's height
+   * offset toward agreement so the treads around the feet keep the right height
+   * relative to the robot.
+   */
+  private anchorToFeet(A: number[]): void {
+    const s = this.sensors, loads = s.loads;
+    if (!loads || -s.gravity[2] < 0.85) return;
+    const feet = s.feetInImu(), g = s.gravity;
+    feet.forEach((f, k) => {
+      const L = loads.feet[k];
+      const R = f.R;
+      const flat = -(R[2] * g[0] + R[5] * g[1] + R[8] * g[2]) > FOOT_FLAT;
+      if (!L || !L.loaded || L.fz < FOOT_LOAD || !flat) {
+        this.anchorHold[k] = 0;
+        return;
+      }
+      if (++this.anchorHold[k] < FOOT_HOLD) return;
+      const c = L.cop;
+      const ix = f.p[0] + R[0] * c[0] + R[1] * c[1], iy = f.p[1] + R[3] * c[0] + R[4] * c[1], iz = f.p[2] + R[6] * c[0] + R[7] * c[1];
+      const X = s.odom.x + this.corr[0] + A[0] * ix + A[1] * iy + A[2] * iz;
+      const Y = s.odom.y + this.corr[1] + A[3] * ix + A[4] * iy + A[5] * iz;
+      const Z = s.odom.z + this.corr[2] + A[6] * ix + A[7] * iy + A[8] * iz;
+      const cell = this.layerZ(Math.floor(X / RES), Math.floor(Y / RES));
+      if (Number.isNaN(cell)) return;
+      const r = cell - Z;
+      if (Math.abs(r) > ANCHOR_GATE) return;
+      this.corr[2] += ANCHOR_GAIN * r;
+      this.anchored++;
+    });
+  }
+
+  /** A flat, loaded foot stands on the ground: its sole height is the terrain under it. */
+  private writeFootprints(A: number[]): void {
+    const s = this.sensors, loads = s.loads;
+    if (!loads || -s.gravity[2] < 0.85) return;
+    const feet = s.feetInImu(), g = s.gravity;
+    const ox = s.odom.x + this.corr[0], oy = s.odom.y + this.corr[1], oz = s.odom.z + this.corr[2];
+    feet.forEach((f, k) => {
+      const L = loads.feet[k];
+      const R = f.R;
+      // foot z axis (column 2) against "up" = -gravity
+      const flat = -(R[2] * g[0] + R[5] * g[1] + R[8] * g[2]) > FOOT_FLAT;
+      if (!L || !L.loaded || L.fz < FOOT_LOAD || !flat) {
+        this.footHold[k] = 0;
+        return;
+      }
+      if (++this.footHold[k] < FOOT_HOLD) return;
+      for (const lx of SOLE_X)
+        for (const ly of SOLE_Y) {
+          const ix = f.p[0] + R[0] * lx + R[1] * ly, iy = f.p[1] + R[3] * lx + R[4] * ly, iz = f.p[2] + R[6] * lx + R[7] * ly;
+          const X = ox + A[0] * ix + A[1] * iy + A[2] * iz;
+          const Y = oy + A[3] * ix + A[4] * iy + A[5] * iz;
+          const Z = oz + A[6] * ix + A[7] * iy + A[8] * iz;
+          this.setCell(Math.floor(X / RES), Math.floor(Y / RES), Z);
+        }
+    });
+  }
+
+  private setCell(ix: number, iy: number, z: number): void {
+    const r = ElevationMap.ring(ix, iy);
+    this.key[r] = ElevationMap.cellKey(ix, iy);
+    this.z[r] = this.zm[r] = this.zr[r] = z;
+    this.n[r] = MAX_N;
+    this.nm[r] = MEAN_N;
+    this.low[r] = 0;
+    this.footCells++;
   }
 
   /** Scanner pose in the odometry frame from the last begin() (x, y, z, yaw). */
@@ -309,13 +415,24 @@ export class ElevationMap implements TerrainHeights {
   private layerZ(ix: number, iy: number): number {
     if (this.layer === 'max') return this.cellZ(ix, iy);
     const r = ElevationMap.ring(ix, iy);
-    return this.key[r] === ElevationMap.cellKey(ix, iy) && this.nm[r] > 0 ? this.zm[r] : NaN;
+    if (this.key[r] !== ElevationMap.cellKey(ix, iy) || this.nm[r] === 0) return NaN;
+    return this.layer === 'recent' ? this.zr[r] : this.zm[r];
   }
 
   ground(x: number, y: number): number {
     const wx = this.px + this.c * x - this.s * y, wy = this.py + this.s * x + this.c * y;
     const ix = Math.floor(wx / RES), iy = Math.floor(wy / RES);
     let z = this.layerZ(ix, iy);
+    if (this.erode && !Number.isNaN(z)) {
+      // Lowest known value of the 3x3 block: shrinks raised areas by a cell, so a
+      // step's nosing never looks further out than it is (going down, a foot
+      // planned on an over-wide tread lands on air).
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const v = this.layerZ(ix + dx, iy + dy);
+          if (v < z) z = v;
+        }
+    }
     if (Number.isNaN(z)) {
       // Small holes: sparse returns, or the shadow just past a step's nosing when
       // looking down a flight. A shadow is lower than what casts it, so by default

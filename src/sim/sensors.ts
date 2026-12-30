@@ -126,6 +126,9 @@ export class SensorSuite {
   readonly loads: FootLoadEstimator | null = null;
   /** Use the foot loads for stance (tuning scripts can turn it off). */
   useLoads = true;
+  /** Stance weight = load^loadPower (sharper than linear: a lightly loaded, landing or
+   * lifting foot moves and should count little). */
+  loadPower = 1;
   private readonly accLin = new Float64Array(3);
   private readonly vPrev = new Float64Array(3);
 
@@ -314,7 +317,8 @@ export class SensorSuite {
     let contact: ContactInput | null = null;
     if (this.loads && this.useLoads && real) {
       this.loads.update(dt, this.attitude, this.gyro, this.encQ, this.encV, null);
-      contact = { w: this.loads.feet.map((f) => (f.loaded ? Math.max(f.fz, 1) : 0)), c: this.loads.feet.map((f) => f.cop) };
+      const pw = this.loadPower;
+      contact = { w: this.loads.feet.map((f) => (f.loaded ? Math.max(f.fz, 1) ** pw : 0)), c: this.loads.feet.map((f) => f.cop) };
     }
     this.estimator.step(dt, [this.gyro[0], this.gyro[1], this.gyro[2]], [this.accel[0], this.accel[1], this.accel[2]], g, this.lastFeet, contact);
     this.integrateOdometry(dt);
@@ -429,6 +433,11 @@ export class SensorSuite {
       wsum += w;
     });
     return wsum > 0.5 ? z / wsum : lowest === Infinity ? 0 : lowest;
+  }
+
+  /** Foot sites relative to the IMU from encoder kinematics (last IMU step). */
+  feetInImu(): readonly FootKinematics[] {
+    return this.lastFeet;
   }
 
   /** Attitude estimate applied to a vector in the IMU frame (for odometry). */
