@@ -222,7 +222,8 @@ export class MujocoRobotController implements RobotController {
     if (!this.ctx) throw new Error('Load a policy first');
     if (pilot) {
       this.policyMotors ??= this.readMotors();
-      this.writeMotors({ stiffness: STIFFNESS, damping: DAMPING, effort: EFFORT, armature: ARMATURE });
+      const p = this.sonicToPolicy();
+      this.writeMotors({ stiffness: p(STIFFNESS), damping: p(DAMPING), effort: p(EFFORT), armature: p(ARMATURE) });
       pilot.reset();
     } else if (this.policyMotors) {
       this.writeMotors(this.policyMotors);
@@ -230,6 +231,26 @@ export class MujocoRobotController implements RobotController {
       this.obs?.reset();
     }
     this.sonic = pilot;
+  }
+
+  /**
+   * SONIC works in MuJoCo joint order (robot.xml); the loaded policy may not (FPM uses
+   * Isaac Lab order). mjOrder[k] = index, in the policy's joint list, of the k-th joint in
+   * MuJoCo order (sorted by qpos address).
+   */
+  private mjOrder(): number[] {
+    const adr = this.ctx!.qposAdr;
+    return Array.from(adr.keys()).sort((a, b) => adr[a] - adr[b]);
+  }
+
+  /** Reorder a MuJoCo-order array (SONIC) into the policy's joint order. */
+  private sonicToPolicy(): (mj: ArrayLike<number>) => number[] {
+    const order = this.mjOrder();
+    return (mj) => {
+      const out = new Array<number>(order.length);
+      order.forEach((pi, k) => (out[pi] = mj[k]));
+      return out;
+    };
   }
 
   private readMotors(): MotorParams {
@@ -262,7 +283,9 @@ export class MujocoRobotController implements RobotController {
   }
 
   private sonicState(): SonicState {
-    const { qposAdr, dofAdr } = this.ctx!;
+    const order = this.mjOrder();
+    const qposAdr = order.map((i) => this.ctx!.qposAdr[i]);
+    const dofAdr = order.map((i) => this.ctx!.dofAdr[i]);
     const s = this.sensors;
     const real = s?.mode === 'real';
     const q = real ? s.encQ : (this.data.qpos as Float64Array);
@@ -272,8 +295,8 @@ export class MujocoRobotController implements RobotController {
       quat,
       gravity: real ? s.gravity : rotateInverse(quat, [0, 0, -1]),
       gyro: real ? s.gyro : Array.from((this.data.qvel as Float64Array).subarray(this.freeDofAdr + 3, this.freeDofAdr + 6)),
-      q: Array.from(qposAdr, (a) => q[a]),
-      dq: Array.from(dofAdr, (a) => v[a]),
+      q: qposAdr.map((a) => q[a]),
+      dq: dofAdr.map((a) => v[a]),
     };
   }
 
@@ -348,8 +371,9 @@ export class MujocoRobotController implements RobotController {
     }
     if (this.sonic) {
       const t = performance.now();
-      const targets = await this.sonic.step(this.sonicState(), this.command, this.headingError);
+      const mjTargets = await this.sonic.step(this.sonicState(), this.command, this.headingError);
       this.lastInferenceMs = performance.now() - t;
+      const targets = Float64Array.from(this.sonicToPolicy()(mjTargets));
       this.pending.push({ targets, due: this.actionDelaySteps });
       this.applyDueTargets();
       this.updateFallen();
