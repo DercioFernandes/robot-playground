@@ -147,7 +147,10 @@ export const G1_DEFAULT_POLICY = 'fpm';
 function g1Estimator(): EstimatorConfig {
   const base: EstimatorConfig = { imuSite: 'imu_in_pelvis', feet: ['left_foot', 'right_foot'], stanceSigma: 0.01, consistencySigma: 0.2, robustGain: true };
   if (g1Policy() !== G1_POLICIES.fpm) return base;
-  return { ...base, attitudeKp: 0.3, attitudeAccComp: true, contactFromTorque: true };
+  // flightAcc: no leg odometry while the trunk is unloading toward free fall (specific
+  // force along up < 8 m/s^2): the stair-descent flight and lift-off phases, where the
+  // torque-based foot load lags (NOTES.md "FPM descent, part 2").
+  return { ...base, attitudeKp: 0.3, attitudeAccComp: true, contactFromTorque: true, flightAcc: 8 };
 }
 
 function g1Policy(): PolicyEntry {

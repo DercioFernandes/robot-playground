@@ -68,6 +68,19 @@ export interface EstimatorConfig {
    */
   stanceGate?: number;
   stanceGateHold?: number;
+  /**
+   * Flight detection from the accelerometer (m/s^2, 0 = off). When the specific force
+   * along the estimated "up" drops below this, no foot can be carrying the body (the
+   * trunk is close to free fall), so the leg-odometry correction is skipped for that
+   * IMU sample and the IMU prediction runs alone, for at most `flightHold` s at a
+   * time. Stair descents with the FPM gait have short flight phases (~10-20% of the
+   * time, 60-160 ms each); the torque-based foot load lags lift-off by 20-60 ms, so
+   * without this the leg odometry follows a swinging foot (0.6-1.2 m/s off). The
+   * accelerometer has no such lag: on house descents, below 4 m/s^2 caught 87% of
+   * the true flight samples and 4% of the contact samples (truth only to measure).
+   */
+  flightAcc?: number;
+  flightHold?: number;
 }
 
 /** Per-foot contact from joint torques: stance weight (any scale) and contact point in the foot frame. */
@@ -103,6 +116,8 @@ export class BaseVelocityEstimator {
   readonly v = new Float64Array(3);
   /** Last leg-only estimate, for diagnostics. */
   readonly vLeg = new Float64Array(3);
+  /** Per-foot leg-odometry velocity from the last step (IMU frame), for diagnostics. */
+  vFootLast: V3[] = [];
   /** Stance weight per foot from the last step (sums to 1). */
   stance: number[] = [];
   /** Hard stance gate (m/s, 0 = off) and its longest hold (s), see EstimatorConfig. */
@@ -111,6 +126,12 @@ export class BaseVelocityEstimator {
   private held = 0;
   /** IMU samples run on the IMU prediction alone since the last reset (diagnostics). */
   heldSteps = 0;
+  /** Accelerometer flight threshold (m/s^2, 0 = off) and its longest hold (s), see EstimatorConfig. */
+  flightAcc: number;
+  flightHold: number;
+  private flightT = 0;
+  /** The last sample was treated as a flight phase (no leg correction). */
+  flight = false;
 
   constructor(cfg: EstimatorConfig) {
     this.sigma = cfg.stanceSigma ?? 0.002;
@@ -120,12 +141,16 @@ export class BaseVelocityEstimator {
     this.robust = !!cfg.robustGain && this.consistency > 0;
     this.gate = cfg.stanceGate ?? 0;
     this.maxHold = cfg.stanceGateHold ?? 0.3;
+    this.flightAcc = cfg.flightAcc ?? 0;
+    this.flightHold = cfg.flightHold ?? 0.25;
   }
 
   /** Robot was reset: it starts standing still. */
   reset(): void {
     this.heldSteps = 0;
     this.held = 0;
+    this.flightT = 0;
+    this.flight = false;
     this.v.fill(0);
     this.vLeg.fill(0);
     this.prev = null;
@@ -142,6 +167,20 @@ export class BaseVelocityEstimator {
     const g = 9.81;
     const wxv = cross(omega, [this.v[0], this.v[1], this.v[2]]);
     for (let i = 0; i < 3; i++) this.v[i] += (acc[i] + g * gravity[i] - wxv[i]) * dt;
+
+    // Flight phase: the trunk is near free fall, so no foot carries it. IMU only.
+    this.flight = false;
+    if (this.flightAcc > 0 && this.prev) {
+      const fUp = -(acc[0] * gravity[0] + acc[1] * gravity[1] + acc[2] * gravity[2]);
+      if (fUp < this.flightAcc && this.flightT < this.flightHold) {
+        this.flightT += dt;
+        this.heldSteps++;
+        this.flight = true;
+        this.prev = feet.map((f) => ({ p: [f.p[0], f.p[1], f.p[2]] as V3, R: Array.from(f.R) }));
+        return;
+      }
+      if (fUp >= this.flightAcc) this.flightT = 0;
+    }
 
     if (this.prev) {
       const depth = feet.map(({ p }) => p[0] * gravity[0] + p[1] * gravity[1] + p[2] * gravity[2]);
@@ -178,6 +217,7 @@ export class BaseVelocityEstimator {
         const wr = cross(omega, now);
         vFoot[k] = [0, 1, 2].map((i) => -(wr[i] + (now[i] - was[i]) / dt)) as V3;
       });
+      this.vFootLast = vFoot;
       // Stance: lowest feet along gravity; with gating, also feet that agree with the IMU.
       const c2 = 2 * this.consistency * this.consistency;
       let cw = contact?.w;

@@ -63,6 +63,8 @@ const GAIN = 0.5;
 const MEAN_N = 30;
 const MEAN_MIN = 3;
 const REG_RANGE = 2.5;
+/** Frozen reference layer (registration): returns averaged per cell before it freezes. */
+const FREEZE_N = 6;
 /** Recency layer gain per return. */
 const RECENT_A = 0.2;
 /** Footprints: minimum load (N), steady control steps, max sole tilt (cos), sole samples (foot frame, m). */
@@ -84,6 +86,9 @@ export class ElevationMap implements TerrainHeights {
   /** Plain running mean of every return per cell, for registration only. */
   private readonly zm = new Float32Array(N * N);
   private readonly nm = new Uint8Array(N * N);
+  /** First-sighting layer: mean of a cell's first FREEZE_N returns, then frozen, for registration. */
+  private readonly zf = new Float32Array(N * N);
+  private readonly nf = new Uint8Array(N * N);
   /** Recency-weighted height (exponential average per return): newer views win, so
    * odometry drift does not grow step edges the way the top-surface rule does. */
   private readonly zr = new Float32Array(N * N);
@@ -105,6 +110,16 @@ export class ElevationMap implements TerrainHeights {
   erode = true;
   /** Also search horizontal offsets (false: height correction only). */
   registerXY = false;
+  /** Apply the registration's height correction (false: horizontal only; the stance-foot anchor sets the height). */
+  registerZ = true;
+  /**
+   * Layer registration matches against: 'mean' (running mean, keeps adapting) or
+   * 'frozen' (each cell's first returns, then fixed). A layer that keeps taking new
+   * returns placed with the drifting pose moves along with the drift, so matching
+   * against it cannot see the drift; the frozen layer keeps where a cell was when
+   * first seen.
+   */
+  regLayer: 'mean' | 'frozen' = 'mean';
   /** Fill small holes with the lowest known neighbour (true) or their mean (false). */
   holeMin = false;
   /** Register only against locally flat cells (corner spread below this, m; Infinity: all). */
@@ -121,8 +136,18 @@ export class ElevationMap implements TerrainHeights {
   anchorGain = ANCHOR_GAIN;
   /** Erosion radius in cells. */
   erodeR = 1;
+  /**
+   * Extra erosion straight ahead (m, 0 = off): ground() also takes the lowest known
+   * height up to this far in front of the query point, along the robot's heading.
+   * Only a drop ahead changes anything, so it moves the nosings of a descending
+   * flight back toward the robot and leaves level ground and ascents alone.
+   */
+  erodeAhead = 0;
   private readonly anchorHold = [0, 0];
   anchored = 0;
+  /** Anchor samples rejected by the gate: cell above / below the sole (diagnostics). */
+  anchorRejHi = 0;
+  anchorRejLo = 0;
   private readonly buf = new Float32Array(BUF * 3);
   private nbuf = 0;
   private readonly res = new Float64Array(SAMPLE);
@@ -150,6 +175,7 @@ export class ElevationMap implements TerrainHeights {
     this.key.fill(-1);
     this.n.fill(0);
     this.nm.fill(0);
+    this.nf.fill(0);
     this.low.fill(0);
     this.fused = 0;
     this.corr.fill(0);
@@ -157,6 +183,7 @@ export class ElevationMap implements TerrainHeights {
     this.footHold[0] = this.footHold[1] = 0;
     this.anchorHold[0] = this.anchorHold[1] = 0;
     this.anchored = 0;
+    this.anchorRejHi = this.anchorRejLo = 0;
     this.footCells = 0;
     this.nbuf = 0;
   }
@@ -233,7 +260,7 @@ export class ElevationMap implements TerrainHeights {
         if (Number.isFinite(bz)) {
           dx = GAIN * bx;
           dy = GAIN * by;
-          dz = GAIN * bz;
+          dz = this.registerZ ? GAIN * bz : 0;
           this.corr[0] += dx;
           this.corr[1] += dy;
           this.corr[2] += dz;
@@ -265,7 +292,9 @@ export class ElevationMap implements TerrainHeights {
   /** Registration-layer height of a cell (NaN if unknown or seen too few times). */
   private meanZ(ix: number, iy: number): number {
     const r = ElevationMap.ring(ix, iy);
-    return this.key[r] === ElevationMap.cellKey(ix, iy) && this.nm[r] >= MEAN_MIN ? this.zm[r] : NaN;
+    if (this.key[r] !== ElevationMap.cellKey(ix, iy)) return NaN;
+    if (this.regLayer === 'frozen') return this.nf[r] >= FREEZE_N ? this.zf[r] : NaN;
+    return this.nm[r] >= MEAN_MIN ? this.zm[r] : NaN;
   }
 
   /** Registration-layer height at an odometry-frame point, bilinear over cell centres (NaN if any is unknown). */
@@ -291,8 +320,11 @@ export class ElevationMap implements TerrainHeights {
       this.zm[r] = z;
       this.nm[r] = 1;
       this.zr[r] = z;
+      this.zf[r] = z;
+      this.nf[r] = 1;
       return;
     }
+    if (this.nf[r] < FREEZE_N) this.zf[r] += (z - this.zf[r]) / ++this.nf[r];
     this.zr[r] += RECENT_A * (z - this.zr[r]);
     const nm = Math.min(this.nm[r] + 1, MEAN_N);
     this.nm[r] = nm;
@@ -367,7 +399,11 @@ export class ElevationMap implements TerrainHeights {
       const cell = this.layerZ(Math.floor(X / RES), Math.floor(Y / RES));
       if (Number.isNaN(cell)) return;
       const r = cell - Z;
-      if (Math.abs(r) > ANCHOR_GATE) return;
+      if (Math.abs(r) > ANCHOR_GATE) {
+        if (r > 0) this.anchorRejHi++;
+        else this.anchorRejLo++;
+        return;
+      }
       this.corr[2] += this.anchorGain * r;
       this.anchored++;
     });
@@ -403,7 +439,8 @@ export class ElevationMap implements TerrainHeights {
   private setCell(ix: number, iy: number, z: number): void {
     const r = ElevationMap.ring(ix, iy);
     this.key[r] = ElevationMap.cellKey(ix, iy);
-    this.z[r] = this.zm[r] = this.zr[r] = z;
+    this.z[r] = this.zm[r] = this.zr[r] = this.zf[r] = z;
+    this.nf[r] = FREEZE_N;
     this.n[r] = MAX_N;
     this.nm[r] = MEAN_N;
     this.low[r] = 0;
@@ -436,6 +473,10 @@ export class ElevationMap implements TerrainHeights {
           const v = this.layerZ(ix + dx, iy + dy);
           if (v < z) z = v;
         }
+      for (let d = RES; d <= this.erodeAhead + 1e-9; d += RES) {
+        const v = this.layerZ(Math.floor((wx + this.c * d) / RES), Math.floor((wy + this.s * d) / RES));
+        if (v < z) z = v;
+      }
     }
     if (Number.isNaN(z)) {
       // Small holes: sparse returns, or the shadow just past a step's nosing when

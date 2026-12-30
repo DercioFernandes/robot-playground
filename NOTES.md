@@ -298,7 +298,7 @@ Planner about 0.6 ms; `regionOptions` about 20 ms (refreshed at 1 Hz while in Cl
 
 - **Stairs:** the G1 policy can't climb them. The Go2 now runs the blind MoE-CTS policy, which climbs the beach villa stairs about 3 times in 4 and the house stairs 7/10 (see "Go2 stair policy" below). Stair connections stay `traversable: false` (not every policy climbs); Classical navigation plans through them for stair-capable policies ("Multi-floor navigation"). "Teleport to floor" is still offered for the others.
   - The park steps (3.5 cm rise) stopped the old Go2 flat policy; not re-tested with MoE-CTS.
-- **Stairs:** the G1's default policy is now the perceptive FPM policy (wall guard on for manual driving); the Go2's default is MoE-CTS. Both climb with the robot's own sensors, and Classical navigation takes them between floors (see "Multi-floor navigation"). FPM descent is the weak spot: 8/10 on the house in the multi-floor eval, 55-70% in the wall-guard batches, 1/10 on the beach villa. `?policy=flat` gives the blind policies, which can't climb.
+- **Stairs:** the G1's default policy is now the perceptive FPM policy (wall guard on for manual driving); the Go2's default is MoE-CTS. Both climb with the robot's own sensors, and Classical navigation takes them between floors (see "Multi-floor navigation"). FPM descent was the weak spot; since the flight detection in the estimator ("FPM descent, part 2") it is 72/80 = 90% on the house stair test and 27/30 in Classical trips. The beach villa descent is still 3/10 (policy limit). `?policy=flat` gives the blind policies, which can't climb.
   - The stairs are marked `traversable: false`; the navigator overrides that for policies with a `stairs` skill. "Teleport to floor" (labelled temporary) stands in for the others.
   - The park steps (3.5 cm rise) stop the Go2. The rubble is reduced to 1–2.4 cm slabs, which it handles.
   - Fix: a rough-terrain policy with a height-scan observation term.
@@ -558,7 +558,7 @@ Flat ground, closed loop, real sensors (measured vx, vy, wz):
 - **Hallway wall case** (house, `flat` segments): FPM fell when the 0.8 m/s segment drove it into a wall (it stalled at 0.04 m/s, then fell). The flat policy stalls there without falling.
 
 ### Open issues
-1. ~~**Should FPM become the G1 default?**~~ Done on branch `wall-guard`, once the manual-driving collision guard stopped the wall falls (see "Wall guard"). Still open: descent reliability, now measured at **71% (57/80)**; cause found, not fixed (see "FPM descent investigation" below).
+1. ~~**Should FPM become the G1 default?**~~ Done on branch `wall-guard`, once the manual-driving collision guard stopped the wall falls (see "Wall guard"). Descent reliability: was 71% (57/80), cause found in "FPM descent investigation"; **90% (72/80) since part 2** (accelerometer flight detection, see "FPM descent, part 2").
 2. **Beach villa down is 3/10, even with truth terrain.** Its 0.23 m treads are below FPM's training range (0.25–0.30 m), so this is a policy limit, not perception.
 3. The tests steer with the true pose to stay on the stair centre line (test harness, not the robot). The classical stack now does it from the robot's own estimates ("Multi-floor navigation").
 4. Done: the navigator plans through stair connections when the active policy has a `stairs` skill (FPM does); `traversable` stays false in regions.json for the others.
@@ -615,6 +615,95 @@ Map with the true pose (above) removes the patch bias (mean absolute patch error
 - `stairs({ diag, hideGlass, oraclePose, timeScale, map, est, suite })`.
 - `estDiag({ terrain, n, est, suite })`.
 - Both are documented in the file header. `diag` wraps the terrain source so the policy still gets the map, and records the ray-cast truth at the same cells.
+
+### FPM descent, part 2: flight detection (branch `fpm-descent-2`, 2026-12-30)
+
+**Result: shipped.** House descent is now **72/80 = 90% [81, 95]** (it was 68/100 = 68% [58, 76]), from one estimator change: no leg odometry while the accelerometer says the trunk is unloading toward free fall. Stair-test ascents (59/60), flat ground and the Go2 are unchanged. Classical trips: 27/30 up and 27/30 down. The 3 up falls came in one batch, which leaves a possible small ascent cost; see the table at the end. The map-side ideas I tried did not add anything measurable, so they stay opt-in.
+
+Setup: same as part 1. `__fpm.stairs`, house flight, 0.5 m/s, real sensors, n = 20 per batch, time scale 2 (realtime factor 0.95–1.0 in every batch), no console errors. Brackets are 95% Wilson intervals.
+
+**What shipped.** `EstimatorConfig.flightAcc` (`src/sim/estimation.ts`), set to 8 m/s² for G1 FPM in `g1Estimator()` (`catalog.ts`).
+- Each IMU sample, the estimator takes the specific force along the estimated "up": −(accelerometer · gravity direction). If it is below `flightAcc`, it skips the leg-odometry correction for that sample, so the IMU prediction runs alone. A hold lasts at most `flightHold` (0.25 s); after that the legs count again until the specific force comes back above the threshold.
+- Why it works: the accelerometer has no lag. Below ~0.8 g of support the trunk is dropping. That is the flight, plus the lift-off just before it, when the torque-based foot load still reads 40–290 N on a foot that has left the tread. During those samples the stance weight went to a swinging foot.
+- Sensors only: accelerometer and the attitude filter's gravity. Truth was read only to tune and score.
+
+**Numbers on the same seeds** (descent, n = 20 each):
+
+| Seed | Before (`flightAcc` 0) | `flightAcc` 4 | **`flightAcc` 8 (shipped)** |
+|---|---|---|---|
+| 7 | 12, 16 (part 1) | 16 | 16 |
+| 11 | 13 (part 1) | 16 | **20** |
+| 13 | 16 (part 1) | 17 | 19 |
+| 17 | 11 | — | 17 |
+| Pooled | 68/100 = 68% [58, 76] | 49/60 = 82% [70, 89] | **72/80 = 90% [81, 95]** |
+
+- Ascent: **59/60** with `flightAcc` 8. Seeds 7, 11, 13 gave 20, 20, 19; seed 13 was 19/20 before. The one failure fell 6.7 s in, partway up. With 4 (and forward erosion on), seed 13 was 19/20.
+- Beach villa descent, seed 7, n = 10: 3/10. This is a policy limit (0.23 m treads); it was 4/10 and 3/10 in part 1.
+- Velocity estimate on the flight (`flightDiag`, sensor terrain, 8 runs):
+  - Forward bias: before, −0.04 to −0.16 m/s; with 4, −0.03 to −0.10; with 8, **−0.02 to −0.05**.
+  - Held samples: 15–24% of the time with 4, ~33% with 8. Flight samples missed: 1–4% with 4, 0% with 8.
+  - Descents take 11–15 s with 8 (5–9 s runs were the ones that fell). The run-away loop from part 1 is broken: the estimate read slow, so the policy sped up, which made more flight phases.
+
+**How the threshold was chosen** (per physics step, `flightDiag`, truth only to score):
+- With truth terrain, specific force along up:
+  - true flight: median 0.5–1.1 m/s², 90th percentile ~4;
+  - single support: 10th percentile 4.0–6.6;
+  - double support: 10th percentile ~7.5.
+- Threshold 4 caught 87% of flight samples and 4% of contact samples. Holding a contact sample costs little, because the IMU is good for a fraction of a second.
+- Threshold 8 also catches the lift-off phase. The vertical leg errors there came from a lifting foot that still read as loaded, before the trunk was in free fall.
+
+**Flat ground** (`__fpm.flat`, real sensors, measured vx, vy, wz):
+- G1 FPM, `flightAcc` 8: 0.42 / 0.78 / turn 0.97 / arc 0.25, 0.56 / back −0.51 / side 0.25. With `flightAcc` 0 in the same session: 0.43 / 0.79 / 0.97 / 0.27, 0.58 / −0.49 / 0.29. G1 default page (FPM) the same as `?policy=fpm`. No falls.
+- Go2 MoE-CTS (code path untouched): 0.46 / 0.73 / 0.80 / 0.32, 0.51 / −0.48 / 0.29. Same as before.
+
+**Tried, not shipped** (all opt-in, default off; the default path is unchanged):
+1. **Forward erosion** (`ElevationMap.erodeAhead`, m). `ground()` also takes the lowest known height up to this far ahead along the heading. Only a drop ahead changes anything, so ascents and level ground are untouched, and a descending flight's nosings move back toward the robot.
+   - 0.1 m with `flightAcc` 4: 18, 17, 16 = 51/60 = 85% [74, 92], against 49/60 without. Not significant.
+   - Ascent 19/20.
+   - Not combined with 8.
+2. **XY-only scan-to-map registration** (`register` + `registerXY`, new `registerZ: false`; the stance-foot anchor keeps the height): 19, 16, 14 = 49/60, no better.
+   - It halved the absolute along-flight lag (seed 13: 0.59 → 0.30 m at the bottom).
+   - The patch error did not change: ok trials 0.039 vs 0.042 m mean absolute.
+3. **Registration against a frozen first-sighting layer** (`regLayer: 'frozen'`: each cell's first 6 returns, then fixed; the running mean follows the drift): 14 + 15 = 29/40, worse. The lag was not reduced either (0.62 m).
+4. **Descent speed hint**: the harness at 0.4 m/s gave 17/20 (seed 11; 20/20 at 0.5). At 0.3 it gave 10/20 with **9 timeouts**: the policy marks time on the flight, since the estimate now reads the speed right. The stair skill keeps `down: 0.4`.
+
+**Diagnosis on the way** (all with `flightAcc` 4, seed 13; truth only to diagnose):
+- Map built and read with:
+  - the true position, estimated rotation (`oraclePose: 'pos'`): **20/20**;
+  - the true rotation only (`'rot'`): 17/20;
+  - the true xy only (`'xy'`): 17/20;
+  - the true z only (`'z'`): 14/20.
+- So the gap that is left is still position drift, and it needs both xy and z. The height anchor turns an xy lag into a z offset near the stance foot, which is why fixing one alone does not help.
+- True gravity given to the estimator and the policy (`trueGravity`): 17/20. Attitude is not the bottleneck.
+- The forward bias that is left (−0.02 to −0.05 m/s) is **real foot slip**: the stance foot's contact point slides forward 0.02–0.09 m/s on the treads. The estimated CoP is within 2 mm of the true contact centroid on average. Leg kinematics cannot see slip.
+- The anchor gate (0.15 m) almost never rejects: 0–5 times per descent. So the CoP cell is rarely on the wrong tread.
+- Diagnostic caveat: the `imu_lin_vel` velocimeter is computed before `mj_step` integrates, so per-step velocity errors carry an a·dt offset (−0.05 m/s in free fall, + at impacts). Averages over a run are unaffected. Segment drifts in holds are mostly this offset.
+
+**Classical multi-floor trips**, house, kitchen ↔ master bedroom, `timeScale` 2, stair skill unchanged (0.5 up / 0.4 down):
+
+| Batch | Up | Down | Falls | Mean trip |
+|---|---|---|---|---|
+| seed 7, n = 10 | 10/10 | 8/10 | 2 down, both on the last 3 steps (~1 s after "Reaching the bottom") | 74.7 s up, 77.4 s down |
+| seed 11, n = 10 | **7/10** | 9/10 | 3 up, in consecutive trials, near the top; 1 down | 73.6 s, 75.9 s |
+| seed 21, n = 10 | 10/10 | 10/10 | 0 | 76.3 s, 76.7 s |
+| **Total** | **27/30 = 90% [74, 97]** | **27/30 = 90% [74, 97]** | 3 up, 3 down | |
+| Before (`est: { flightAcc: 0 }`), seed 11, n = 10 | 10/10 | 7/10 | 3 down | 69.6 s, 73.5 s |
+
+No console errors. Classical ascents: the seed-11 batch lost 3 in a row near the top, against 20/20 before this change (10/10 in the seed-11 "before" batch above, 10/10 in "Multi-floor navigation"). The harness ascents with `flightAcc` 8 are 59/60 = 98% [91, 100] (seeds 7, 11, 13: 20, 20, 19). On ascents the hold is on ~30% of the time, against 0% before; velocity and gravity errors are about the same (8 runs each), except one run whose gravity error reached 2.3° rms. A small ascent cost in Classical trips can't be ruled out at this n. If it shows up again, try a lower threshold (6), or hold only when the torque-based loads exceed what the accelerometer says the legs carry (≈ mass × specific force).
+
+
+**Harness additions** (`tools/fpm-eval.js`):
+- `flightDiag()`: per physics step, true contacts, specific force, loads, per-foot leg error (x, z), slip at the estimated CoP and at the true contact centroid.
+- `stairs()` options:
+  - `oraclePose: true | 'rot' | 'pos' | 'xy' | 'z'`;
+  - `trueGravity`;
+  - `diag` now also reports the along-flight odometry error (`oeEnd`, `oeMax`) and anchor counts.
+- `flat({ est })`.
+
+**Next steps** (if descent needs to go higher):
+- An exteroceptive along-flight reference that bounds drift *within* the ~1 s map memory, e.g. MID-360 LiDAR-inertial odometry. Both depth-camera registration variants failed.
+- A slip-aware stance model. The residual is real slip on the treads.
+- Beach villa descent needs a policy trained on 0.23 m treads.
 
 ### Files
 New: `src/sim/foothold.ts`, `src/sim/elevation.ts`, `tools/fpm-eval.js`, `tools/fpm-runner.mjs`, `tools/model-prep/fpm_export.py`, `public/sim/policies/g1/fpm_g1.{onnx,json}`, `fpm_g1_foot_model.json`, `LICENSES/MIT-ETH-Zurich-FPM.txt`.
