@@ -183,7 +183,7 @@ Driving by hand (any key or stick) cancels the goal. The status shows in the Con
 
 1. Drive to the flight's entry pose on this floor (`stairs` block of the stair connection in `regions.json`, an annotated map like a real deployment's).
 2. Walk the flight (`src/nav/stairs.ts`, `StairTraversal`): line up on the centre line with the particle-filter pose, then hold localization and dead-reckon on odometry at the policy's stair speed, with heading hold and centring from the live scan.
-3. When odometry says most of the height is done, switch to the other floor's saved map (both floors' maps share the world frame), restart the particle filter at the predicted pose, stop at the exit pose and check it converged.
+3. When odometry says the flight is ending, keep the stair speed until the body is level and the odometry height has settled, then stop at the exit pose, switch to the other floor's saved map (both floors' maps share the world frame), restart the particle filter at the dead-reckoned pose and turn in place until it converges with a good fit.
 4. Drive on to the room.
 
 No simulator truth is used. `StairTraversal` is a standalone primitive (tick it at the policy rate and forward its command), so other callers can reuse it.
@@ -195,6 +195,8 @@ node tools/nav-runner.mjs http://localhost:5177 go2 house - stairs '{"low":"kitc
 node tools/nav-runner.mjs http://localhost:5177 g1 house fpm stairs '{"low":"kitchen","high":"master_bedroom","n":10}'
 node tools/nav-runner.mjs http://localhost:5177 go2 house - tour '["kitchen","study","living_room"]'
 ```
+
+Latest results (NOTES.md "Multi-floor navigation"): Go2 house 8/10 up, 10/10 down; G1 FPM house 10/10 up, 8/10 down; Go2 beach villa 4/5 up, 5/5 down; G1 FPM beach villa 9/10 up, 1/10 down (the policy falls on that steeper flight). `--out=file.json` saves the full result, `--shots=dir` saves screenshots the eval asks for.
 
 **Tour test** (dev console, truth used only to score):
 

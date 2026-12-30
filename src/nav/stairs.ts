@@ -24,8 +24,9 @@
  *    stop at the exit pose; a scan wall guard stops it short of anything ahead.
  *  - settle: localization switches to the new floor's saved map, the particle
  *    filter restarted around the dead-reckoned pose. Turn in place a little
- *    (the filter updates only after motion) until it has converged; a poor fit
- *    far from dead reckoning restarts it once. Odometry height must agree.
+ *    (the filter updates only after motion) until it has converged with a fit
+ *    >= 0.6; a poor fit restarts it once from dead reckoning, and a poor fit that
+ *    persists fails rather than drive on a doubtful lock. Odometry height must agree.
  *
  * Measured (NOTES.md "Multi-floor navigation"): odometry along-track is good to
  * ~0.3 m over a flight, height reads 70-95 % of the climb, lateral stays within
@@ -382,8 +383,8 @@ export class StairTraversal {
         const spread = amcl?.spread.xy ?? 1;
         const converged = !!amcl && spread < 0.08 && amcl.updates - this.settleUpdates0 >= 5;
         const moved = pose && this.predicted ? Math.hypot(pose.x - this.predicted.x, pose.y - this.predicted.y) : 0;
-        if (converged && amcl!.fit < 0.5 && this.retried) return this.fail('Lost localization after the stairs (its scans do not fit the map).');
-        if (converged && amcl!.fit < 0.6 && !this.retried) {
+        const poorFit = converged && amcl!.fit < 0.6;
+        if (poorFit && !this.retried) {
           // A poor fit: likely a wrong lock. Restart once, tighter, from the dead-reckoned pose.
           this.retried = true;
           this.log(`poor fit ${amcl!.fit.toFixed(2)} ${moved.toFixed(2)} m off: restarting the filter`);
@@ -392,12 +393,14 @@ export class StairTraversal {
           this.settleUpdates0 = amcl!.updates;
           break;
         }
-        if (converged) {
+        if (converged && !poorFit) {
           this.log(`localized on ${this.plan.to}: spread ${spread.toFixed(3)} fit ${amcl!.fit.toFixed(2)}, ${moved.toFixed(2)} m from dead reckoning`);
           this.setPhase('done', `On ${this.plan.to}`);
           break;
         }
-        if (ts > 14) return this.fail('Lost localization after the stairs.');
+        // Still a poor fit after the restart: keep turning for more updates rather than drive on
+        // a doubtful lock (a wrong lock at the beach stair foot wandered until it timed out).
+        if (ts > 14) return this.fail(poorFit ? 'Lost localization after the stairs (its scans do not fit the map).' : 'Lost localization after the stairs.');
         // The filter updates only after motion: turn in place a little, left then right.
         const k = Math.floor((ts - 0.5) / 1.5) % 4;
         cmd = [0, 0, (k === 0 || k === 3 ? 1 : -1) * Math.max(0.4, this.plan.minCmd)];

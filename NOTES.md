@@ -584,14 +584,33 @@ Shared sim code (additive): `observations.ts` (`foothold` context field, `getObs
   1. *align*: on the current floor's map (particle-filter pose), turn to the flight heading, side-step onto the centre line, stop at the entry (±0.15 m along, ±0.06 m across, ±0.06 rad), with a floor on command size (FPM ignores < ~0.15 m/s).
   2. *flight*: `RobotPerception.holdLocalization(true)` freezes map <- odometry; the pose dead-reckons on odometry; constant stair speed, heading hold and centring (side-step + yaw on the lateral error). Lateral is nudged by the live scan's abeam returns (walls / balustrade / tread ends, with the annotated width) when it sees them.
   3. *arrive*: the flight is ending by the robot's own evidence: odometry height > 80 % of the floor height, or > 50 % with the dead-reckoned distance past the flight's end. Keep the stair speed until the body is level (attitude estimate) **and** odometry height has settled (< 5 cm in 0.6 s); then, if dead reckoning still puts it on the flight, move it to 0.25 m past the end, slow down, stop at the exit (or at a scan wall guard / a stall within 0.35 m).
-  4. *settle*: `RobotPerception.switchFloor(to, pose)` loads that floor's saved map and restarts the particle filter at the dead-reckoned pose (σ 0.25 m, 6°); turn in place left/right until ≥ 5 updates and spread < 0.08 m. A fit < 0.6 restarts it once (tighter, from dead reckoning); still < 0.5 fails. Odometry height must show > 60 % of the floor change.
+  4. *settle*: `RobotPerception.switchFloor(to, pose)` loads that floor's saved map and restarts the particle filter at the dead-reckoned pose (σ 0.25 m, 6°); turn in place left/right until ≥ 5 updates and spread < 0.08 m. A fit < 0.6 restarts it once (tighter, from dead reckoning); after that it keeps turning until the fit reaches 0.6 and fails after 14 s if it never does (it used to accept 0.5 after the restart: one beach descent locked wrongly at 0.51 and wandered until the time limit). Odometry height must show > 60 % of the floor change.
 - **Navigator** (`NavigationService.ts`): a goal on another floor becomes legs (drive to the entry, stairs, drive to the goal); the status stays `following` (the UI's state sets are unchanged) with a `stairs` field and a "Climbing the stairs (to …)" summary. Room options check the stair entry is reachable on this floor and the goal is free and reachable from the exit on the other floor's map (loaded in the background).
 - **Go2 estimator**: `consistencySigma 0.2, robustGain` (as the G1 base config). With stance from foot height alone, the Go2's odometry read a house climb as 0.4 m of 3 m and 4.2 m of 5.7 m travelled (the lowest foot on stairs is often the one lifting off the lower step). With gating: height 70–95 %, along-track within ~0.2 m. No Go2 policy observes the velocity estimate, so only odometry / SLAM / localization change. Single-floor tour after the change: 5/5, worst localization error 0.08 m (was 0.16 m).
 - **Beach villa scene fix**: the genkan umbrella stand stood at (-6.95, 1.1), on the line-up for the flight (a Go2 at the entry overlapped it). Moved beside the doorway (-5.05, 0.32). Beach maps rebuilt for both robots with `map-runner.mjs` (G1 f1 22/22 rooms, mean 0.07 m; f2 8/8, 0.04 m; Go2 f1 21/22, mean 0.18 m, the yard; f2 8/8, 0.08 m).
 - **Tests**: `tools/stairs-nav-eval.js` (`__stairsNav.run`) and `tools/nav-runner.mjs` (headless real-GPU Chromium; also `tour` and `options` modes). Each trial: the operator puts the robot down in the low room (jitter ±0.15 m, ±0.3 rad), it is sent to the high room, then back (if the trip up fails it is put down upstairs). Success = navigation says arrived, the true position is in the goal room on the goal floor, no fall, within 150 s sim per trip.
 
 ### Results (real GPU, RTX 4050, headless Chromium, no console errors in any batch)
-RESULTS_TABLE
+Final code, seed 21, 10 round trips per house batch, 5 per beach batch. Each trip: room on one floor to a room on the other, 150 s sim limit. Time scale 2 for batches (realtime factor = sim / wall at that scale, 0.95–1.0); the first Go2 house batch ran at time scale 1 (10/10 both ways, RTF 0.99–1.0).
+
+| Robot / policy | Scene | Trip | Arrived | Falls | Timeouts | Other failures | Mean sim time |
+|---|---|---|---|---|---|---|---|
+| Go2 MoE-CTS (default) | house, kitchen ↔ master bedroom | up | 8/10 | 1 | 0 | 1 ("The stairs didn't end where the map says") | 61.5 s |
+| | | down | 10/10 | 0 | 0 | 0 | 52.8 s |
+| G1 FPM (`?policy=fpm`) | house | up | 10/10 | 0 | 0 | 0 | 73.0 s |
+| | | down | 8/10 | 2 | 0 | 0 | 75.2 s |
+| Go2 MoE-CTS | beach villa, zashiki ↔ sea-view bedroom | up | 4/5 | 1 | 0 | 0 | 65.2 s |
+| | | down | 5/5 | 0 | 0 | 0 | 57.6 s |
+| G1 FPM | beach villa | up | 9/10 | 1 | 0 | 0 | 76 s |
+| | | down | 1/10 | 7 | 0 | 2 (one filter fit 0.49 at the stair foot: failed as it should; one wrong lock at fit 0.51 that wandered until the time limit, which led to the fit rule change below) | 78 s |
+
+The G1 beach rows are two batches of 5 (seed 21 before the fit rule change, seed 33 after). Beach villa was "report only": the Go2 meets the house bar there too, the G1 FPM cannot get down this flight.
+
+Single-floor regression, final code (house f1, 5-room tour, kitchen / study / living room / laundry / entry hall): Go2 default 5/5, worst localization error 0.08 m; G1 default 5/5, 0.11 m. Before the work: 5/5 (0.16 m) and 5/5 (0.09 m). Room options (`nav-runner.mjs ... options`): Go2 `?policy=flat` and the G1 default list every f2 room as "Other floor: the walking policy can't climb stairs yet"; Go2 default and G1 `?policy=fpm` list them as reachable.
+
+Falls are the robot's own "Fell on the stairs" (estimated tilt > 53°), which ends the trip. The G1 house falls show as failures, not falls, in the eval's truth counter, because it stops sampling when navigation ends and the true tilt passes 63° a moment later; they are counted as falls here. Every post-flight relocalization that ran converged with fit 0.8–1.0. No console errors in any batch.
+
+The Go2 "didn't end where the map says" trial: the robot was held up on the flight for ~39 s (true lateral offset up to 0.32 m, near the glass) while leg odometry kept integrating, so the dead-reckoned distance ran past the flight's end before the height did. The traversal stops and reports it, as intended; it does not recover.
 
 ### Rejected / changed on the way
 - **Switching maps at 80 % of the height while still on the top steps**: on the beach villa the filter locked 0.5 m to the side (fit 0.55) and the robot was steered into the stair head. The map switch now happens only once it stands level and flat past the flight.
@@ -603,7 +622,8 @@ RESULTS_TABLE
 - **G1 descent at 0.3 m/s** (8 short trips stairs_top ↔ stairs_bottom): 1 fall in 6 descents, 2 failures to line up after a 180° turn next to the drop. No clear gain over 0.4 m/s at this n, so 0.4 stays.
 
 ### Open issues
-- **G1 FPM descents still fall** about 1 in 5 on the lowest steps (policy; the true-pose stair test measured 23/30 at 0.5 m/s). Falls end the trip with "Fell on the stairs"; there is no retry.
+- **G1 FPM descents still fall** about 1 in 5 on the house flight (policy; the true-pose stair test measured 23/30 at 0.5 m/s) and 7 in 10 on the beach villa flight (0.207 m rise / 0.23 m run, ~42°, 0.775 m wide; house 0.2 / 0.25, 0.91 m). The beach falls come 6–7 s into the descent with the robot within 4 cm of the centre line, so they are the policy's, not the steering's. 0.3 m/s down on the beach (4 trips, eval `skill` override) was no better: 1 arrived, 1 fall, 2 "Stuck on the stairs" (the policy hesitates at that command). Next things to try: an FPM checkpoint trained on steeper descents, or a per-flight speed / gait hint. Falls end the trip with "Fell on the stairs"; there is no retry.
+- **Go2 climbs**: 2 falls in 15 climbs over both scenes, and one "The stairs didn't end where the map says" (held up near the glass balustrade while the leg odometry kept integrating). Both end the trip; neither recovers.
 - **G1 descent dead reckoning** reads the distance ~0.4 m short; the off-the-flight snap corrects it, and the filter lands 0.2–0.8 m from the dead-reckoned pose. It converges, but a map with fewer features at the stair foot would be riskier.
 - **Lining up after a 180° turn next to the drop** (robot put down on the stair head facing away) failed twice for the G1 FPM in the short-trip test; from the rooms it never happened.
 - The agent layer (`src/agent/`) still says the robot can't climb stairs; it can use `StairTraversal` later.
